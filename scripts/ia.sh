@@ -94,7 +94,7 @@ case "$acao" in
     case "$ia" in
       claude) if [ -n "$pedido" ]; then exec claude "$pedido"; else exec claude; fi ;;
       chatgpt) if [ -n "$pedido" ]; then exec codex --sandbox workspace-write --ask-for-approval on-request "$pedido"; else exec codex --sandbox workspace-write --ask-for-approval on-request; fi ;;
-      antigravity) if [ -n "$pedido" ]; then exec agy --mode accept-edits --prompt-interactive "$pedido"; else exec agy --mode accept-edits; fi ;;
+      antigravity) if [ -n "$pedido" ]; then exec agy --settings .agents/settings.json --mode accept-edits --prompt-interactive "$pedido"; else exec agy --settings .agents/settings.json --mode accept-edits; fi ;;
     esac ;;
   *) sed -n '2,8p' "$0"; exit 1 ;;
 esac

@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "command(python3 maquina.py)", "command(python3 quadro.py)", "command(python3 scripts/redacao.py)", "command(python3 scripts/conferir_reel.py)",
+      "command(git status)", "command(git add)", "command(git commit)", "command(git pull)", "command(git log)", "command(git diff)",
+      "command(ls)", "command(cat)", "command(head)", "command(sed -n)", "command(grep)", "command(wc)", "command(ffprobe)"
+    ]
+  }
+}

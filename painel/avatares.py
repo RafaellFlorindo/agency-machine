@@ -31,7 +31,7 @@ SAIDA = AQUI / "avatares.json"
 def respostas(x):
     """Todas as listas {"items": [...]} que houver dentro de uma linha de conversa, em qualquer formato."""
     if isinstance(x, str):
-        if '"items"' in x and x.lstrip()[:1] in "[{":
+        if 'items' in x and x.lstrip()[:1] in "[{":
             try:
                 yield from respostas(json.loads(x))
             except ValueError:

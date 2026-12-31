@@ -1,6 +1,6 @@
 # Agency Machine
 
-Uma equipe de marketing de 15 agentes dentro do Claude. Você fala com um só, o Operador; ele distribui o trabalho entre os especialistas, que leem todos o mesmo contexto da sua empresa.
+Uma equipe de marketing de 15 agentes que roda no Claude, no ChatGPT ou no Antigravity. Você fala com um só, o Operador; ele distribui o trabalho entre os especialistas, que leem todos o mesmo contexto da sua empresa.
 
 | Área | Agentes |
 |---|---|
@@ -11,8 +11,15 @@ Uma equipe de marketing de 15 agentes dentro do Claude. Você fala com um só, o
 | Vendas | Copywriter de E-mail e WhatsApp, Atendente Comercial |
 | Controle | Revisor e Analista |
 
+## Começar do zero
+1. Dois cliques em `painel.command`. O painel abre no navegador.
+2. No topo, escolha com quem trabalhar: **Claude, ChatGPT ou Antigravity**.
+3. Se faltar alguma coisa neste computador, aparece **Preparar tudo**. O Terminal baixa a IA, pede o seu login, instala as ferramentas de edição e liga o HeyGen. O que já existe ele pula.
+
+Dá para trocar de IA quando quiser, até no meio de um vídeo: o andamento fica nos arquivos do projeto.
+
 ## Usar
-Abra a pasta no Claude Code (Orca, terminal ou nuvem).
+Pelo painel, ou abrindo a pasta na IA (no ChatGPT e no Antigravity, peça com palavras em vez da barra: "faça a instalação", "comece um reel sobre…").
 
 1. `/instalar` uma vez: o Operador te entrevista e grava o perfil da empresa. Depois disso ninguém te pergunta de novo o que você vende.
 2. Peça o que quiser, do jeito que vier: "lança o plano X", "escreve 5 anúncios", "monta o calendário de janeiro", "por que o custo subiu?".
@@ -29,14 +36,14 @@ Dois cliques em `painel.command` (ou `python3 painel/servidor.py`) abrem o paine
 - acompanha cada vídeo na linha do tempo e assiste ao resultado;
 - abre trabalho para a equipe, responde às perguntas dela e edita o perfil da empresa.
 
-Quem escreve, gera e edita continua sendo o Claude: o botão "Começar no Claude" abre o Terminal já no vídeo certo, e o painel acompanha sozinho. Criou um avatar novo no HeyGen? Rode `/avatares` no Claude. O painel só atende este computador.
+Quem escreve, gera e edita é a IA escolhida: o botão "Começar" abre o Terminal já no vídeo certo, e o painel acompanha sozinho. Criou um avatar novo no HeyGen? Atualize a lista em Ajustes. O painel só atende este computador.
 
 ## Antes da primeira vez
 Conectores que a equipe usa, quando ligados no Claude: Meta Ads, GoHighLevel, HeyGen, Canva, Semrush, vidIQ, Vercel, Stevo. Sem um deles, o agente faz o que dá e avisa qual falta.
 
-Para vídeo:
-1. `bash scripts/preparar.sh` (instala as ferramentas de edição; precisa de Chrome, Node, ffmpeg e Python).
-2. Conector do HeyGen ligado no Claude.
+Para vídeo (o "Preparar tudo" do painel faz os dois primeiros):
+1. `bash scripts/ia.sh ferramentas` (instala as ferramentas de edição; precisa de Chrome, Node, ffmpeg e Python).
+2. HeyGen ligado na IA escolhida: `bash scripts/ia.sh heygen claude|chatgpt|antigravity`.
 3. Na primeira produção de cada marca o Claude pergunta qual avatar usar e guarda em `estudio/marcas/<marca>/heygen.json`. Se você escolheu no painel, vale a escolha.
 4. Opcional, e melhora muito a copy: preencha `estudio/marcas/<marca>/copy.md` (modelo em `estudio/marcas/exemplo/copy.md`) e cole o seu prompt do ChatGPT em `agentes/copywriter.md`.
 

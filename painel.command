@@ -6,4 +6,4 @@ export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 if [ "$(uname)" = Darwin ] && ! xcode-select -p >/dev/null 2>&1; then
   xcode-select --install; echo "O Mac vai baixar as ferramentas básicas. Aceite na janela que abriu e, quando terminar, abra o painel de novo."; read -r -p "Enter fecha." _; exit 1
 fi
- exec python3 painel/servidor.py "$@"
+exec python3 painel/servidor.py "$@"

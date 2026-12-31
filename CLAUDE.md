@@ -34,6 +34,8 @@ python3 maquina.py status        # a produção de vídeo da vez
 |---|---|
 | `equipe/` | `OPERADOR.md` (como o Operador conduz) e `PROTOCOLO.md` (regras comuns dos 15). |
 | `equipe/REDACAO.md` | Como se escreve aqui: todo texto da equipe segue. `scripts/redacao.py` confere. |
+| `AGENTS.md`, `.codex/`, `.agents/` | A entrada do ChatGPT (Codex) e do Antigravity. São ponteiros para os arquivos daqui, gerados por `python3 scripts/agentes.py`: rode depois de criar, renomear ou redescrever um agente, uma skill ou um comando. Nunca edite os gerados. |
+| `scripts/ia.sh` | Instala, faz login, liga o HeyGen e abre qualquer uma das três IAs. O painel chama este script; a escolha fica em `ia` no `config.json`. |
 | `.claude/agents/` | Os 14 especialistas, um arquivo cada. |
 | `empresa/` | O contexto comum: `perfil.md`, `decisoes.md`, `aprendizados.md`, `relatorios/`. Todo agente lê antes de trabalhar. |
 | `trabalhos/<data>-<slug>/` | Um trabalho por pedido: `trabalho.md` (pedido, plano, andamento) e as entregas. |
