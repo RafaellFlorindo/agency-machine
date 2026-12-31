@@ -1,26 +1,37 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-tema="escuro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agency Machine</title>
 <link rel="icon" href="/icone.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Cormorant+Garamond:wght@600&family=Figtree:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@1&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
 <link rel="stylesheet" href="/estilo.css">
+<script src="/efeitos.js"></script>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
-<header class="topo">
-  <a class="marca" href="#/">Agency Machine</a>
+<aside class="lateral estrutura">
+  <div class="lateral-topo"><a class="marca" href="#/"><b>Agency Machine</b></a><button type="button" class="tema so-icone"></button></div>
+  <button type="button" class="abre-busca"><span>Buscar</span><kbd>⌘K</kbd></button>
   <nav aria-label="Seções">
-    <a href="#/" data-secao="videos">Vídeos</a>
-    <a href="#/equipe" data-secao="equipe">Equipe</a>
-    <a href="#/empresa" data-secao="empresa">Empresa</a>
-    <a href="#/ajustes" data-secao="ajustes">Ajustes</a>
+    <div><p class="olho">Produção</p>
+      <a href="#/" data-secao="videos" data-icone="painel">Painel</a>
+      <a href="#/novo" data-secao="novo" data-icone="novo">Novo vídeo</a></div>
+    <div><p class="olho">Marketing</p>
+      <a href="#/equipe" data-secao="equipe" data-icone="equipe">Equipe</a></div>
+    <div><p class="olho">Conta</p>
+      <a href="#/empresa" data-secao="empresa" data-icone="empresa">Empresa</a>
+      <a href="#/ajustes" data-secao="ajustes" data-icone="ajustes">Ajustes</a></div>
+    <div id="andando" hidden></div>
   </nav>
-  <a class="botao forte" href="#/novo" aria-label="Novo vídeo">Novo<i>vídeo</i></a>
-</header>
-<main id="conteudo" tabindex="-1"><p class="vazio">Carregando…</p></main>
+  <div class="lateral-pe"><button type="button" class="tema"></button><a id="maquina" href="#/ajustes"></a></div>
+</aside>
+<div class="corpo">
+  <header class="topo"><nav class="trilho" aria-label="Onde você está"></nav><a class="botao" href="#/novo">Novo vídeo</a></header>
+  <main id="conteudo" tabindex="-1"><p class="vazio">Carregando…</p></main>
+</div>
 <div id="recado" role="status" aria-live="polite"></div>
 <noscript>O painel precisa de JavaScript ligado.</noscript>
 <script src="/app.js"></script>

@@ -48,7 +48,7 @@ IAS = [
     {"id": "antigravity", "nome": "Antigravity", "bin": "agy", "de": "Google", "login": ["login", "--status"], "aprendizado": "Roda com a sua conta do Google."},
 ]
 AREAS = ["Estratégia", "Conteúdo", "Aquisição", "Vendas", "Controle"]
-CSP = ("default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com https://api.fontshare.com; font-src https://fonts.gstatic.com https://cdn.fontshare.com; "
        "img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
@@ -588,7 +588,7 @@ class Pedido(BaseHTTPRequestHandler):
         c = unquote(urlsplit(self.path).path)
         if c == "/":
             return self.arquivo(WEB / "index.html")
-        if c in ("/app.js", "/estilo.css", "/icone.svg"):
+        if c in ("/app.js", "/efeitos.js", "/estilo.css", "/icone.svg"):
             return self.arquivo(WEB / c[1:])
         if c == "/api/quem":
             return self.json({"painel": "agency-machine", "raiz": str(RAIZ)})

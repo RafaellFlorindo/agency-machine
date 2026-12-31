@@ -61,12 +61,17 @@ try {
   // as três rodadas só leem o painel: um navegador para cada, ao mesmo tempo (em aba de fundo o Chrome não carrega vídeo)
   const rodada = async (pre, tema, vista) => {
     const n2 = pre ? await abrir() : null, ab = n2 ? await n2.newPage() : pg; if (n2) ouvir(ab);
-    await ab.setViewport(vista); await ab.emulateMediaFeatures([{name: 'prefers-color-scheme', value: tema}]);
+    await ab.setViewport(vista); await ab.evaluateOnNewDocument(m => { try { localStorage.setItem('aparencia', m); } catch { /* about:blank */ } }, tema === 'dark' ? 'escuro' : 'claro'); await ab.emulateMediaFeatures([{name: 'prefers-color-scheme', value: tema}]);
     for (const [n, h] of TELAS) { await ir(h, ab); ok(await midia(ab), `${pre + n}: miniaturas e prévias carregam`); await foto(pre + n, ab); await sobra(pre + n, vista.width, ab); }
     if (n2) await n2.close();
   };
   await Promise.all([rodada('', 'light', {width: 1360, height: 900}), rodada('esc-', 'dark', {width: 1360, height: 900}), rodada('cel-', 'light', {width: 390, height: 844, deviceScaleFactor: 1.5})]);
 
+  // barra lateral, busca e tema
+  await ir('#/'); ok(await pg.$$eval('.lateral nav a', l => l.every(a => a.scrollWidth <= a.clientWidth + 1 && a.getBoundingClientRect().right <= 232)), 'nada vaza da barra lateral');
+  await pg.keyboard.down('Meta'); await pg.keyboard.press('k'); await pg.keyboard.up('Meta'); await pg.waitForSelector('dialog[open]'); await foto('busca'); await pg.keyboard.type('tres perg'); await pg.keyboard.press('Enter'); await espera(500);
+  ok(pg.url().endsWith(p2) && !(await pg.$('dialog')), 'busca acha sem acento e abre com Enter'); ok(await pg.$eval('.trilho', e => e.innerText.includes('Três perguntas')), 'o topo mostra onde a pessoa está');
+  await pg.click('.lateral-pe .tema'); ok(await pg.evaluate(() => document.documentElement.dataset.tema === 'escuro' && getComputedStyle(document.body).backgroundColor === 'rgb(11, 12, 16)'), 'botão da barra troca o tema');
   const cfg = () => JSON.parse(fs.readFileSync(RAIZ + '/config.json')), seguir = async () => { await pg.click('.pe .forte'); await espera(450); }, abriu = () => fs.readFileSync(RAIZ + '/abriu', 'utf8');
   // começo guiado
   await ir('#/inicio'); await pg.click('input[name=ia-copy][value=chatgpt]'); ok(!(await pg.$('input[name=ia-avatar],input[name=ia-edicao]')) && (await pg.$$('.parte.fixa')).length === 2, 'HeyGen e edição não trocam de IA');
