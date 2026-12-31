@@ -182,7 +182,7 @@ def trocar_secao(md: str, titulo: str, corpo: str) -> str:
 
 def resumo_video(pasta: Path, e: dict) -> dict:
     return {"id": e["id"], "titulo": e["titulo"], "marca": e["marca"], "formato": e["formato"], "duracao": e["duracao_alvo_s"],
-            "situacao": e["situacao"], "etapas": {n: e["etapas"][n]["status"] for n in maquina.ORDEM}, "etapa": maquina.etapa_atual(e),
+            "situacao": e["situacao"], "tem_final": maquina.video_ok(pasta / maquina.FINAL), "etapas": {n: e["etapas"][n]["status"] for n in maquina.ORDEM}, "etapa": maquina.etapa_atual(e),
             "escolhas": maquina.escolhas(e), "atualizado": e.get("atualizado_em", ""), "criado": e.get("criado_em", "")}
 
 
