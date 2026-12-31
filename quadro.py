@@ -7,6 +7,7 @@ e qualquer sessão (ou o dono) vê a situação na hora, sem esperar relatório.
   python3 quadro.py novo "Campanha de Dia das Mães" [--area aquisicao]
   python3 quadro.py registrar <id> <agente> "o que entregou" [--arquivo anuncios.md]
   python3 quadro.py perguntar <id> <agente> "o que só o dono sabe"
+  python3 quadro.py responder <id> "começo da pergunta" "a resposta do dono"
   python3 quadro.py marcar <id> em_andamento|esperando_dono|concluido|cancelado [--espera "o que o dono precisa decidir"]
   python3 quadro.py status [--json] [--tudo]        # --tudo inclui concluídos e cancelados
   python3 quadro.py ver <id>
@@ -23,6 +24,8 @@ import sys
 import unicodedata
 from datetime import datetime
 from pathlib import Path
+
+from maquina import trava
 
 RAIZ = Path(os.environ.get("AGENCY_RAIZ") or Path(__file__).resolve().parent)
 TRABALHOS = RAIZ / "trabalhos"
@@ -160,6 +163,22 @@ def cmd_perguntar(a) -> None:
     print("pergunta anotada")
 
 
+def cmd_responder(a) -> None:
+    """Tira a pergunta da lista e guarda a resposta em "Decisões deste trabalho"."""
+    pasta = achar(a.id)
+    meta, corpo = ler(pasta)
+    cand = [q for q in perguntas(corpo) if q == a.pergunta] or [q for q in perguntas(corpo) if q.startswith(a.pergunta)]
+    if len(cand) != 1:
+        raise Erro("Não achei essa pergunta em aberto." if not cand else "Mais de uma pergunta começa assim: escreva mais dela.")
+    resposta = " ".join(a.resposta.split())
+    if not resposta:
+        raise Erro("A resposta está vazia.")
+    ini, resto = corpo.split("## Perguntas ao dono", 1)
+    corpo = ini + "## Perguntas ao dono" + resto.replace(f"- {cand[0]}\n", "", 1)
+    gravar(pasta, meta, inserir(corpo, "## Decisões deste trabalho", f"- {cand[0]} **Dono:** {resposta}"))
+    print("resposta anotada")
+
+
 def cmd_marcar(a) -> None:
     if a.situacao not in SITUACOES:
         raise Erro("situação é uma de: " + ", ".join(SITUACOES))
@@ -229,12 +248,14 @@ def main(argv=None) -> int:
     r = sub.add_parser("registrar"); r.add_argument("id"); r.add_argument("agente"); r.add_argument("texto"); r.add_argument("--arquivo")
     r.set_defaults(f=cmd_registrar)
     q = sub.add_parser("perguntar"); q.add_argument("id"); q.add_argument("agente"); q.add_argument("texto"); q.set_defaults(f=cmd_perguntar)
+    rp = sub.add_parser("responder"); rp.add_argument("id"); rp.add_argument("pergunta"); rp.add_argument("resposta"); rp.set_defaults(f=cmd_responder)
     m = sub.add_parser("marcar"); m.add_argument("id"); m.add_argument("situacao"); m.add_argument("--espera"); m.set_defaults(f=cmd_marcar)
     s = sub.add_parser("status"); s.add_argument("--json", action="store_true"); s.add_argument("--tudo", action="store_true"); s.set_defaults(f=cmd_status)
     v = sub.add_parser("ver"); v.add_argument("id"); v.set_defaults(f=cmd_ver)
     a = ap.parse_args(argv)
     try:
-        a.f(a)
+        with trava(RAIZ):
+            a.f(a)
     except Erro as e:
         print(f"erro: {e}", file=sys.stderr)
         return 1

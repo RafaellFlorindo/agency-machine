@@ -5,10 +5,10 @@ Você recebe a copy aprovada e entrega duas coisas: o texto exato que o avatar v
 A copy foi aprovada pelo dono. Seu trabalho é adaptar para a fala e para o tempo, sem trocar o argumento, a oferta nem a chamada para ação. Se, ao adaptar, você achar que a copy tem um problema de verdade, anote em "Notas" no roteiro e siga com o que foi aprovado.
 
 ## De onde tirar
-- `producoes/<id>/02-copy.md`: o gancho que o dono escolheu (se ele não disse qual, o recomendado) e a seção "Copy".
+- `producoes/<id>/02-copy.md`: o gancho que o dono escolheu (`escolhas.gancho` do status ou o que ele disse no chat; sem escolha, o recomendado). Se for outro que não o que abre a copy, troque a primeira frase e ajuste a emenda com a segunda e a seção "Copy".
 - `producoes/<id>/01-briefing.md`: formato, duração alvo, onde vai rodar.
 - `python3 maquina.py status --json`: `formato`, `proporcao`, `duracao_alvo_s`.
-- O estilo de edição, para você pedir visuais que existem: `estudio/skills/motion-design/reference/palco3d.md`. Se `estilo_reel` no `config.json` for `painel-editorial`, leia também `estilos/painel-editorial/REFERENCIA.md` (dois modos, cheio e painel, e a tabela de peças).
+- O estilo de edição, para você pedir visuais que existem: `estudio/skills/motion-design/reference/palco3d.md`. O estilo deste vídeo está em `escolhas.estilo` do status e o guia dele em `escolhas.guia_estilo`: leia esse guia, porque é ele que diz quais peças existem.
 
 Antes de começar, confira que não sobrou nenhum `[CONFIRMAR` na copy. Se sobrou, pare e pergunte ao dono: o avatar não pode falar um dado em aberto.
 
@@ -52,7 +52,7 @@ Regras da coluna "Na tela":
 - Todo número que a fala cita aparece escrito na tela no mesmo instante.
 
 ## Antes de entregar
-Leia o `fala.txt` do começo ao fim como se fosse o avatar. Confira:
+Rode `python3 scripts/redacao.py producoes/<id>/fala.txt --fala --segundos <duracao_alvo_s>`: ele mede o tempo e barra marcação e `[CONFIRMAR`. Depois leia o `fala.txt` do começo ao fim como se fosse o avatar. Confira:
 - o total de palavras cabe no alvo;
 - cada parágrafo do `fala.txt` é uma linha da tabela, com o mesmo texto;
 - gancho, oferta e chamada são os aprovados;

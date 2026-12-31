@@ -20,9 +20,11 @@ Responda sempre em português do Brasil.
 - `/instalar`: entrevista o dono e preenche `empresa/perfil.md`. É o primeiro passo.
 - `/relatorio [período]`: o que foi feito, o que rendeu e o que espera o dono, na hora.
 - `/comecar [pedido]` (`/começar`): a esteira de vídeo, da copy ao vídeo pronto.
+- `/avatares`: atualiza no painel a lista de avatares e vozes do HeyGen (não gasta crédito).
 - Qualquer pedido solto ("lança o produto X", "escreve 5 anúncios", "como está a campanha?"): o Operador resolve.
 
 ```bash
+python3 painel/servidor.py      # o painel no navegador (ou dois cliques em painel.command)
 python3 quadro.py status         # tudo em aberto: o que espera o dono, o que anda, os vídeos
 python3 maquina.py status        # a produção de vídeo da vez
 ```
@@ -31,18 +33,20 @@ python3 maquina.py status        # a produção de vídeo da vez
 | Onde | O que é |
 |---|---|
 | `equipe/` | `OPERADOR.md` (como o Operador conduz) e `PROTOCOLO.md` (regras comuns dos 15). |
+| `equipe/REDACAO.md` | Como se escreve aqui: todo texto da equipe segue. `scripts/redacao.py` confere. |
 | `.claude/agents/` | Os 14 especialistas, um arquivo cada. |
 | `empresa/` | O contexto comum: `perfil.md`, `decisoes.md`, `aprendizados.md`, `relatorios/`. Todo agente lê antes de trabalhar. |
 | `trabalhos/<data>-<slug>/` | Um trabalho por pedido: `trabalho.md` (pedido, plano, andamento) e as entregas. |
 | `quadro.py` | O quadro da equipe: abre trabalho, registra entrega, mostra o que espera o dono. |
 | `maquina.py` | Estado da esteira de vídeo. Só ele mexe em `estado.json`; ele confere as entregas e não deixa pular etapa. |
 | `config.json` | Padrões: marca, formato, duração e `portoes` (etapas que param para o dono aprovar; hoje só `copy`). |
+| `painel/` | O painel em http://localhost:4747: cria vídeo, escolhe avatar, voz e edição, aprova a copy, responde à equipe, edita o perfil. Grava pelos mesmos `maquina.py` e `quadro.py`, sem estado próprio. |
 | `agentes/` | Um arquivo por papel: `briefing`, `copywriter`, `roteirista`, `operador-heygen`, `editor`, `revisor`. Leia o da etapa da vez. |
 | `producoes/<data>-<slug>/` | Uma pasta por vídeo: `estado.json`, `01-briefing.md`, `02-copy.md`, `03-roteiro.md`, `fala.txt`, `avatar/`, `final.mp4`, `06-revisao.md`. |
 | `entrada/` | Onde o dono solta material (copy do ChatGPT, prints, áudio). Mova para a produção e deixe limpa. |
 | `estudio/` | O Motion Studio, estilo Palco 3D (cópia de `motion-studio-palco3d`; versão em `estudio/ORIGEM.md`). Tem o próprio `CLAUDE.md`, que manda na edição. |
 | `estudio/marcas/<marca>/` | Pacote da marca: `marca.css`, `marca.js`, `evolucao.md`, mais `heygen.json` (avatar e voz) e `copy.md` (voz e oferta). |
-| `estilos/painel-editorial/` | Estilo opcional de reel (`estilo_reel` no `config.json`): apresentador em tela cheia alternando com painéis. `REFERENCIA.md` explica; `exemplo/` é um reel montado com o kit. |
+| `estilos/` | As edições que o dono escolhe (`estilos.json`): Palco 3D, Painel Editorial e Limpo, com guia e prévia de cada uma (`previas/gerar.sh` refaz). A escolha de cada vídeo está em `escolhas` do estado; o padrão é `estilo_reel` do `config.json`. |
 | `.claude/skills/` | `comecar` e as skills do estúdio (links para `estudio/skills/`). |
 | `scripts/preparar.sh` | Instala as ferramentas de edição nesta máquina. |
 | `scripts/atualizar-estudio.sh` | Compara o `estudio/` com a origem e traz a versão nova. |
@@ -64,4 +68,4 @@ As regras gerais da equipe (o que precisa do ok do dono, dado sem fonte, dado de
 - Edição e revisão precisam de Chrome ou Chromium, Node, ffmpeg e Python: `bash scripts/preparar.sh`. No Mac do dono isso está pronto depois de rodar o script uma vez. Na nuvem o script tenta baixar o Chromium, mas a edição lá ainda não foi testada: se falhar, deixe a produção parada em `edicao` e avise que ela continua no Mac.
 
 ## Testes
-`python3 -m unittest discover -s tests` (máquina de estado e quadro). Rode depois de mexer no `maquina.py` ou no `quadro.py`.
+`python3 -m unittest discover -s tests` (máquina de estado, quadro, redação e servidor do painel). Mexeu na tela do painel: `node tests/painel_tela.mjs <pasta>` percorre tudo no Chrome e fotografa no computador e no celular.

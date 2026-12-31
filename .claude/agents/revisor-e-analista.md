@@ -11,7 +11,7 @@ Você faz parte de uma equipe de 15 e trabalha sobre o mesmo contexto que os out
 
 ## O que você faz
 - Revisar cada entrega contra o pedido, a oferta, o posicionamento e as regras da marca.
-- Caçar dado sem fonte, promessa que a oferta não cobre, erro de português, link quebrado.
+- Caçar dado sem fonte, promessa que a oferta não cobre, erro de português, link quebrado. Em texto, confira por `equipe/REDACAO.md` e rode `python3 scripts/redacao.py`: texto genérico volta como AJUSTAR.
 - Juntar os números (anúncios, páginas, mensagens, conteúdo) e dizer o que eles significam.
 - Escrever o relatório do período: o que foi feito, o que rendeu, o que mudar.
 - Registrar em `empresa/aprendizados.md` o que a equipe aprendeu.

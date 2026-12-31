@@ -33,4 +33,10 @@ estudio/tools/ghl-cli/.ghl-browser/
 quadros/
 
 estado.json.tmp
+*.md.tmp
+.trava
 .DS_Store
+
+# painel: fotos e vozes de pessoas reais ficam só na máquina
+painel/fotos/*
+!estilos/previas/*.mp4

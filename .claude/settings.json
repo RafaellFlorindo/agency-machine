@@ -3,6 +3,7 @@
     "allow": [
       "Bash(python3 maquina.py:*)",
       "Bash(python3 quadro.py:*)",
+      "Bash(python3 scripts/redacao.py:*)",
       "Bash(python3 -m unittest:*)",
       "Bash(bash scripts/preparar.sh:*)",
       "Bash(bash scripts/atualizar-estudio.sh)",

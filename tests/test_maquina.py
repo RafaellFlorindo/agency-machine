@@ -142,6 +142,41 @@ class TestEsteira(Base):
         self.assertEqual((e["marca"], e["proporcao"]), ("crew", "16:9"))
         self.assertEqual(self.rodar("anotar", "formato=quadrado"), 1)
 
+    def ate_copy_aprovada(self):
+        self.escrever("01-briefing.md"); self.rodar("concluir", "briefing")
+        self.escrever("02-copy.md"); self.rodar("concluir", "copy"); self.rodar("aprovar", "copy")
+
+    def test_escolhas_tem_padrao_e_mudam(self):
+        self.rodar("nova", "x")
+        e = self.m.escolhas(self.estado())
+        self.assertEqual((e["estilo"], e["legenda"]), ("palco3d", False))
+        self.assertEqual(self.rodar("escolher", "estilo=limpo", "avatar_id=a1", "voice_id=v1", "gancho=2"), 0)
+        e = self.m.escolhas(self.estado())
+        self.assertEqual((e["estilo"], e["legenda"], e["avatar_id"], e["gancho"]), ("limpo", True, "a1", 2))
+        self.rodar("escolher", "legenda=nao")
+        self.assertFalse(self.m.escolhas(self.estado())["legenda"])
+        for ruim in ("estilo=outro", "cor=azul", "gancho=9", "legenda=talvez"):
+            self.assertEqual(self.rodar("escolher", ruim), 1)
+
+    def test_estilo_de_reel_nao_entra_no_longo(self):
+        self.rodar("nova", "x", "--formato", "longo")
+        self.assertEqual(self.rodar("escolher", "estilo=limpo"), 1)
+        self.rodar("anotar", "formato=reel"); self.assertEqual(self.rodar("escolher", "estilo=limpo"), 0)
+        self.rodar("anotar", "formato=longo")
+        self.assertEqual(self.m.escolhas(self.estado())["estilo"], "palco3d")
+
+    def test_avatar_trava_depois_de_gerado(self):
+        self.rodar("nova", "x"); self.rodar("escolher", "avatar_id=a1")
+        self.rodar("anotar", "heygen_video_id=v")
+        self.assertEqual(self.rodar("escolher", "avatar_id=a2"), 1)
+        self.assertEqual(self.rodar("escolher", "avatar_id=a1", "estilo=limpo"), 0)  # repetir o mesmo não é troca
+
+    def test_confirmar_em_aberto_trava_o_roteiro(self):
+        self.rodar("nova", "x"); self.ate_copy_aprovada()
+        self.escrever("03-roteiro.md"); self.escrever("fala.txt", "Custa [CONFIRMAR: preço] por mês.")
+        self.assertEqual(self.rodar("concluir", "roteiro"), 1)
+        self.escrever("fala.txt", "Custa cem reais por mês."); self.assertEqual(self.rodar("concluir", "roteiro"), 0)
+
     def test_titulo_repetido_no_mesmo_dia_recusa(self):
         self.assertEqual(self.rodar("nova", "x"), 0)
         self.assertEqual(self.rodar("nova", "x"), 1)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Junta o apresentador com a camada do Painel Editorial e entrega o reel 1080x1920.
 
-  python compor.py avatar.mp4 camada.mov plano.js final.mp4 [--cor "#c9b37a"] [--mbps 16] [--ate 12.5]
+  python compor.py avatar.mp4 camada.mov plano.js final.mp4 [--cor "#c9b37a"] [--mbps 16] [--ate 12.5] [--zoom 6]
 
 - avatar.mp4: o vídeo do apresentador (HeyGen), qualquer tamanho; é cortado para preencher 9:16.
 - camada.mov: a cena gravada com fundo transparente (ProRes 4444):
@@ -11,6 +11,7 @@
 
 No modo cheio o apresentador ocupa a tela e a camada vai por cima. No modo painel a camada cobre a tela
 e o apresentador encolhe para o cartão do canto, com borda na cor de destaque (--cor).
+--zoom N: no modo cheio, aproxima o apresentador até N% ao longo de cada frase e volta no começo da seguinte.
 O áudio é o do avatar, normalizado para -14 LUFS. Precisa de ffmpeg, numpy e opencv (estudio/.ferramentas/.venv).
 """
 import json
@@ -53,6 +54,17 @@ def k_painel(t, modos, trans):
         ant = (1.0 if modos[i - 1][1] == "painel" else 0.0) if i else alvo
         k = ant + (alvo - ant) * suave((t - a) / trans)
     return k
+
+
+def frases(palavras):
+    """[(inicio, fim)] de cada bloco de fala: fecha no ponto final, com pelo menos 2,5 s."""
+    blocos, ini = [], 0.0
+    for i, (w, _, b) in enumerate(palavras):
+        prox = palavras[i + 1][1] if i + 1 < len(palavras) else None
+        if prox is not None and re.search(r"[.!?…]$", w) and prox - ini >= 2.5:
+            blocos.append((ini, prox - 0.05)); ini = prox - 0.05
+    blocos.append((ini, 1e9 if not palavras else palavras[-1][2] + 1.5))
+    return blocos
 
 
 def duracao(arq):
@@ -112,11 +124,20 @@ def main():
          "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-movflags", "+faststart", saida],
         stdin=subprocess.PIPE)
 
+    zoom = float(opcao(a, "--zoom", "0")) / 100
+    blocos = frases(plano.get("palavras") or []) if zoom else []
     cache = {}
     for n in range(total):
         fa, fc = prox_a(), prox_c()
         if fa is None or fc is None:
             break
+        if zoom and k_painel(n / FPS, modos, trans) < 0.001:
+            t = n / FPS
+            ini, fim = next(((i, f) for i, f in blocos if i <= t < f), (t, t + 1))
+            s = 1 + zoom * min(1.0, (t - ini) / max(fim - ini, 0.1))
+            # âncora no rosto (38% da altura), com subpixel para não tremer
+            m = np.float32([[s, 0, W / 2 * (1 - s)], [0, s, H * 0.38 * (1 - s)]])
+            fa = cv2.warpAffine(fa, m, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         alfa = fc[:, :, 3:4].astype(np.float32) / 255.0
         quadro = fa.astype(np.float32) * (1 - alfa) + fc[:, :, :3].astype(np.float32) * alfa
         k = k_painel(n / FPS, modos, trans)

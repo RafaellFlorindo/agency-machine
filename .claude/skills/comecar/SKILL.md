@@ -16,6 +16,7 @@ git pull --rebase --autostash 2>/dev/null || true   # só tem efeito se houver r
 python3 maquina.py status --json
 ```
 
+- **Veio o id de uma produção** (`/comecar 2027-01-08-plano-x`; é o que o painel manda): é aquela, e nenhuma outra. Use `-p <id>` em todo comando do `maquina.py` e vá para o passo 3.
 - **Veio pedido junto do comando** (`/comecar reel de 45 s vendendo o plano X`): é produção nova. Vá para o passo 2. Se já houver outra em andamento, crie a nova assim mesmo e avise numa linha que a anterior continua aberta.
 - **Veio sem pedido e há produção em andamento:** continue dela, no passo 3. Diga numa linha qual é e em que etapa está.
 - **Veio sem pedido e não há nada em andamento:** pergunte o que é o vídeo (uma pergunta só, aberta) e siga para o passo 2.
@@ -24,7 +25,7 @@ python3 maquina.py status --json
 ## 2. Abrir a produção
 
 ```bash
-python3 maquina.py nova "Título curto do vídeo" --marca <marca> --formato reel|longo --duracao <segundos>
+python3 maquina.py nova "Título curto do vídeo" --marca <marca> --formato reel|longo --duracao <segundos> --pedido "<o pedido, com as palavras dele>"
 ```
 
 Marca, formato e duração saem do pedido; o que o pedido não disser vem do `config.json`. Se não houver marca nem no pedido nem no `config.json`, pergunte qual é (as pastas de `estudio/marcas/` são as opções) e grave a resposta em `marca_padrao` do `config.json`, para não perguntar de novo.
@@ -65,6 +66,7 @@ Os portões da produção estão em `portoes` do estado (padrão: só `copy`). N
 3. Encerre a vez e espere.
 
 Quando o dono responder:
+- aprovou no painel e disse "continua" → a copy já está `feito` no estado; siga o laço sem aprovar de novo;
 - aprovou → `python3 maquina.py aprovar copy`, salve o ponto e volte ao laço até o fim;
 - pediu mudança → `python3 maquina.py reprovar copy --motivo "<o pedido, com as palavras dele>"`, refaça a etapa e traga de novo ao portão;
 - editou o arquivo ele mesmo e disse que está bom → o arquivo dele é a versão aprovada; aprove sem reescrever.

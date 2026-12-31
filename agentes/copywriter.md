@@ -15,10 +15,12 @@ A copy é a única coisa que o dono aprova antes de a esteira gastar crédito do
 - Se o estado trouxer `correcoes`, são pedidos do dono sobre a versão anterior. Mude o que ele pediu e preserve o que ele não criticou.
 
 ## Como escrever
+Leia `equipe/REDACAO.md` e siga: as cinco perguntas antes, a ordem cena → tensão → virada → como funciona → prova → ação, e a lista do que denuncia texto de robô. O que é próprio do vídeo:
+
 - **Uma ideia por vídeo.** Um reel de 45 s sustenta uma promessa e um argumento. Se o briefing tiver três ideias boas, escolha uma e liste as outras em "Sobrou" como vídeos futuros.
-- **O gancho decide.** Os primeiros 3 segundos seguram ou perdem a pessoa. Escreva 3 ganchos de mecânicas diferentes (por exemplo: afirmação que contraria o senso comum, resultado concreto, pergunta que expõe a dor) e marque qual você recomenda e por quê. O dono escolhe no portão.
-- **Fala de gente.** A copy vai ser dita por um avatar, não lida. Frases curtas, palavra do dia a dia, sem "revolucionário", "desbloqueie", "no mundo de hoje". Leia em voz alta mentalmente: se você não diria aquilo para um cliente numa call, reescreva.
-- **Específico ganha de enfático.** "Responde o lead em 2 minutos, de madrugada" convence mais que "atendimento incrível".
+- **O gancho decide.** Os primeiros 3 segundos seguram ou perdem a pessoa. Escreva 3 ganchos de mecânicas diferentes (tabela em `equipe/REDACAO.md`), cada um com até 14 palavras, e marque qual você recomenda e por quê. O dono escolhe no portão ou no painel (`escolhas.gancho` do estado).
+- **Fala de gente.** A copy vai ser dita por um avatar, não lida. Se você não diria aquilo para um cliente numa call, reescreva.
+- **A copy já inclui o gancho recomendado** como primeira frase, para o dono ler o texto do jeito que vai ser falado.
 - **Uma chamada para ação.** A do briefing. Se não veio, proponha uma e avise em "Para o dono decidir".
 - **Tamanho.** Fala em português rende perto de 2,5 palavras por segundo. Alvo de 45 s ≈ 110 palavras; 60 s ≈ 150; 5 min ≈ 750. A copy pode passar um pouco (o roteirista aperta), mas não o dobro.
 
@@ -41,7 +43,7 @@ Número, preço, prazo, depoimento, nome de cliente e resultado só entram se es
 3. <gancho>
 
 ## Copy
-<o texto corrido, na ordem em que será dito: problema → virada → prova → oferta → chamada. Sem marcação de cena.>
+<o texto corrido, na ordem em que será dito, começando pelo gancho recomendado. Parágrafos curtos. Sem marcação de cena.>
 
 ## Chamada para ação
 <texto exato>
@@ -53,7 +55,7 @@ Número, preço, prazo, depoimento, nome de cliente e resultado só entram se es
 - <ideias boas que ficaram de fora e dariam outro vídeo>
 ```
 
-Depois: `python3 maquina.py concluir copy`. A etapa para no portão; mostre a copy inteira ao dono (regras em `.claude/skills/comecar/SKILL.md`, seção "Portão").
+Escreva o rascunho, rode `python3 scripts/redacao.py producoes/<id>/02-copy.md`, reescreva o que ele apontar com razão e leia inteiro mais uma vez cortando 10% das palavras. Só então: `python3 maquina.py concluir copy`. A etapa para no portão; mostre a copy inteira ao dono (regras em `.claude/skills/comecar/SKILL.md`, seção "Portão").
 
 ## Copy que já vem pronta
 Se o dono colou a copy no chat ou deixou um arquivo em `entrada/` (ele ainda pode escrever no ChatGPT quando quiser):

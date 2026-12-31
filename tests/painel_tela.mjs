@@ -1,0 +1,89 @@
+// Percorre o painel no Chrome como o dono faria e fotografa cada tela, no computador e no celular.
+// uso: NODE_PATH=estudio/.ferramentas/node_modules node tests/painel_tela.mjs [pasta das fotos]
+import {createRequire} from 'module'; import {spawn, execFileSync} from 'child_process'; import fs from 'fs'; import os from 'os'; import path from 'path';
+const req = createRequire(path.resolve(process.env.NODE_PATH || 'estudio/.ferramentas/node_modules', 'x.js'));
+const pp = req(fs.existsSync(path.join(process.env.NODE_PATH || 'estudio/.ferramentas/node_modules', 'puppeteer')) ? 'puppeteer' : 'puppeteer-core');
+const REPO = path.resolve(import.meta.dirname, '..'), FOTOS = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'painel-fotos-'));
+fs.mkdirSync(FOTOS, {recursive: true});
+const RAIZ = fs.mkdtempSync(path.join(os.tmpdir(), 'painel-')), env = {...process.env, AGENCY_RAIZ: RAIZ, AGENCY_ABRIR: `python3 -c "import sys;open('${RAIZ}/abriu','w').write(sys.argv[1])"`};
+fs.cpSync(REPO + '/empresa', RAIZ + '/empresa', {recursive: true}); fs.copyFileSync(REPO + '/config.json', RAIZ + '/config.json');
+const py = (...a) => execFileSync('python3', a, {env, cwd: REPO, encoding: 'utf8'}), M = REPO + '/maquina.py', Q = REPO + '/quadro.py';
+const COPY = `# Copy: Demora
+
+## Ganchos (escolha um)
+1. Nove da manhã. O cliente chamou. — recomendo: abre numa cena que o dono reconhece
+2. Quanto custa responder só amanhã?
+3. Olha a hora desta mensagem.
+
+## Copy
+Nove da manhã. O cliente chamou.
+
+Três da tarde e ninguém respondeu. Nesse meio tempo ele falou com outro, que custa [CONFIRMAR: preço do plano].
+
+## Chamada para ação
+Comente AGENDA e eu te mostro.
+
+## Para o dono decidir
+- [CONFIRMAR: preço do plano]
+
+## Sobrou
+- O que responder fora do horário
+`;
+const nova = (t, ...x) => py(M, 'nova', t, ...x).match(/producoes\/(\S+)/)[1];
+const p1 = nova('Venda perdida na demora', '--marca', 'exemplo'), pasta = i => `${RAIZ}/producoes/${i}/`;
+const andar = (i, ate) => { const f = {briefing: ['01-briefing.md'], copy: ['02-copy.md'], roteiro: ['03-roteiro.md', 'fala.txt'], revisao: ['06-revisao.md']};
+  for (const e of ['briefing', 'copy', 'roteiro', 'avatar', 'edicao', 'revisao']) {
+    for (const a of f[e] || []) fs.writeFileSync(pasta(i) + a, a === '02-copy.md' ? COPY : '# Texto\n\nNove da manhã. O cliente chamou.\n');
+    if (e === 'avatar') { py(M, 'anotar', 'heygen_video_id=teste', '-p', i); fs.copyFileSync(REPO + '/estilos/previas/limpo.mp4', pasta(i) + 'avatar/avatar.mp4'); }
+    if (e === 'edicao') { py(M, 'anotar', 'projeto_estudio=x', '-p', i); fs.copyFileSync(REPO + '/estilos/previas/painel-editorial.mp4', pasta(i) + 'final.mp4'); }
+    py(M, 'concluir', e, '-p', i); if (e === ate) return; if (e === 'copy') { fs.writeFileSync(pasta(i) + '02-copy.md', COPY.replaceAll('[CONFIRMAR: preço do plano]', 'pouco')); py(M, 'aprovar', 'copy', '-p', i); } } };
+andar(p1, 'copy'); const p2 = nova('Três perguntas antes de contratar'); andar(p2, 'roteiro'); const p3 = nova('Como funciona a visita'); andar(p3, 'revisao');
+const tr = py(Q, 'novo', 'Lançamento da mentoria').match(/trabalhos\/(\S+)/)[1];
+fs.writeFileSync(`${RAIZ}/trabalhos/${tr}/anuncios.md`, '# Anúncios\n\n| Título | Texto |\n|---|---|\n| <img src=x onerror=alert(1)> | **Oi** |\n'); py(Q, 'registrar', tr, 'copywriter-de-anuncios', '5 anúncios', '--arquivo', 'anuncios.md'); py(Q, 'perguntar', tr, 'copywriter-de-anuncios', 'Qual o preço da mentoria?');
+
+const srv = spawn('python3', [REPO + '/painel/servidor.py', '--porta', '0', '--sem-abrir'], {env});
+const url = await new Promise(r => srv.stdout.on('data', d => { const m = String(d).match(/http:\S+/); if (m) r(m[0]); }));
+const chrome = process.env.CHROME || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
+const nav = await pp.launch({executablePath: chrome, headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required']});
+const erros = [], ruim = []; const ok = (c, t) => { console.log((c ? 'ok    ' : 'FALHA ') + t); if (!c) ruim.push(t); };
+const pg = await nav.newPage(); await pg.setViewport({width: 1360, height: 900});
+pg.on('console', m => m.type() === 'error' && erros.push(m.text())); pg.on('pageerror', e => erros.push(e.message)); pg.on('dialog', d => { erros.push('dialogo: ' + d.message()); d.accept(); });
+const espera = ms => new Promise(r => setTimeout(r, ms)), tem = t => pg.waitForFunction(x => document.querySelector('main').innerText.includes(x), {timeout: 6000}, t).then(() => true, () => false);
+const ir = async h => { await pg.goto('about:blank'); await pg.goto(url + '/' + h, {waitUntil: 'load'}); await pg.waitForFunction(() => document.querySelector('main h1, main h2'), {timeout: 6000}); await espera(350); };
+const foto = async n => { await pg.screenshot({path: `${FOTOS}/${n}.png`, fullPage: true}); };
+const clicar = async t => { const b = await pg.evaluateHandle(x => [...document.querySelectorAll('main button, main a, main summary')].find(e => e.textContent.trim().startsWith(x) && e.offsetParent), t); if (!b.asElement()) throw new Error('não achei: ' + t); await b.asElement().click(); await espera(250); };
+const sobra = async (n, l) => { const s = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(s <= 0, `${n} cabe em ${l}px${s > 0 ? ` (sobram ${s}px)` : ''}`); };
+const TELAS = [['videos', '#/'], ['novo', '#/novo'], ['copy', '#/video/' + p1], ['roteiro', '#/video/' + p2], ['pronto', '#/video/' + p3], ['equipe', '#/equipe'], ['trabalho', '#/equipe/' + tr], ['empresa', '#/empresa'], ['ajustes', '#/ajustes']];
+try {
+  for (const [n, h] of TELAS) { await ir(h); await foto(n); await sobra(n, 1360); }
+  await pg.setViewport({width: 390, height: 844, deviceScaleFactor: 1.5});
+  for (const [n, h] of TELAS) { await ir(h); await foto('cel-' + n); await sobra(n, 390); }
+  await pg.setViewport({width: 1360, height: 900});
+
+  await ir('#/novo'); await clicar('Criar vídeo'); ok(await tem('Conte em uma frase'), 'sem pedido, avisa e não cria');
+  await pg.type('#pedido', 'Vender a mentoria para dono de clínica. Pedir para comentar AGENDA.');
+  const temAvatar = await pg.$('.gente input'); if (temAvatar) { await pg.click('.gente .opcao:nth-child(3)'); ok(await pg.$('.tela img'), 'monitor mostra o avatar escolhido'); }
+  await pg.click('.estilos .opcao:nth-child(3)'); ok(await pg.$eval('main input[type=checkbox]', e => e.checked), 'estilo Limpo liga a legenda');
+  await foto('novo-preenchido');
+  ok(await pg.$$eval('.estilos video', v => v.every(x => x.readyState >= 2 && !x.error)), 'as três prévias tocam');
+  await clicar('Criar vídeo'); ok(await tem('Pronto para começar'), 'cria e abre a página do vídeo');
+  const id = (await pg.url()).split('/').pop(), est = () => JSON.parse(fs.readFileSync(pasta(id) + 'estado.json'));
+  ok(est().escolhas.estilo === 'limpo' && (!temAvatar || !!est().escolhas.avatar_id), 'avatar e edição gravados no estado');
+  await clicar('Começar no Claude'); await espera(400); ok(fs.readFileSync(RAIZ + '/abriu', 'utf8').endsWith(`claude '/comecar ${id}'`), 'botão abre o Claude na produção certa');
+  await clicar('Avatar e edição'); await pg.click('details .estilos .opcao:nth-child(2)'); await clicar('Salvar escolhas'); await espera(500); ok(est().escolhas.estilo === 'painel-editorial', 'troca a edição depois de criado');
+  fs.writeFileSync(pasta(id) + '01-briefing.md', '# B\n\ntexto'); py(M, 'concluir', 'briefing', '-p', id); ok(await tem('Agora: copy'), 'a página acompanha sozinha quando o Claude avança');
+
+  await ir('#/video/' + p1); await clicar('Aprovar copy'); await espera(400); ok(await pg.$eval('#recado', e => e.textContent.includes('preço do plano')), 'dado em aberto trava a aprovação e diz qual');
+  await pg.$eval('#cp', e => { e.value = e.value.replace(/\[CONFIRMAR[^\]]*\]/, 'noventa reais'); e.dispatchEvent(new Event('input')); });
+  await pg.click('.gancho:nth-child(2)'); await espera(4500); ok((await pg.$eval('#cp', e => e.value)).includes('noventa'), 'o texto digitado não some com a atualização automática');
+  await clicar('Salvar e aprovar'); ok(await tem('Agora: roteiro'), 'edita e aprova num clique'); ok(JSON.parse(fs.readFileSync(pasta(p1) + 'estado.json')).escolhas.gancho === 2, 'gancho escolhido foi gravado');
+
+  await ir('#/video/' + p3); ok(await pg.$eval('.saida video', v => v.duration > 5), 'vídeo final toca na página');
+  await ir('#/equipe/' + tr); await clicar('anuncios.md'); ok(!(await pg.$('main .md img')) && await tem('<img src=x'), 'HTML num arquivo aparece como texto'); await pg.type('.agora textarea', 'Noventa por mês'); await clicar('Responder'); await espera(500);
+  ok(fs.readFileSync(`${RAIZ}/trabalhos/${tr}/trabalho.md`, 'utf8').includes('**Dono:** Noventa por mês'), 'resposta vai para o trabalho');
+  await ir('#/empresa'); await pg.type('#f0-0', 'Clínica Aurora'); await clicar('Salvar perfil'); await espera(500); ok(fs.readFileSync(RAIZ + '/empresa/perfil.md', 'utf8').includes('**Nome:** Clínica Aurora'), 'perfil salvo no arquivo');
+  await ir('#/ajustes'); await pg.select('#a1', 'limpo'); await clicar('Salvar ajustes'); await espera(400); ok(JSON.parse(fs.readFileSync(RAIZ + '/config.json')).estilo_reel === 'limpo', 'ajustes salvos');
+  ok(!erros.filter(e => !/status of 40/.test(e)).length, 'sem erro no console ' + erros.filter(e => !/status of 40/.test(e)).join(' | '));
+} catch (e) { ok(false, 'o roteiro parou: ' + e.message); await foto('falha'); }
+finally { await nav.close(); srv.kill(); fs.rmSync(RAIZ, {recursive: true, force: true}); }
+console.log(`${ruim.length ? ruim.length + ' falha(s)' : 'tudo ok'}; fotos em ${FOTOS}`); process.exit(ruim.length ? 1 : 0);

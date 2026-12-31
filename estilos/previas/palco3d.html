@@ -1,0 +1,16 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../estudio/skills/motion-design/kit/comum.css"><link rel="stylesheet" href="../../estudio/marcas/exemplo/marca.css"><script src="../../estudio/marcas/exemplo/marca.js"></script>
+<title>01 prévia palco 3d</title></head><body><div id="st" class="v"></div>
+<script src="../../estudio/skills/motion-design/kit/comum.js"></script><script src="../../estudio/skills/motion-design/kit/movimento.js"></script><script src="../../estudio/skills/motion-design/kit/vendor/three.min.js"></script><script src="../../estudio/skills/motion-design/kit/objeto3d.js"></script><script src="../../estudio/skills/motion-design/kit/palco3d.js"></script><script>
+const P=PALCO();
+P.fundos([[0,'claro'],[2.6,'cor'],[5.2,'tinta']]);
+P.poe(P.icone({ico:'chat',tam:380}),{x:540,y:700,t:.1,de:'esq',sai:2.5});
+P.texto({x:130,y:1050,sai:2.5,linhas:[{v:'voz',txt:'chegou uma',t:.4},{txt:'mensagem',t:.7}]});
+P.poe(P.calendario({mes:'JANEIRO',dia:12}),{x:540,y:700,ry:-14,t:2.7,de:'cima',sai:5.1});
+P.texto({x:130,y:1090,sai:5.1,linhas:[{v:'voz',txt:'a visita',t:3},{txt:'marcada',t:3.3}]});
+P.poe(P.cadeado({}),{x:540,y:700,t:5.3,de:'dir'});
+P.texto({x:130,y:1090,linhas:[{v:'voz',txt:'e a venda',t:5.7},{txt:'fechada',t:6}]});
+P.camera([[0,{s:1}],[8,{s:1.03},'lin']]);
+cena(8,t=>P.quadro(t));
+</script></body></html>

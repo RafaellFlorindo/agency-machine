@@ -1,0 +1,32 @@
+[
+  {
+    "id": "palco3d",
+    "nome": "Palco 3D",
+    "descricao": "Objetos 3D num palco liso e título que entra palavra por palavra. O apresentador divide o vídeo com as cenas.",
+    "bom_para": "Explicar produto, processo ou ideia",
+    "formatos": ["reel", "longo"],
+    "legenda_padrao": false,
+    "guia": "estudio/skills/motion-design/reference/palco3d.md",
+    "previa": "estilos/previas/palco3d.mp4"
+  },
+  {
+    "id": "painel-editorial",
+    "nome": "Painel Editorial",
+    "descricao": "Alterna o apresentador em tela cheia com painéis de informação: grade, árvore, gráfico, número contando.",
+    "bom_para": "Vender ideia com muita informação",
+    "formatos": ["reel"],
+    "legenda_padrao": true,
+    "guia": "estilos/painel-editorial/REFERENCIA.md",
+    "previa": "estilos/previas/painel-editorial.mp4"
+  },
+  {
+    "id": "limpo",
+    "nome": "Limpo",
+    "descricao": "Só o apresentador, legenda e um título curto quando a frase pede. Sem cenas por cima.",
+    "bom_para": "Opinião, recado, história pessoal",
+    "formatos": ["reel"],
+    "legenda_padrao": true,
+    "guia": "estilos/limpo/GUIA.md",
+    "previa": "estilos/previas/limpo.mp4"
+  }
+]

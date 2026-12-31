@@ -21,19 +21,30 @@ Abra a pasta no Claude Code (Orca, terminal ou nuvem).
 
 A equipe prepara tudo sozinha e para antes do que gasta dinheiro, fala com cliente ou muda o que está no ar: isso espera o seu ok.
 
+## O painel
+Dois cliques em `painel.command` (ou `python3 painel/servidor.py`) abrem o painel em http://localhost:4747. Por ele você:
+
+- cria um vídeo e escolhe **quem fala** (avatares e vozes do seu HeyGen, com foto e amostra) e a **edição** (Palco 3D, Painel Editorial ou Limpo, com prévia tocando);
+- lê, edita e aprova a copy, escolhe o gancho ou pede mudança;
+- acompanha cada vídeo na linha do tempo e assiste ao resultado;
+- abre trabalho para a equipe, responde às perguntas dela e edita o perfil da empresa.
+
+Quem escreve, gera e edita continua sendo o Claude: o botão "Começar no Claude" abre o Terminal já no vídeo certo, e o painel acompanha sozinho. Criou um avatar novo no HeyGen? Rode `/avatares` no Claude. O painel só atende este computador.
+
 ## Antes da primeira vez
 Conectores que a equipe usa, quando ligados no Claude: Meta Ads, GoHighLevel, HeyGen, Canva, Semrush, vidIQ, Vercel, Stevo. Sem um deles, o agente faz o que dá e avisa qual falta.
 
 Para vídeo:
 1. `bash scripts/preparar.sh` (instala as ferramentas de edição; precisa de Chrome, Node, ffmpeg e Python).
 2. Conector do HeyGen ligado no Claude.
-3. Na primeira produção de cada marca o Claude pergunta qual avatar usar e guarda em `estudio/marcas/<marca>/heygen.json`.
+3. Na primeira produção de cada marca o Claude pergunta qual avatar usar e guarda em `estudio/marcas/<marca>/heygen.json`. Se você escolheu no painel, vale a escolha.
 4. Opcional, e melhora muito a copy: preencha `estudio/marcas/<marca>/copy.md` (modelo em `estudio/marcas/exemplo/copy.md`) e cole o seu prompt do ChatGPT em `agentes/copywriter.md`.
 
 ## Ajustar
 - `config.json`: marca, formato e duração padrão; `portoes` são as etapas que param para você aprovar (`["copy"]`; acrescente `"roteiro"` ou `"edicao"` se quiser ver antes de seguir).
 - `agentes/`: as instruções de cada papel.
-- `estilos/painel-editorial/`: estilo opcional de reel (apresentador + painéis); liga com `estilo_reel` no `config.json`.
+- `estilos/`: as três edições. O padrão do vídeo vertical é `estilo_reel` no `config.json` (ou em Ajustes, no painel).
+- `equipe/REDACAO.md`: como a equipe escreve; `python3 scripts/redacao.py <arquivo>` confere um texto.
 - `estudio/`: o Motion Studio. Versão e origem em `estudio/ORIGEM.md`; `bash scripts/atualizar-estudio.sh` compara com a origem.
 
 Regras e mapa completo: `CLAUDE.md`.

@@ -6,7 +6,8 @@ O estado mora no Git: qualquer sessão (Orca, terminal ou Claude na nuvem) lê o
 mesmo arquivo e continua de onde a anterior parou.
 
 Uso:
-  python3 maquina.py nova "Título do vídeo" [--marca htc] [--formato reel|longo] [--duracao 45]
+  python3 maquina.py nova "Título do vídeo" [--marca htc] [--formato reel|longo] [--duracao 45] [--pedido "as palavras do dono"]
+  python3 maquina.py escolher estilo=palco3d avatar_id=... voice_id=... legenda=sim|nao gancho=1 [-p ID]
   python3 maquina.py status [--json] [-p ID]
   python3 maquina.py lista
   python3 maquina.py concluir <etapa> [-p ID]
@@ -20,6 +21,7 @@ Só biblioteca padrão. Python 3.9+.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -46,11 +48,25 @@ AVATAR = "avatar/avatar.mp4"
 FINAL = "final.mp4"
 MIN_VIDEO = 50_000  # bytes: abaixo disso o download falhou (página de erro, arquivo cortado)
 
+ESTILOS = Path(__file__).resolve().parent / "estilos" / "estilos.json"
 PADRAO = {"marca_padrao": None, "formato_padrao": "reel", "duracao_padrao_s": 45, "portoes": ["copy"]}
 
 
 class Erro(Exception):
     pass
+
+
+@contextlib.contextmanager
+def trava(raiz: Path | None = None):
+    """Um de cada vez: agentes em paralelo e o painel leem, mudam e gravam os mesmos arquivos."""
+    try:
+        import fcntl
+    except ImportError:  # Windows: segue sem trava
+        yield
+        return
+    with open((raiz or RAIZ) / ".trava", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
 
 
 def agora() -> str:
@@ -62,6 +78,23 @@ def config() -> dict:
     if CONFIG.exists():
         c.update(json.loads(CONFIG.read_text(encoding="utf-8")))
     return c
+
+
+def estilos() -> list[dict]:
+    return json.loads(ESTILOS.read_text(encoding="utf-8"))
+
+
+def escolhas(estado: dict) -> dict:
+    """O que vale para este vídeo: a escolha do dono ou, na falta, o padrão."""
+    e = dict(estado.get("escolhas") or {})
+    if not e.get("estilo"):
+        cfg = config().get("estilo_reel") or "palco3d"
+        e["estilo"] = cfg if estado["formato"] == "reel" else "palco3d"
+    est = next((x for x in estilos() if x["id"] == e["estilo"]), None)
+    e["guia_estilo"] = est["guia"] if est else None
+    if "legenda" not in e:
+        e["legenda"] = bool(est and est["legenda_padrao"])
+    return e
 
 
 def slug(texto: str) -> str:
@@ -117,6 +150,12 @@ def video_ok(caminho: Path) -> bool:
     return caminho.is_file() and caminho.stat().st_size >= MIN_VIDEO
 
 
+def em_aberto(copy: str) -> list[str]:
+    """Os [CONFIRMAR: ...] que estão no texto que vai ser dito (copy, ganchos e chamada), sem as notas do fim."""
+    dito = re.split(r"^## (?:Para o dono decidir|Sobrou)", copy, flags=re.M)[0]
+    return list(dict.fromkeys(m.strip(" :") for m in re.findall(r"\[CONFIRMAR([^\]]*)\]?", dito)))
+
+
 def faltas(pasta: Path, estado: dict, etapa: str) -> list[str]:
     """O que falta para a etapa poder ser concluída."""
     f = []
@@ -125,6 +164,8 @@ def faltas(pasta: Path, estado: dict, etapa: str) -> list[str]:
         if not p.is_file() or not p.read_text(encoding="utf-8").strip():
             f.append(f"arquivo {arq} (vazio ou ausente)")
     dados = estado.get("dados", {})
+    if etapa == "roteiro" and (pasta / "fala.txt").is_file() and "[CONFIRMAR" in (pasta / "fala.txt").read_text(encoding="utf-8"):
+        f.append("resposta do dono: fala.txt ainda tem [CONFIRMAR em aberto")
     if etapa == "avatar":
         if not dados.get("heygen_video_id"):
             f.append("dado heygen_video_id (python3 maquina.py anotar heygen_video_id=...)")
@@ -178,6 +219,7 @@ def cmd_nova(a) -> None:
     estado = {
         "id": ident,
         "titulo": a.titulo,
+        "pedido": getattr(a, "pedido", None) or "",
         "marca": marca,
         "formato": formato,
         "proporcao": "9:16" if formato == "reel" else "16:9",
@@ -205,15 +247,17 @@ def cmd_status(a) -> None:
     outras = [e["id"] for _, e in abertas() if e["id"] != estado["id"]]
     if a.json:
         print(json.dumps({"producao": estado["id"], "pasta": str(pasta.relative_to(RAIZ)), "titulo": estado["titulo"],
-                          "marca": estado["marca"], "formato": estado["formato"], "proporcao": estado["proporcao"],
+                          "pedido": estado.get("pedido", ""), "marca": estado["marca"], "formato": estado["formato"], "proporcao": estado["proporcao"],
                           "duracao_alvo_s": estado["duracao_alvo_s"], "situacao": estado["situacao"],
-                          "portoes": estado["portoes"], "dados": estado.get("dados", {}),
+                          "portoes": estado["portoes"], "escolhas": escolhas(estado), "dados": estado.get("dados", {}),
                           "etapas": {n: estado["etapas"][n]["status"] for n in ORDEM},
                           "proxima": prox, "outras_abertas": outras}, ensure_ascii=False, indent=2))
         return
     print(f"{estado['id']}  ·  {estado['titulo']}")
     print(f"marca: {estado['marca'] or '(definir)'}  ·  {estado['formato']} {estado['proporcao']}  ·  "
           f"alvo {estado['duracao_alvo_s']} s  ·  {estado['situacao']}")
+    esc = escolhas(estado)
+    print(f"edição: {esc['estilo']}  ·  legenda: {'sim' if esc['legenda'] else 'não'}  ·  avatar: {esc.get('avatar_nome') or esc.get('avatar_id') or '(o da marca)'}")
     marcas = {"feito": "[x]", "aguardando_aprovacao": "[?]", "pendente": "[ ]"}
     for n in ORDEM:
         s = estado["etapas"][n]["status"]
@@ -281,6 +325,10 @@ def cmd_aprovar(a) -> None:
     info = estado["etapas"][a.etapa]
     if info["status"] != "aguardando_aprovacao":
         raise Erro(f"'{a.etapa}' não está esperando aprovação (status: {info['status']}).")
+    if a.etapa == "copy":
+        abertos = em_aberto((pasta / "02-copy.md").read_text(encoding="utf-8"))
+        if abertos:
+            raise Erro("A copy ainda tem dado em aberto: " + "; ".join(abertos) + ". Responda ou tire do texto antes de aprovar.")
     info["status"] = "feito"
     info.pop("correcoes", None)
     fim = fechar_se_acabou(estado)
@@ -317,11 +365,56 @@ def cmd_anotar(a) -> None:
                 if v not in ("reel", "longo"):
                     raise Erro("formato é 'reel' ou 'longo'")
                 estado["proporcao"] = "9:16" if v == "reel" else "16:9"
+                est = next((x for x in estilos() if x["id"] == (estado.get("escolhas") or {}).get("estilo")), None)
+                if est and v not in est["formatos"]:
+                    estado["escolhas"].pop("estilo")
             estado[k] = v
         else:
             estado.setdefault("dados", {})[k] = v
     gravar(pasta, estado, "anotado: " + ", ".join(p.split("=", 1)[0] for p in a.pares))
     print("anotado")
+
+
+def cmd_escolher(a) -> None:
+    pasta, estado = escolher(a.producao)
+    if estado["situacao"] != "em_andamento":
+        raise Erro(f"Produção {estado['situacao']}: nada a mudar.")
+    e = dict(estado.get("escolhas") or {})
+    for par in a.pares:
+        if "=" not in par:
+            raise Erro(f"Use chave=valor (veio: {par})")
+        k, v = (x.strip() for x in par.split("=", 1))
+        if k not in ("estilo", "avatar_id", "avatar_nome", "voice_id", "legenda", "gancho"):
+            raise Erro(f"'{k}' não é uma escolha. Use: estilo, avatar_id, avatar_nome, voice_id, legenda, gancho")
+        if v == str(e.get(k, "")):
+            continue
+        if k in ("avatar_id", "avatar_nome", "voice_id") and estado.get("dados", {}).get("heygen_video_id"):
+            raise Erro("O avatar deste vídeo já foi gerado no HeyGen. Para trocar quem fala, crie outro vídeo.")
+        if k in ("estilo", "legenda") and estado["etapas"]["edicao"]["status"] != "pendente":
+            raise Erro("A edição deste vídeo já foi feita. Para outra edição, crie outro vídeo.")
+        if k == "gancho" and estado["etapas"]["roteiro"]["status"] != "pendente":
+            raise Erro("O roteiro já foi escrito com o gancho anterior.")
+        if k == "estilo":
+            est = next((x for x in estilos() if x["id"] == v), None)
+            if not est:
+                raise Erro("Edição desconhecida. Opções: " + ", ".join(x["id"] for x in estilos()))
+            if estado["formato"] not in est["formatos"]:
+                raise Erro(f"'{est['nome']}' não atende vídeo {estado['formato']}.")
+        if k == "legenda":
+            if v not in ("sim", "nao", "não"):
+                raise Erro("legenda é sim ou nao")
+            v = v == "sim"
+        if k == "gancho":
+            if v not in ("1", "2", "3"):
+                raise Erro("gancho é 1, 2 ou 3")
+            v = int(v)
+        if v == "":
+            e.pop(k, None)
+        else:
+            e[k] = v
+    estado["escolhas"] = e
+    gravar(pasta, estado, "escolhido: " + ", ".join(p.split("=", 1)[0] for p in a.pares))
+    print("escolhido")
 
 
 def cmd_cancelar(a) -> None:
@@ -340,7 +433,7 @@ def main(argv=None) -> int:
         return p
 
     n = sub.add_parser("nova"); n.add_argument("titulo"); n.add_argument("--marca"); n.add_argument("--formato")
-    n.add_argument("--duracao", type=int); n.set_defaults(f=cmd_nova)
+    n.add_argument("--duracao", type=int); n.add_argument("--pedido"); n.set_defaults(f=cmd_nova)
     s = com_p(sub.add_parser("status")); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_status)
     sub.add_parser("lista").set_defaults(f=cmd_lista)
     for nome, f in (("concluir", cmd_concluir), ("aprovar", cmd_aprovar)):
@@ -348,11 +441,13 @@ def main(argv=None) -> int:
     r = com_p(sub.add_parser("reprovar")); r.add_argument("etapa"); r.add_argument("--motivo", required=True)
     r.set_defaults(f=cmd_reprovar)
     an = com_p(sub.add_parser("anotar")); an.add_argument("pares", nargs="+"); an.set_defaults(f=cmd_anotar)
+    es = com_p(sub.add_parser("escolher")); es.add_argument("pares", nargs="+"); es.set_defaults(f=cmd_escolher)
     com_p(sub.add_parser("cancelar")).set_defaults(f=cmd_cancelar)
 
     a = ap.parse_args(argv)
     try:
-        a.f(a)
+        with trava():
+            a.f(a)
     except Erro as e:
         print(f"erro: {e}", file=sys.stderr)
         return 1

@@ -3,7 +3,7 @@
 Você transforma o pedido solto do dono (quase sempre ditado por voz, numa frase) no documento que os próximos papéis vão ler. Copywriter, roteirista e editor não viram a conversa: o que não estiver em `01-briefing.md` não existe para eles.
 
 ## De onde tirar
-1. O pedido do dono, com as palavras dele.
+1. O pedido do dono, com as palavras dele (`pedido` no `status --json`; se vier vazio, o que ele disse na conversa).
 2. A marca: `estudio/marcas/<marca>/marca.js` (`MARCA.regras`), `estudio/marcas/<marca>/copy.md` (voz, oferta, público, o que não pode prometer) e as últimas linhas de `estudio/marcas/<marca>/evolucao.md`.
 3. Material em `entrada/` (print, áudio, texto). Mova o que for desta produção para `producoes/<id>/material/` e deixe `entrada/` limpa.
 

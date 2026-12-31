@@ -1,0 +1,198 @@
+"""O painel de ponta a ponta por HTTP, numa pasta temporária. python3 -m unittest discover -s tests"""
+import http.client
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+COPY = """# Copy: Teste
+
+**Ângulo:** demora perde venda
+
+## Ganchos (escolha um)
+1. O cliente chamou às nove. — recomendo: abre numa cena
+2. Quanto custa responder amanhã?
+3. Olha a hora desta mensagem.
+
+## Copy
+O cliente chamou às nove. Você respondeu às três.
+
+## Chamada para ação
+Comente AGENDA.
+
+## Para o dono decidir
+- [CONFIRMAR: nota do fim não trava]
+
+## Sobrou
+- outro vídeo
+"""
+
+
+class Painel(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.raiz = Path(tempfile.mkdtemp())
+        (cls.raiz / "empresa").mkdir()
+        shutil.copy(REPO / "empresa" / "perfil.md", cls.raiz / "empresa" / "perfil.md")
+        (cls.raiz / "config.json").write_text('{"estilo_reel": "limpo", "outra": 1}')
+        cls.abriu = cls.raiz / "abriu.txt"
+        falso = cls.raiz / "abrir.py"
+        falso.write_text(f"import sys; open({str(cls.abriu)!r}, 'w').write(sys.argv[1])")
+        amb = dict(os.environ, AGENCY_RAIZ=str(cls.raiz), AGENCY_ABRIR=f"{sys.executable} '{falso}'")
+        cls.proc = subprocess.Popen([sys.executable, str(REPO / "painel" / "servidor.py"), "--porta", "0", "--sem-abrir"], env=amb, stdout=subprocess.PIPE, text=True)
+        cls.porta = int(re.search(r":(\d+)", cls.proc.stdout.readline()).group(1))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.proc.terminate(); cls.proc.wait(); cls.proc.stdout.close()
+        shutil.rmtree(cls.raiz)
+
+    def pedir(self, metodo, caminho, corpo=None, **cab):
+        c = http.client.HTTPConnection("127.0.0.1", self.porta, timeout=20)
+        h = {"X-Painel": "1"} if metodo == "POST" else {}
+        h.update({k.replace("_", "-"): v for k, v in cab.items()})
+        c.request(metodo, caminho, None if corpo is None else (corpo if isinstance(corpo, bytes) else json.dumps(corpo)), {k: v for k, v in h.items() if v is not None})
+        r = c.getresponse(); dado = r.read(); c.close()
+        return r.status, (json.loads(dado) if r.getheader("Content-Type", "").startswith("application/json") else dado), r
+
+    def novo(self, pedido, **k):
+        s, d, _ = self.pedir("POST", "/api/videos", dict({"pedido": pedido}, **k))
+        self.assertEqual(s, 201, d)
+        return d["id"]
+
+    def maquina(self, *a):
+        return subprocess.run([sys.executable, str(REPO / "maquina.py"), *a], env=dict(os.environ, AGENCY_RAIZ=str(self.raiz)), capture_output=True, text=True)
+
+    def ate_copy(self, i, texto=COPY):
+        p = self.raiz / "producoes" / i
+        (p / "01-briefing.md").write_text("b"); (p / "02-copy.md").write_text(texto)
+        for e in ("briefing", "copy"):
+            self.assertEqual(self.maquina("concluir", e, "-p", i).returncode, 0)
+        return p
+
+    def test_copy_do_pedido_a_aprovacao(self):
+        i = self.novo("Faz um vídeo sobre demora no atendimento. Fim.", formato="reel", duracao=30, estilo="painel-editorial", legenda=False)
+        est = json.loads((self.raiz / "producoes" / i / "estado.json").read_text())
+        self.assertEqual(est["titulo"], "Vídeo sobre demora no atendimento")
+        self.assertIn("Fim.", est["pedido"])
+        self.assertEqual((est["escolhas"]["estilo"], est["escolhas"]["legenda"]), ("painel-editorial", False))
+        p = self.ate_copy(i)
+        _, v, _ = self.pedir("GET", f"/api/videos/{i}")
+        self.assertEqual([g["recomendado"] for g in v["copy"]["ganchos"]], [True, False, False])
+        self.assertEqual(v["copy"]["ganchos"][0]["motivo"], "abre numa cena")
+        velha = v["copy"]["versao"]
+        # dado em aberto trava; título no meio do texto não cria seção
+        s, v, _ = self.pedir("POST", f"/api/videos/{i}/copy", {"versao": velha, "texto": "Custa [CONFIRMAR: preço].\n## Oi", "chamada": "Comente JÁ."})
+        self.assertEqual((s, v["copy"]["abertos"], v["copy"]["chamada"]), (200, ["preço"], "Comente JÁ."))
+        self.assertIn("## Sobrou", (p / "02-copy.md").read_text())
+        s, d, _ = self.pedir("POST", f"/api/videos/{i}/aprovar", {"versao": v["copy"]["versao"], "gancho": 2})
+        self.assertEqual(s, 400); self.assertIn("preço", d["erro"])
+        self.assertEqual(self.maquina("aprovar", "copy", "-p", i).returncode, 1)
+        self.assertEqual(self.pedir("POST", f"/api/videos/{i}/copy", {"versao": velha, "texto": "x"})[0], 409)
+        _, v, _ = self.pedir("POST", f"/api/videos/{i}/copy", {"versao": v["copy"]["versao"], "texto": "Custa pouco."})
+        self.assertEqual(self.pedir("POST", f"/api/videos/{i}/aprovar", {"versao": velha})[0], 409)
+        s, v, _ = self.pedir("POST", f"/api/videos/{i}/aprovar", {"versao": v["copy"]["versao"], "gancho": 2})
+        self.assertEqual((s, v["etapa"], v["escolhas"]["gancho"]), (200, "roteiro", 2))
+        self.assertEqual(self.pedir("POST", f"/api/videos/{i}/copy", {"versao": v["copy"]["versao"], "texto": "x"})[0], 409)
+
+    def test_reprovar(self):
+        i = self.novo("Outro vídeo para reprovar"); self.ate_copy(i)
+        self.assertEqual(self.pedir("POST", f"/api/videos/{i}/reprovar", {"motivo": " "})[0], 400)
+        s, v, _ = self.pedir("POST", f"/api/videos/{i}/reprovar", {"motivo": "gancho fraco"})
+        self.assertEqual((s, v["correcoes"], v["etapas"]["copy"]), (200, ["gancho fraco"], "pendente"))
+
+    def test_escolha_invalida_nao_deixa_resto(self):
+        antes = len(list((self.raiz / "producoes").glob("*"))) if (self.raiz / "producoes").exists() else 0
+        for ruim in ({"avatar_id": "nao-existe"}, {"estilo": "limpo", "formato": "longo"}, {"duracao": "abc"}, {"marca": "../x"}, {"voice_id": "zzz"}):
+            s, d, _ = self.pedir("POST", "/api/videos", dict({"pedido": "um pedido que não vale"}, **ruim))
+            self.assertEqual(s, 400, ruim); self.assertTrue(d["erro"])
+        depois = len(list((self.raiz / "producoes").glob("*"))) if (self.raiz / "producoes").exists() else 0
+        self.assertEqual(antes, depois)
+
+    def test_avatar_leva_nome_e_voz(self):
+        cat = json.loads((REPO / "painel" / "avatares.json").read_text())["avatares"]
+        if not cat:
+            self.skipTest("sem catálogo")
+        i = self.novo("Vídeo com avatar escolhido", avatar_id=cat[0]["id"])
+        e = self.pedir("GET", f"/api/videos/{i}")[1]["escolhas"]
+        self.assertEqual((e["avatar_nome"], e["voice_id"]), (cat[0]["nome"], cat[0]["voz_padrao"]))
+        self.maquina("anotar", "heygen_video_id=abc", "-p", i)
+        self.assertEqual(self.pedir("POST", f"/api/videos/{i}/escolher", {"avatar_id": cat[-1]["id"]})[0], 400)
+
+    def test_so_esta_maquina(self):
+        self.assertEqual(self.pedir("GET", "/api/tudo", Host="site-ruim.com")[0], 403)
+        self.assertEqual(self.pedir("GET", "/api/tudo", Origin="https://site-ruim.com")[0], 403)
+        self.assertEqual(self.pedir("POST", "/api/config", {}, X_Painel=None)[0], 403)
+        self.assertEqual(self.pedir("POST", "/api/config", b"[1]")[0], 400)
+        self.assertEqual(self.pedir("POST", "/api/config", {}, Content_Length="99999999")[0], 413)
+        for c in ("/../config.json", "/midia/foto/../avatares.json", "/midia/foto/%2e%2e%2favatares.json", "/midia/video/2026-01-01-x/estado.mp4", "/api/videos/2026-01-01-nada", "/.env"):
+            self.assertEqual(self.pedir("GET", c)[0], 404, c)
+
+    def test_video_em_pedacos(self):
+        s, corpo, r = self.pedir("GET", "/midia/previa/limpo.mp4", Range="bytes=0-99")
+        self.assertEqual((s, len(corpo)), (206, 100))
+        tam = int(r.getheader("Content-Range").split("/")[1])
+        self.assertEqual(len(self.pedir("GET", "/midia/previa/limpo.mp4", Range="bytes=-50")[1]), 50)
+        self.assertEqual(self.pedir("GET", "/midia/previa/limpo.mp4", Range=f"bytes={tam}-")[0], 416)
+        self.assertEqual(len(self.pedir("GET", "/midia/previa/limpo.mp4")[1]), tam)
+
+    def test_abrir_so_comando_conhecido(self):
+        i = self.novo("Vídeo para abrir no Claude")
+        s, d, _ = self.pedir("POST", "/api/abrir", {"oque": "video", "id": i})
+        self.assertTrue(d["aberto"]); self.assertTrue(self.abriu.read_text().endswith(f"claude '/comecar {i}'"))
+        self.abriu.unlink()
+        for ruim in ({"oque": "video", "id": "x; rm -rf ~"}, {"oque": "video", "id": "../" + i}, {"oque": "trabalho", "id": "$(id)"}, {"oque": "ls"}):
+            self.assertIn(self.pedir("POST", "/api/abrir", ruim)[0], (400, 404), ruim)
+        self.assertFalse(self.abriu.exists())
+        self.assertFalse(self.pedir("POST", "/api/abrir", {"oque": "instalar", "so_comando": True})[1]["aberto"])
+
+    def test_perfil_ida_e_volta(self):
+        _, p, _ = self.pedir("GET", "/api/empresa")
+        original = (self.raiz / "empresa" / "perfil.md").read_text()
+        campos = [{"secao": "Negócio", "nome": "Nome", "valor": "Padaria Aurora"}, {"secao": "Oferta", "nome": "Oferta principal", "valor": "linha 1\n\n## linha 2"},
+                  {"secao": "Não pode", "nome": "", "valor": "prometer cura"}]
+        s, n, _ = self.pedir("POST", "/api/empresa", {"versao": p["versao"], "campos": campos})
+        self.assertEqual(s, 200, n)
+        achar = lambda d, sec, nome: next(c for x in d["secoes"] if x["titulo"] == sec for c in x["campos"] if c["nome"] == nome)
+        self.assertEqual(achar(n, "Negócio", "Nome")["valor"], "Padaria Aurora")
+        self.assertEqual(achar(n, "Oferta", "Oferta principal")["valor"], "linha 1\nlinha 2")
+        self.assertEqual(achar(n, "Não pode", "")["valor"], "prometer cura")
+        self.assertEqual([x["titulo"] for x in n["secoes"]], [x["titulo"] for x in p["secoes"]])
+        self.assertEqual(self.pedir("POST", "/api/empresa", {"versao": p["versao"], "campos": campos})[0], 409)
+        volta = [dict(c, valor="", dica=achar(p, c["secao"], c["nome"])["dica"]) for c in campos]
+        self.assertEqual(self.pedir("POST", "/api/empresa", {"versao": n["versao"], "campos": volta})[0], 200)
+        self.assertEqual((self.raiz / "empresa" / "perfil.md").read_text(), original)
+
+    def test_trabalho_e_resposta(self):
+        s, d, _ = self.pedir("POST", "/api/trabalhos", {"pedido": "Preparar a campanha da mentoria"})
+        q = lambda *a: subprocess.run([sys.executable, str(REPO / "quadro.py"), *a], env=dict(os.environ, AGENCY_RAIZ=str(self.raiz)), check=True, capture_output=True)
+        q("perguntar", d["id"], "copywriter-de-anuncios", "Qual o preço?")
+        t = self.pedir("GET", f"/api/trabalhos/{d['id']}")[1]
+        s, t, _ = self.pedir("POST", f"/api/trabalhos/{d['id']}/responder", {"pergunta": t["perguntas"][0], "resposta": "R$ 90\n## por mês"})
+        self.assertEqual((s, t["perguntas"]), (200, []))
+        self.assertIn("**Dono:** R$ 90 ## por mês", t["corpo"].split("## Decisões deste trabalho")[1])
+
+    def test_agentes_em_paralelo_nao_se_apagam(self):
+        i = self.pedir("POST", "/api/trabalhos", {"pedido": "Trabalho com muita gente junto"})[1]["id"]
+        amb = dict(os.environ, AGENCY_RAIZ=str(self.raiz))
+        ps = [subprocess.Popen([sys.executable, str(REPO / "quadro.py"), "registrar", i, f"agente{n}", f"entrega {n}."], env=amb, stdout=subprocess.DEVNULL) for n in range(12)]
+        self.assertEqual([p.wait() for p in ps], [0] * 12)
+        corpo = self.pedir("GET", f"/api/trabalhos/{i}")[1]["corpo"]
+        self.assertEqual([n for n in range(12) if f"entrega {n}." not in corpo], [])
+
+    def test_config_preserva_o_resto(self):
+        s, _, _ = self.pedir("POST", "/api/config", {"duracao_padrao_s": "60", "marca_padrao": ""})
+        self.assertEqual(s, 200)
+        c = json.loads((self.raiz / "config.json").read_text())
+        self.assertEqual((c["duracao_padrao_s"], c["marca_padrao"], c["outra"]), (60, None, 1))
+        self.assertEqual(self.pedir("POST", "/api/config", {"estilo_reel": "nada"})[0], 400)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,619 @@
+#!/usr/bin/env python3
+"""Painel da Agency Machine no navegador: criar vídeo, escolher avatar e edição, aprovar a copy, ver a equipe.
+
+  python3 painel/servidor.py [--porta 4747] [--sem-abrir]
+
+Só atende esta máquina (127.0.0.1). Não guarda estado próprio: lê e grava pelos mesmos maquina.py e quadro.py
+que o Claude usa, então dá para mexer pelos dois lados. Só biblioteca padrão. Python 3.9+.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import hashlib
+import io
+import json
+import mimetypes
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import threading
+import urllib.request
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from types import SimpleNamespace as NS
+from urllib.parse import unquote, urlsplit
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(REPO), str(REPO / "scripts")]
+import maquina  # noqa: E402
+import quadro  # noqa: E402
+import redacao  # noqa: E402
+
+RAIZ = maquina.RAIZ
+WEB = REPO / "painel" / "web"
+FOTOS = REPO / "painel" / "fotos"
+ID = r"\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,60}"
+TRAVA = threading.Lock()  # rodar() desvia a saída padrão do processo inteiro: um pedido por vez
+LIMITE = 1_000_000
+AREAS = ["Estratégia", "Conteúdo", "Aquisição", "Vendas", "Controle"]
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
+       "img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
+class Recusa(Exception):
+    def __init__(self, texto: str, codigo: int = 400):
+        super().__init__(texto)
+        self.codigo = codigo
+
+
+# ------------------------------------------------------------------ leitura
+
+def texto(p: Path) -> str:
+    return p.read_text(encoding="utf-8") if p.is_file() else ""
+
+
+def versao(t: str) -> str:
+    return hashlib.sha256(t.encode()).hexdigest()[:16]
+
+
+def catalogo() -> dict:
+    d = json.loads(texto(REPO / "painel" / "avatares.json") or '{"avatares": [], "vozes": []}')
+    for a in d["avatares"]:
+        a["foto"] = (FOTOS / f"{a['id']}.jpg").is_file()
+    for v in d["vozes"]:
+        v["amostra"] = (FOTOS / f"{v['id']}.mp3").is_file()
+    return d
+
+
+def marcas() -> list[str]:
+    return sorted(p.name for p in (REPO / "estudio" / "marcas").iterdir() if (p / "marca.css").is_file())
+
+
+def equipe() -> list[dict]:
+    saida = []
+    for p in sorted((REPO / ".claude" / "agents").glob("*.md")):
+        m = re.search(r"^description:\s*(.+?) \((.+?)\) da equipe de marketing\. Use (.+)$", texto(p), re.M)
+        if m:
+            saida.append({"id": p.stem, "nome": m.group(1).strip("\"' "), "area": m.group(2), "quando": m.group(3).strip("\"' ")})
+    return sorted(saida, key=lambda a: AREAS.index(a["area"]) if a["area"] in AREAS else 9)
+
+
+def secoes(md: str) -> list[list[str]]:
+    """[[título, corpo]] de cada '## ' do texto; o que vem antes da primeira fica com título vazio."""
+    partes = re.split(r"^## (.+)$", md, flags=re.M)
+    return [["", partes[0]]] + [[partes[i].strip(), partes[i + 1]] for i in range(1, len(partes), 2)]
+
+
+def ler_copy(md: str) -> dict:
+    s = {t.lower(): c for t, c in secoes(md)}
+    ganchos = []
+    bloco = next((c for t, c in s.items() if t.startswith("gancho")), "")
+    for m in re.finditer(r"^\s*([1-3])[.)]\s+(.+)$", bloco, re.M):
+        partes = re.split(r"\s+[—–-]\s+(?=\**recomend)|\s+(?=\(recomend)", m.group(2), maxsplit=1, flags=re.I)
+        motivo = re.sub(r"^\W*recomend\w*\W*", "", partes[1], flags=re.I).strip("*) ") if len(partes) > 1 else ""
+        ganchos.append({"n": int(m.group(1)), "texto": partes[0].strip(' "“”*'), "recomendado": len(partes) > 1, "motivo": motivo})
+    return {"ganchos": ganchos, "texto": s.get("copy", "").strip(), "chamada": s.get("chamada para ação", "").strip(),
+            "decidir": s.get("para o dono decidir", "").strip(), "sobrou": s.get("sobrou", "").strip(),
+            "cabecalho": s.get("", "").strip(), "versao": versao(md), "abertos": maquina.em_aberto(md)}
+
+
+def trocar_secao(md: str, titulo: str, corpo: str) -> str:
+    partes = secoes(md)
+    # um "## " no meio do texto do dono criaria uma seção nova e quebraria a leitura
+    corpo = re.sub(r"^#+\s*", "", corpo.replace("\r\n", "\n").strip(), flags=re.M)
+    achou = False
+    for p in partes:
+        if p[0].lower() == titulo.lower():
+            p[1], achou = f"\n{corpo}\n\n", True
+    if not achou:
+        partes.append([titulo, f"\n{corpo}\n"])
+    return "".join((f"## {t}" if t else "") + c for t, c in partes).rstrip("\n") + "\n"
+
+
+def resumo_video(pasta: Path, e: dict) -> dict:
+    return {"id": e["id"], "titulo": e["titulo"], "marca": e["marca"], "formato": e["formato"], "duracao": e["duracao_alvo_s"],
+            "situacao": e["situacao"], "etapas": {n: e["etapas"][n]["status"] for n in maquina.ORDEM}, "etapa": maquina.etapa_atual(e),
+            "escolhas": maquina.escolhas(e), "atualizado": e.get("atualizado_em", ""), "criado": e.get("criado_em", "")}
+
+
+def tudo() -> dict:
+    trabalhos = []
+    for p, m in quadro.todos():
+        trabalhos.append(dict(m, id=p.name, perguntas=quadro.perguntas(quadro.ler(p)[1])))
+    return {"videos": [resumo_video(p, e) for p, e in maquina.todas()], "trabalhos": trabalhos, "config": maquina.config(),
+            "estilos": maquina.estilos(), "heygen": catalogo(), "marcas": marcas(), "equipe": equipe(),
+            "empresa_faltam": sum(1 for s in perfil()["secoes"] for c in s["campos"] if not c["valor"]),
+            "abre_claude": bool(comando_abrir())}
+
+
+def video(ident: str) -> dict:
+    pasta, e = maquina.escolher(ident)
+    d = resumo_video(pasta, e)
+    copy = texto(pasta / "02-copy.md")
+    fala = texto(pasta / "fala.txt")
+    d.update(pedido=e.get("pedido", ""), dados=e.get("dados", {}), proxima=maquina.proxima(pasta, e), pasta=str(pasta.relative_to(RAIZ)),
+             historico=e.get("historico", [])[-30:], portoes=e["portoes"],
+             correcoes=e["etapas"]["copy"].get("correcoes", []),
+             textos={"briefing": texto(pasta / "01-briefing.md"), "roteiro": texto(pasta / "03-roteiro.md"), "fala": fala, "revisao": texto(pasta / "06-revisao.md")},
+             copy=ler_copy(copy) if copy.strip() else None,
+             tem_avatar=maquina.video_ok(pasta / maquina.AVATAR), tem_final=maquina.video_ok(pasta / maquina.FINAL))
+    if d["copy"]:
+        d["copy"]["conferencia"] = conferir_copy(d["copy"]["texto"], e["duracao_alvo_s"])
+    if fala.strip():
+        d["conferencia_fala"] = redacao.conferir(fala, True, e["duracao_alvo_s"])
+    return d
+
+
+def conferir_copy(t: str, alvo: int) -> dict:
+    r = redacao.conferir(t)
+    r["segundos"] = round(r["palavras"] / redacao.RITMO)
+    r["alvo"] = alvo
+    return r
+
+
+def trabalho(ident: str) -> dict:
+    pasta = quadro.TRABALHOS / ident
+    if not (pasta / "trabalho.md").is_file():
+        raise Recusa("Esse trabalho não existe.", 404)
+    meta, corpo = quadro.ler(pasta)
+    arquivos = [{"nome": p.name, "texto": texto(p) if p.suffix in (".md", ".txt") and p.stat().st_size < 400_000 else None}
+                for p in sorted(pasta.iterdir()) if p.is_file() and not p.is_symlink() and p.name != "trabalho.md" and not p.name.startswith(".")]
+    return dict(meta, id=ident, corpo=re.sub(r"<!--.*?-->\n?", "", corpo, flags=re.S), perguntas=quadro.perguntas(corpo), arquivos=arquivos)
+
+
+# ------------------------------------------------------------------ perfil da empresa
+
+CAMPO = re.compile(r"^- \*\*(.+?):\*\*[ \t]*(.*(?:\n[ \t]+\S.*)*)", re.M)
+
+
+def perfil() -> dict:
+    md = texto(RAIZ / "empresa" / "perfil.md") or texto(REPO / "empresa" / "perfil.md")
+    saida = []
+    for titulo, corpo in secoes(md)[1:]:
+        achados = CAMPO.findall(corpo)
+        if not achados:
+            achados = [("", corpo.strip())]
+        campos = []
+        for nome, valor in achados:
+            valor = re.sub(r"\n[ \t]+", "\n", valor).strip()
+            vazio = re.fullmatch(r"<[^>]*>", valor, re.S)
+            dica = valor[1:-1] if vazio else ""
+            # a tabela de contas só conta como respondida quando alguém trocou os <…>
+            campos.append({"nome": nome, "valor": "" if vazio else valor, "dica": dica, "modelo": not vazio and "<" in valor and nome == ""})
+        saida.append({"titulo": titulo, "campos": campos})
+    return {"secoes": saida, "versao": versao(md)}
+
+
+def salvar_perfil(d: dict) -> None:
+    arq = RAIZ / "empresa" / "perfil.md"
+    md = texto(arq)
+    if versao(md) != d.get("versao"):
+        raise Recusa("O perfil mudou enquanto você editava (o Claude pode ter gravado). Copie o que escreveu e recarregue a página.", 409)
+    mudancas = d.get("campos")
+    if not isinstance(mudancas, list):
+        raise Recusa("Nada para salvar.")
+    partes = secoes(md)
+    for m in mudancas:
+        sec = next((p for p in partes[1:] if p[0] == m.get("secao")), None)
+        if not sec:
+            raise Recusa(f"A seção '{m.get('secao')}' não existe no perfil.")
+        valor = re.sub(r"^#+\s*", "", str(m.get("valor", "")).replace("\r\n", "\n").strip(), flags=re.M)
+        if m.get("nome"):
+            linhas = [x.strip() for x in valor.split("\n") if x.strip()]
+            novo = "\n  ".join(linhas) or f"<{m.get('dica') or m['nome'].lower()}>"
+            achou = next((c for c in CAMPO.finditer(sec[1]) if c.group(1) == m["nome"]), None)
+            if not achou:
+                raise Recusa(f"O campo '{m['nome']}' não existe no perfil.")
+            sec[1] = sec[1][:achou.start(2)] + novo + sec[1][achou.end(2):]
+        else:
+            sec[1] = f"\n{valor or '<' + (m.get('dica') or 'a preencher') + '>'}\n\n"
+    gravar_texto(arq, "".join((f"## {t}" if t else "") + c for t, c in partes).rstrip("\n") + "\n")
+
+
+def gravar_texto(arq: Path, t: str) -> None:
+    tmp = arq.with_name(arq.name + ".tmp")
+    tmp.write_text(t, encoding="utf-8")
+    tmp.replace(arq)
+
+
+# ------------------------------------------------------------------ ações
+
+def rodar(f, **k) -> str:
+    """Chama um comando do maquina.py ou do quadro.py e devolve o que ele escreveu."""
+    s = io.StringIO()
+    with contextlib.redirect_stdout(s):
+        f(NS(**k))
+    return s.getvalue().strip()
+
+
+def limpar_escolhas(d: dict, formato: str) -> list[str]:
+    """Só passa o que existe no catálogo. Trocar o avatar leva junto o nome e a voz padrão dele."""
+    cat, pares = catalogo(), []
+    if d.get("avatar_id"):
+        a = next((x for x in cat["avatares"] if x["id"] == d["avatar_id"]), None)
+        if not a:
+            raise Recusa("Esse avatar não está na lista. Atualize os avatares e escolha de novo.")
+        voz = d.get("voice_id") or a.get("voz_padrao") or ""
+        pares += [f"avatar_id={a['id']}", f"avatar_nome={a['nome']}", f"voice_id={voz}"]
+    elif d.get("voice_id"):
+        pares.append(f"voice_id={d['voice_id']}")
+    if d.get("voice_id") and not any(v["id"] == d["voice_id"] for v in cat["vozes"]):
+        raise Recusa("Essa voz não está na lista.")
+    if d.get("estilo"):
+        est = next((x for x in maquina.estilos() if x["id"] == d["estilo"]), None)
+        if not est or formato not in est["formatos"]:
+            raise Recusa("Essa edição não atende o formato escolhido.")
+        pares.append(f"estilo={d['estilo']}")
+    if isinstance(d.get("legenda"), bool):
+        pares.append(f"legenda={'sim' if d['legenda'] else 'nao'}")
+    if d.get("gancho"):
+        pares.append(f"gancho={d['gancho']}")
+    return pares
+
+
+def inteiro(v, minimo: int, maximo: int, nome: str) -> int:
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        raise Recusa(f"{nome}: escreva um número.") from None
+    if not minimo <= n <= maximo:
+        raise Recusa(f"{nome}: use entre {minimo} e {maximo}.")
+    return n
+
+
+def criar_video(d: dict) -> dict:
+    pedido = str(d.get("pedido") or "").strip()
+    if len(pedido) < 8:
+        raise Recusa("Conte em uma frase o que o vídeo precisa dizer.")
+    titulo = " ".join(str(d.get("titulo") or "").split()) or titulo_de(pedido)
+    formato = d.get("formato") if d.get("formato") in ("reel", "longo") else maquina.config()["formato_padrao"]
+    marca = d.get("marca") or None
+    if marca and marca not in marcas():
+        raise Recusa("Essa marca não existe em estudio/marcas.")
+    dur = inteiro(d.get("duracao") or maquina.config()["duracao_padrao_s"], 5, 3600, "Duração")
+    pares = limpar_escolhas(d, formato)
+    ident = rodar(maquina.cmd_nova, titulo=titulo[:90], marca=marca, formato=formato, duracao=dur, pedido=pedido).splitlines()[0].split("producoes/")[1]
+    try:
+        if pares:
+            rodar(maquina.cmd_escolher, producao=ident, pares=pares)
+    except Exception:
+        shutil.rmtree(maquina.PRODUCOES / ident)  # acabou de nascer aqui: não deixa produção pela metade
+        raise
+    return {"id": ident}
+
+
+def titulo_de(pedido: str) -> str:
+    frase = re.split(r"[.\n!?;:]", re.sub(r"^\s*(?:faz|faça|quero|cria|crie|preciso de)\s+(?:um|uma)?\s*", "", pedido, flags=re.I))[0]
+    t = " ".join(frase.split()[:8]).strip(" ,") or "vídeo"
+    return t[0].upper() + t[1:]
+
+
+def acao_video(ident: str, acao: str, d: dict) -> dict:
+    pasta, e = maquina.escolher(ident)
+    if acao == "escolher":
+        pares = limpar_escolhas(d, e["formato"])
+        if not pares:
+            raise Recusa("Nada para mudar.")
+        rodar(maquina.cmd_escolher, producao=ident, pares=pares)
+    elif acao == "aprovar":
+        if d.get("versao") != versao(texto(pasta / "02-copy.md")):
+            raise Recusa("A copy mudou desde que você abriu a página. Leia a versão nova antes de aprovar.", 409)
+        if maquina.etapa_atual(e) != "copy" or e["etapas"]["copy"]["status"] != "aguardando_aprovacao":
+            raise Recusa("Esta copy não está esperando aprovação.", 409)
+        abertos = maquina.em_aberto(texto(pasta / "02-copy.md"))
+        if abertos:
+            raise Recusa("Falta preencher: " + "; ".join(abertos) + ".")
+        if d.get("gancho"):
+            rodar(maquina.cmd_escolher, producao=ident, pares=[f"gancho={d['gancho']}"])
+        rodar(maquina.cmd_aprovar, producao=ident, etapa="copy")
+    elif acao == "reprovar":
+        motivo = str(d.get("motivo") or "").strip()
+        if not motivo:
+            raise Recusa("Escreva o que precisa mudar.")
+        rodar(maquina.cmd_reprovar, producao=ident, etapa="copy", motivo=motivo)
+    elif acao == "copy":
+        md = texto(pasta / "02-copy.md")
+        if e["etapas"]["copy"]["status"] == "feito":
+            raise Recusa("Esta copy já foi aprovada.", 409)
+        if d.get("versao") != versao(md):
+            raise Recusa("A copy mudou enquanto você editava. Copie o seu texto e recarregue a página.", 409)
+        if not str(d.get("texto") or "").strip():
+            raise Recusa("A copy não pode ficar vazia.")
+        md = trocar_secao(md, "Copy", str(d["texto"]))
+        if "chamada" in d:
+            md = trocar_secao(md, "Chamada para ação", str(d["chamada"]))
+        gravar_texto(pasta / "02-copy.md", md)
+        maquina.gravar(pasta, e, "copy: editada pelo dono no painel")
+    elif acao == "cancelar":
+        rodar(maquina.cmd_cancelar, producao=ident)
+    else:
+        raise Recusa("Ação desconhecida.", 404)
+    return video(ident)
+
+
+def salvar_config(d: dict) -> dict:
+    c = json.loads(texto(maquina.CONFIG) or "{}")
+    if "estilo_reel" in d:
+        if not any(x["id"] == d["estilo_reel"] and "reel" in x["formatos"] for x in maquina.estilos()):
+            raise Recusa("Essa edição não existe.")
+        c["estilo_reel"] = d["estilo_reel"]
+    if "formato_padrao" in d:
+        if d["formato_padrao"] not in ("reel", "longo"):
+            raise Recusa("Formato é reel ou longo.")
+        c["formato_padrao"] = d["formato_padrao"]
+    if "duracao_padrao_s" in d:
+        c["duracao_padrao_s"] = inteiro(d["duracao_padrao_s"], 5, 3600, "Duração")
+    if "marca_padrao" in d:
+        if d["marca_padrao"] and d["marca_padrao"] not in marcas():
+            raise Recusa("Essa marca não existe em estudio/marcas.")
+        c["marca_padrao"] = d["marca_padrao"] or None
+    gravar_texto(maquina.CONFIG, json.dumps(c, ensure_ascii=False, indent=2) + "\n")
+    return maquina.config()
+
+
+def comando_abrir():
+    """Como abrir um terminal. AGENCY_ABRIR troca o programa (os testes usam isso)."""
+    if os.environ.get("AGENCY_ABRIR"):
+        return shlex.split(os.environ["AGENCY_ABRIR"])
+    if sys.platform == "darwin" and shutil.which("claude"):
+        return ["osascript"]
+    return None
+
+
+def abrir(d: dict) -> dict:
+    """Abre o Claude Code num terminal, já com o comando. Só frases montadas aqui: nada do navegador vira comando."""
+    oque, ident = d.get("oque"), str(d.get("id") or "")
+    if oque == "video":
+        maquina.escolher(ident if re.fullmatch(ID, ident) else "-")
+        frase = f"/comecar {ident}"
+    elif oque == "trabalho":
+        if not re.fullmatch(ID, ident) or not (quadro.TRABALHOS / ident).is_dir():
+            raise Recusa("Esse trabalho não existe.", 404)
+        frase = f"Continue o trabalho trabalhos/{ident}"
+    elif oque in ("instalar", "avatares", "relatorio"):
+        frase = f"/{oque}"
+    else:
+        raise Recusa("Não sei abrir isso.")
+    linha = f"cd {shlex.quote(str(REPO))} && claude {shlex.quote(frase)}"
+    prog = comando_abrir()
+    if not prog or d.get("so_comando"):
+        return {"comando": linha, "aberto": False}
+    if prog == ["osascript"]:
+        texto_as = linha.replace("\\", "\\\\").replace('"', '\\"')
+        prog = ["osascript", "-e", f'tell application "Terminal" to do script "{texto_as}"', "-e", 'tell application "Terminal" to activate']
+    else:
+        prog = prog + [linha]
+    try:
+        subprocess.run(prog, check=True, capture_output=True, timeout=20)
+    except (subprocess.SubprocessError, OSError):
+        return {"comando": linha, "aberto": False}
+    return {"comando": linha, "aberto": True}
+
+
+def novo_trabalho(d: dict) -> dict:
+    pedido = str(d.get("pedido") or "").strip()
+    if len(pedido) < 8:
+        raise Recusa("Conte em uma frase o que você precisa.")
+    s = rodar(quadro.cmd_novo, titulo=titulo_de(pedido)[:90], area="varias", pedido=pedido)
+    return {"id": s.split("trabalhos/")[1]}
+
+
+def acao_trabalho(ident: str, acao: str, d: dict) -> dict:
+    trabalho(ident)
+    if acao == "responder":
+        rodar(quadro.cmd_responder, id=ident, pergunta=str(d.get("pergunta") or "-"), resposta=str(d.get("resposta") or ""))
+    elif acao == "marcar":
+        if d.get("situacao") not in ("em_andamento", "concluido", "cancelado"):
+            raise Recusa("Situação desconhecida.")
+        rodar(quadro.cmd_marcar, id=ident, situacao=d["situacao"], espera="")
+    else:
+        raise Recusa("Ação desconhecida.", 404)
+    return trabalho(ident)
+
+
+# ------------------------------------------------------------------ HTTP
+
+class Pedido(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    server_version, sys_version = "painel", ""
+
+    def log_message(self, fmt, *args):
+        pass
+
+    def responder(self, codigo: int, corpo: bytes, tipo: str, extra: dict | None = None) -> None:
+        self.send_response(codigo)
+        cab = {"Content-Type": tipo, "Content-Length": str(len(corpo)), "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+               "Referrer-Policy": "no-referrer", "Content-Security-Policy": CSP, "Cross-Origin-Resource-Policy": "same-origin"}
+        cab.update(extra or {})
+        for k, v in cab.items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(corpo)
+
+    def json(self, dado, codigo: int = 200) -> None:
+        self.responder(codigo, json.dumps(dado, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+
+    def da_casa(self) -> bool:
+        """Outro site aberto no navegador não pode ler nem mandar nada para cá (Host trocado ou Origin de fora)."""
+        porta = self.server.server_address[1]
+        casas = {f"127.0.0.1:{porta}", f"localhost:{porta}"}
+        origem = self.headers.get("Origin")
+        return self.headers.get("Host") in casas and (origem is None or origem in {f"http://{c}" for c in casas})
+
+    def tratar(self, f) -> None:
+        try:
+            if not self.da_casa():
+                raise Recusa("Endereço não permitido.", 403)
+            f()
+        except (maquina.Erro, quadro.Erro) as e:
+            self.json({"erro": str(e)}, 400)
+        except Recusa as e:
+            self.json({"erro": str(e)}, e.codigo)
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True
+        except Exception as e:  # noqa: BLE001
+            print(f"erro em {self.command} {self.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            self.json({"erro": "Deu erro aqui no painel. O detalhe está no terminal em que ele roda."}, 500)
+
+    def do_HEAD(self):
+        self.do_GET()
+
+    def do_GET(self):
+        self.tratar(self.get)
+
+    def get(self) -> None:
+        c = unquote(urlsplit(self.path).path)
+        if c == "/":
+            return self.arquivo(WEB / "index.html")
+        if c in ("/app.js", "/estilo.css", "/icone.svg"):
+            return self.arquivo(WEB / c[1:])
+        if c == "/api/quem":
+            return self.json({"painel": "agency-machine", "raiz": str(RAIZ)})
+        if c == "/api/tudo":
+            return self.json(tudo())
+        if c == "/api/empresa":
+            return self.json(perfil())
+        m = re.fullmatch(rf"/api/(videos|trabalhos)/({ID})", c)
+        if m:
+            if m[1] == "videos" and not (maquina.PRODUCOES / m[2] / "estado.json").is_file():
+                raise Recusa("Esse vídeo não existe.", 404)
+            return self.json(video(m[2]) if m[1] == "videos" else trabalho(m[2]))
+        m = re.fullmatch(r"/midia/previa/([a-z0-9-]+)\.mp4", c)
+        if m:
+            return self.arquivo(REPO / "estilos" / "previas" / f"{m[1]}.mp4")
+        m = re.fullmatch(r"/midia/foto/(\w+\.(?:jpg|mp3))", c)
+        if m:
+            return self.arquivo(FOTOS / m[1])
+        m = re.fullmatch(rf"/midia/video/({ID})/(final|avatar)\.mp4", c)
+        if m:
+            return self.arquivo(maquina.PRODUCOES / m[1] / (maquina.FINAL if m[2] == "final" else maquina.AVATAR))
+        raise Recusa("Não achei essa página.", 404)
+
+    def arquivo(self, p: Path) -> None:
+        if not p.is_file():
+            raise Recusa("Arquivo não encontrado.", 404)
+        tipo = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
+        if tipo.startswith("text/") or p.suffix == ".js":
+            tipo = ("text/javascript" if p.suffix == ".js" else tipo) + "; charset=utf-8"
+        tam = p.stat().st_size
+        ini, fim, codigo = 0, tam - 1, 200
+        # o Safari só toca vídeo se o servidor aceitar pedaço (Range)
+        m = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+        if m and (m[1] or m[2]) and tam:
+            if m[1]:
+                ini, fim = int(m[1]), min(int(m[2]), tam - 1) if m[2] else tam - 1
+            else:
+                ini = max(tam - int(m[2]), 0)
+            if ini > fim or ini >= tam:
+                return self.responder(416, b"", tipo, {"Content-Range": f"bytes */{tam}"})
+            codigo = 206
+        self.send_response(codigo)
+        for k, v in {"Content-Type": tipo, "Content-Length": str(fim - ini + 1), "Accept-Ranges": "bytes", "Cache-Control": "no-cache",
+                     "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Content-Security-Policy": CSP,
+                     "Cross-Origin-Resource-Policy": "same-origin"}.items():
+            self.send_header(k, v)
+        if codigo == 206:
+            self.send_header("Content-Range", f"bytes {ini}-{fim}/{tam}")
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+        with p.open("rb") as f:
+            f.seek(ini)
+            falta = fim - ini + 1
+            while falta > 0:
+                pedaco = f.read(min(262_144, falta))
+                if not pedaco:
+                    self.close_connection = True
+                    break
+                self.wfile.write(pedaco)
+                falta -= len(pedaco)
+
+    def do_POST(self):
+        self.tratar(self.post)
+
+    def post(self) -> None:
+        try:
+            tam = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            tam = -1
+        if not 0 <= tam <= LIMITE:
+            self.close_connection = True
+            raise Recusa("Texto grande demais.", 413)
+        bruto = self.rfile.read(tam)
+        # formulário de outro site não consegue mandar este cabeçalho sem o navegador perguntar antes
+        if self.headers.get("X-Painel") != "1":
+            raise Recusa("Pedido recusado.", 403)
+        try:
+            d = json.loads(bruto or b"{}")
+        except ValueError:
+            d = None
+        if not isinstance(d, dict):
+            raise Recusa("Não entendi o pedido.")
+        c = urlsplit(self.path).path
+        with TRAVA, maquina.trava():
+            if c == "/api/videos":
+                return self.json(criar_video(d), 201)
+            if c == "/api/trabalhos":
+                return self.json(novo_trabalho(d), 201)
+            if c == "/api/config":
+                return self.json(salvar_config(d))
+            if c == "/api/empresa":
+                salvar_perfil(d)
+                return self.json(perfil())
+            if c == "/api/abrir":
+                return self.json(abrir(d))
+            m = re.fullmatch(rf"/api/(videos|trabalhos)/({ID})/([a-z]+)", c)
+            if m:
+                return self.json(acao_video(m[2], m[3], d) if m[1] == "videos" else acao_trabalho(m[2], m[3], d))
+        raise Recusa("Não achei essa ação.", 404)
+
+
+def ja_aberto(porta: int) -> bool:
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{porta}/api/quem", timeout=2) as r:
+            d = json.load(r)
+        return d.get("painel") == "agency-machine" and d.get("raiz") == str(RAIZ)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Painel da Agency Machine")
+    ap.add_argument("--porta", type=int, default=4747)
+    ap.add_argument("--sem-abrir", action="store_true", help="não abre o navegador")
+    a = ap.parse_args()
+    servidor = None
+    for porta in ([0] if a.porta == 0 else range(a.porta, a.porta + 10)):
+        if porta and ja_aberto(porta):
+            print(f"O painel já está aberto em http://localhost:{porta}")
+            if not a.sem_abrir:
+                webbrowser.open(f"http://localhost:{porta}")
+            return 0
+        try:
+            servidor = ThreadingHTTPServer(("127.0.0.1", porta), Pedido)
+            break
+        except OSError:
+            continue
+    if not servidor:
+        print(f"erro: as portas {a.porta} a {a.porta + 9} estão ocupadas. Use --porta.", file=sys.stderr)
+        return 1
+    servidor.daemon_threads = True
+    url = f"http://localhost:{servidor.server_address[1]}"
+    print(f"Painel em {url}  (Ctrl+C fecha)", flush=True)
+    if not a.sem_abrir:
+        webbrowser.open(url)
+    try:
+        servidor.serve_forever()
+    except KeyboardInterrupt:
+        print("\nPainel fechado.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -10,8 +10,10 @@ Use o conector do HeyGen (ferramentas `mcp__claude_ai_HeyGen__*`; em algumas má
 - **Existe:** não crie outro. Vá direto para o passo 4 com esse id. Isto acontece quando a sessão caiu no meio da espera, ou quando a produção foi aberta em outra máquina e o `.mp4` não veio pelo Git.
 - **Não existe:** siga para o passo 2.
 
-## 2. Avatar e voz da marca
-Leia `estudio/marcas/<marca>/heygen.json`:
+## 2. Avatar e voz
+Se o status trouxer `escolhas.avatar_id`, o dono já escolheu quem fala neste vídeo (no painel ou no chat): use esse `avatar_id` e a `voice_id` das escolhas (sem ela, a `voz_padrao` do avatar em `painel/avatares.json`) e pule para o passo 3.
+
+Sem escolha, vale o da marca. Leia `estudio/marcas/<marca>/heygen.json`:
 
 ```json
 { "avatar_nome": "…", "avatar_id": "<id do look>", "voice_id": "<id da voz>", "resolucao": "1080p" }
@@ -32,6 +34,7 @@ Nunca troque de avatar por conta própria: é o rosto de uma pessoa real falando
    - `avatarId` e `voiceId` do `heygen.json`;
    - `script`: o conteúdo do `fala.txt`;
    - `aspectRatio`: a `proporcao` do estado (`9:16` no reel, `16:9` no longo);
+   - no reel com avatar deitado (`orientacao: landscape` em `painel/avatares.json`), use `fit: cover`: o HeyGen corta as laterais. Confira no vídeo pronto se o rosto ficou inteiro e centrado;
    - `resolution`: a do `heygen.json` (padrão `1080p`);
    - `title`: o id da produção.
    Não peça legenda queimada nem fundo: a edição cuida disso.

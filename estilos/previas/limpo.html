@@ -1,0 +1,10 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Cormorant+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../estudio/skills/motion-design/kit/comum.css"><link rel="stylesheet" href="../../estudio/marcas/exemplo/marca.css"><script src="../../estudio/marcas/exemplo/marca.js"></script>
+<link rel="stylesheet" href="../painel-editorial/painel.css"><title>01 prévia limpo</title></head><body><div id="st"></div>
+<script src="../../estudio/skills/motion-design/kit/comum.js"></script><script src="limpo-plano.js"></script><script src="../painel-editorial/painel.js"></script><script>
+const E=PAINEL({palavras:PE_PLANO.palavras,modos:PE_PLANO.modos,escureceTopo:.5});
+E.titulo({t:.2,ate:2.7,sobre:'você não perde',linhas:['No preço']});
+E.chip({t:PE_PLANO.palavras.find(x=>/segundo/.test(x[0]))[1],ate:PE_PLANO.dur-.3,txt:'o segundo dia sem retorno'});
+cena(PE_PLANO.dur,t=>E.quadro(t));
+</script></body></html>
