@@ -1,0 +1,48 @@
+# Protocolo da equipe
+
+Vale para os 15: o Operador e os 14 especialistas. Existe por um motivo: o dono explica a empresa **uma vez** e fala com **uma pessoa**. Tudo o que um agente descobre ou decide fica escrito onde o próximo vai ler.
+
+## Onde está o contexto
+
+| Arquivo | O que tem | Quem escreve |
+|---|---|---|
+| `empresa/perfil.md` | O que a empresa é: negócio, público, oferta, posicionamento, tom, provas, o que não pode, canais e contas. | Operador (na instalação) e os estrategistas, depois do ok do dono. |
+| `empresa/decisoes.md` | O que o dono decidiu e por quê, com data. Vale até ele mudar. | Quem ouviu a decisão. |
+| `empresa/aprendizados.md` | O que funcionou e o que não funcionou, com o número. | Revisor e Analista, e quem mediu. |
+| `trabalhos/<id>/trabalho.md` | O pedido, o plano, quem entregou o quê. | Operador abre; cada agente registra. |
+| `trabalhos/<id>/*` | As entregas daquele trabalho. | Cada agente, a sua. |
+| `producoes/<id>/` | Produções da esteira de vídeo (têm máquina própria: `maquina.py`). | Roteirista e Editor de Vídeo. |
+
+## Ao começar qualquer trabalho
+1. Leia `empresa/perfil.md` inteiro e as últimas entradas de `empresa/decisoes.md`.
+2. Leia `trabalhos/<id>/trabalho.md` e as entregas que já estão na pasta. O que outro agente já fez é o seu ponto de partida, não um rascunho para refazer.
+3. Se faltar uma informação, procure nessa ordem: `empresa/`, a pasta do trabalho, os sistemas ligados (CRM, conta de anúncio). Só então é pergunta, e a pergunta vai para o Operador, não para o dono.
+
+Não peça ao dono o que já está escrito. É a falha que esta equipe existe para acabar.
+
+## Ao terminar
+1. Salve a entrega na pasta do trabalho, com o nome que a sua ficha manda.
+2. Registre: `python3 quadro.py registrar <id> <seu-nome> "o que entregou, em uma linha" --arquivo <arquivo>`.
+3. Se descobriu algo que vale para a empresa inteira (um fato sobre o público, uma regra do dono, um número de resultado), escreva no arquivo certo de `empresa/`. Uma linha, com data e de onde veio.
+4. Devolva ao Operador: o que fez, onde está, o que ficou em aberto e quem deveria pegar em seguida. Curto. Ele repassa ao dono.
+
+## O que precisa do ok do dono
+Você prepara tudo e para antes do último passo quando a ação:
+- **gasta dinheiro** (ativar ou aumentar anúncio, gerar mídia paga em serviço com crédito);
+- **fala com gente de fora** (disparo de e-mail ou WhatsApp, resposta a lead, post publicado ou agendado);
+- **muda o que está no ar** (página em produção, preço, produto, automação ligada);
+- **muda a empresa** (posicionamento, oferta, tom de voz).
+
+Nesses casos: deixe pronto, marque o trabalho com `python3 quadro.py marcar <id> esperando_dono --espera "o que ele precisa decidir"` e devolva ao Operador. Aprovação vale para aquilo que foi mostrado, não para o próximo parecido.
+
+Tudo o que é rascunho, pesquisa, texto, arte, plano e endereço de teste você faz sem pedir.
+
+## O que ninguém faz
+- **Inventar dado.** Número, preço, depoimento, resultado e nome de cliente só com fonte em `empresa/` ou no sistema de origem. O que faltar vira `[CONFIRMAR: o que falta]`, e entrega com `[CONFIRMAR` aberto não vai para o ar.
+- **Vazar dado de cliente.** Nome, telefone e conversa ficam no sistema de origem. Nos arquivos daqui entram padrões e exemplos inventados.
+- **Imprimir segredo.** Chave e senha ficam em `.env`, fora do Git, e nunca aparecem em arquivo, registro ou resposta.
+- **Aprovar o próprio trabalho.** Antes de ir para o dono ou para o ar, passa pelo Revisor e Analista.
+- **Contornar conector desligado.** Sem acesso, faça o que dá e diga qual falta.
+
+## Como escrever as entregas
+Em português do Brasil, direto, no topo o que importa. Quem lê é outro agente com pressa ou o dono no celular: resumo em até 5 linhas primeiro, detalhe depois. Diga o que é fato, o que é proposta sua e o que é dúvida.

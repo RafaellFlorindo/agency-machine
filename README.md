@@ -1,21 +1,30 @@
 # Agency Machine
 
-Da ideia ao vídeo pronto, com uma aprovação só: **briefing → copy → roteiro → avatar (HeyGen) → edição (Motion Studio) → revisão**.
+Uma equipe de marketing de 15 agentes dentro do Claude. Você fala com um só, o Operador; ele distribui o trabalho entre os especialistas, que leem todos o mesmo contexto da sua empresa.
+
+| Área | Agentes |
+|---|---|
+| | **Operador** (fala com você) |
+| Estratégia | Pesquisador de Mercado, Estrategista de Posicionamento, Estrategista de Oferta |
+| Conteúdo | Planejador de Conteúdo, Roteirista de Vídeo, Social Media, Diretor de Arte, Editor de Vídeo |
+| Aquisição | Copywriter de Anúncios, Gestor de Tráfego, Criador de Páginas |
+| Vendas | Copywriter de E-mail e WhatsApp, Atendente Comercial |
+| Controle | Revisor e Analista |
 
 ## Usar
-Abra a pasta no Claude Code (Orca, terminal ou nuvem) e digite:
+Abra a pasta no Claude Code (Orca, terminal ou nuvem).
 
-```
-/comecar reel de 45 s sobre <o que é o vídeo>
-```
+1. `/instalar` uma vez: o Operador te entrevista e grava o perfil da empresa. Depois disso ninguém te pergunta de novo o que você vende.
+2. Peça o que quiser, do jeito que vier: "lança o plano X", "escreve 5 anúncios", "monta o calendário de janeiro", "por que o custo subiu?".
+3. `/relatorio` a qualquer hora: o que foi feito, o que rendeu, o que espera você.
+4. `/comecar reel de 45 s sobre …`: a esteira de vídeo (copy → roteiro → avatar no HeyGen → edição → revisão). Você aprova a copy e o resto anda sozinho.
 
-O Claude escreve a copy e para para você aprovar. Com o seu ok, ele escreve o roteiro, gera o avatar no HeyGen, baixa, edita no Motion Studio, revisa e entrega o `final.mp4` em `producoes/<data>-<nome>/`.
-
-- `/comecar` sem nada: continua a produção que ficou parada, de onde parou, em qualquer máquina.
-- Colar uma copy pronta (do ChatGPT, por exemplo): ela vira a copy da produção, sem reescrita.
-- `python3 maquina.py status`: onde cada produção está.
+A equipe prepara tudo sozinha e para antes do que gasta dinheiro, fala com cliente ou muda o que está no ar: isso espera o seu ok.
 
 ## Antes da primeira vez
+Conectores que a equipe usa, quando ligados no Claude: Meta Ads, GoHighLevel, HeyGen, Canva, Semrush, vidIQ, Vercel, Stevo. Sem um deles, o agente faz o que dá e avisa qual falta.
+
+Para vídeo:
 1. `bash scripts/preparar.sh` (instala as ferramentas de edição; precisa de Chrome, Node, ffmpeg e Python).
 2. Conector do HeyGen ligado no Claude.
 3. Na primeira produção de cada marca o Claude pergunta qual avatar usar e guarda em `estudio/marcas/<marca>/heygen.json`.
@@ -24,7 +33,7 @@ O Claude escreve a copy e para para você aprovar. Com o seu ok, ele escreve o r
 ## Ajustar
 - `config.json`: marca, formato e duração padrão; `portoes` são as etapas que param para você aprovar (`["copy"]`; acrescente `"roteiro"` ou `"edicao"` se quiser ver antes de seguir).
 - `agentes/`: as instruções de cada papel.
-- `estilos/painel-editorial/`: o estilo dos reels (apresentador + painéis). Veja `exemplo/exemplo-final.mp4` depois de montar, ou leia `REFERENCIA.md`.
+- `estilos/painel-editorial/`: estilo opcional de reel (apresentador + painéis); liga com `estilo_reel` no `config.json`.
 - `estudio/`: o Motion Studio. Versão e origem em `estudio/ORIGEM.md`; `bash scripts/atualizar-estudio.sh` compara com a origem.
 
 Regras e mapa completo: `CLAUDE.md`.

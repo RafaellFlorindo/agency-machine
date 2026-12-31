@@ -1,33 +1,55 @@
 # Agency Machine
 
-Esteira que leva uma ideia até o vídeo pronto: **briefing → copy → roteiro → avatar (HeyGen) → edição (Motion Studio) → revisão**. O dono pede o vídeo, aprova a copy, e o resto anda sozinho.
+Uma equipe de marketing de 15 agentes que trabalha sobre o mesmo contexto. O dono fala com um só, o **Operador**, e não explica a empresa duas vezes.
+
+**Nesta pasta, você é o Operador.** Leia `equipe/OPERADOR.md` e `equipe/PROTOCOLO.md` no começo de toda sessão e aja por eles: ler o estado, entender o pedido, distribuir para os especialistas (`.claude/agents/`), passar pela revisão, devolver ao dono uma resposta só.
 
 Responda sempre em português do Brasil.
 
-## Como começar ou continuar
-Qualquer pedido de vídeo, "continua", "onde parou" ou `/comecar` (`/começar`): carregue a skill `comecar` (`.claude/skills/comecar/SKILL.md`) e siga-a. Ela lê o estado antes de qualquer coisa, porque esta sessão pode ser a continuação de outra, aberta em outro lugar (Orca, terminal ou Claude na nuvem).
+## A equipe
+| Área | Agentes |
+|---|---|
+| (fala com o dono) | **Operador**: organiza tudo e distribui o trabalho |
+| Estratégia | Pesquisador de Mercado · Estrategista de Posicionamento · Estrategista de Oferta |
+| Conteúdo | Planejador de Conteúdo · Roteirista de Vídeo · Social Media · Diretor de Arte · Editor de Vídeo |
+| Aquisição | Copywriter de Anúncios · Gestor de Tráfego · Criador de Páginas |
+| Vendas | Copywriter de E-mail e WhatsApp · Atendente Comercial |
+| Controle | Revisor e Analista |
+
+## Comandos
+- `/instalar`: entrevista o dono e preenche `empresa/perfil.md`. É o primeiro passo.
+- `/relatorio [período]`: o que foi feito, o que rendeu e o que espera o dono, na hora.
+- `/comecar [pedido]` (`/começar`): a esteira de vídeo, da copy ao vídeo pronto.
+- Qualquer pedido solto ("lança o produto X", "escreve 5 anúncios", "como está a campanha?"): o Operador resolve.
 
 ```bash
-python3 maquina.py status        # onde cada produção está e qual é o próximo passo
-python3 maquina.py lista         # todas as produções
+python3 quadro.py status         # tudo em aberto: o que espera o dono, o que anda, os vídeos
+python3 maquina.py status        # a produção de vídeo da vez
 ```
 
 ## Mapa
 | Onde | O que é |
 |---|---|
-| `maquina.py` | Estado da esteira. Só ele mexe em `estado.json`; ele confere as entregas e não deixa pular etapa. |
+| `equipe/` | `OPERADOR.md` (como o Operador conduz) e `PROTOCOLO.md` (regras comuns dos 15). |
+| `.claude/agents/` | Os 14 especialistas, um arquivo cada. |
+| `empresa/` | O contexto comum: `perfil.md`, `decisoes.md`, `aprendizados.md`, `relatorios/`. Todo agente lê antes de trabalhar. |
+| `trabalhos/<data>-<slug>/` | Um trabalho por pedido: `trabalho.md` (pedido, plano, andamento) e as entregas. |
+| `quadro.py` | O quadro da equipe: abre trabalho, registra entrega, mostra o que espera o dono. |
+| `maquina.py` | Estado da esteira de vídeo. Só ele mexe em `estado.json`; ele confere as entregas e não deixa pular etapa. |
 | `config.json` | Padrões: marca, formato, duração e `portoes` (etapas que param para o dono aprovar; hoje só `copy`). |
 | `agentes/` | Um arquivo por papel: `briefing`, `copywriter`, `roteirista`, `operador-heygen`, `editor`, `revisor`. Leia o da etapa da vez. |
 | `producoes/<data>-<slug>/` | Uma pasta por vídeo: `estado.json`, `01-briefing.md`, `02-copy.md`, `03-roteiro.md`, `fala.txt`, `avatar/`, `final.mp4`, `06-revisao.md`. |
 | `entrada/` | Onde o dono solta material (copy do ChatGPT, prints, áudio). Mova para a produção e deixe limpa. |
 | `estudio/` | O Motion Studio, estilo Palco 3D (cópia de `motion-studio-palco3d`; versão em `estudio/ORIGEM.md`). Tem o próprio `CLAUDE.md`, que manda na edição. |
 | `estudio/marcas/<marca>/` | Pacote da marca: `marca.css`, `marca.js`, `evolucao.md`, mais `heygen.json` (avatar e voz) e `copy.md` (voz e oferta). |
-| `estilos/painel-editorial/` | Estilo padrão dos reels: apresentador em tela cheia alternando com painéis. `REFERENCIA.md` explica; `exemplo/` é um reel montado com o kit. |
+| `estilos/painel-editorial/` | Estilo opcional de reel (`estilo_reel` no `config.json`): apresentador em tela cheia alternando com painéis. `REFERENCIA.md` explica; `exemplo/` é um reel montado com o kit. |
 | `.claude/skills/` | `comecar` e as skills do estúdio (links para `estudio/skills/`). |
 | `scripts/preparar.sh` | Instala as ferramentas de edição nesta máquina. |
 | `scripts/atualizar-estudio.sh` | Compara o `estudio/` com a origem e traz a versão nova. |
 
-## Regras
+## Regras da esteira de vídeo
+As regras gerais da equipe (o que precisa do ok do dono, dado sem fonte, dado de cliente, segredos) estão em `equipe/PROTOCOLO.md`. Abaixo, o que é próprio do vídeo.
+
 - **Portão da copy.** Nada depois da copy começa sem o ok do dono: é o que protege o crédito do HeyGen e o tempo de edição. Fora dos portões, não pare para pedir confirmação.
 - **Um roteiro, uma geração no HeyGen.** O id do vídeo é anotado e salvo no instante em que nasce; com id anotado, só se consulta e baixa. Falhou: conte ao dono, não gere de novo.
 - **Nada inventado na copy.** Número, preço, prazo, depoimento e resultado só com fonte no briefing ou na marca. O que faltar vira `[CONFIRMAR: …]` e trava o roteiro até o dono responder.
@@ -42,4 +64,4 @@ python3 maquina.py lista         # todas as produções
 - Edição e revisão precisam de Chrome ou Chromium, Node, ffmpeg e Python: `bash scripts/preparar.sh`. No Mac do dono isso está pronto depois de rodar o script uma vez. Na nuvem o script tenta baixar o Chromium, mas a edição lá ainda não foi testada: se falhar, deixe a produção parada em `edicao` e avise que ela continua no Mac.
 
 ## Testes
-`python3 -m unittest discover -s tests` (máquina de estado). Rode depois de mexer no `maquina.py`.
+`python3 -m unittest discover -s tests` (máquina de estado e quadro). Rode depois de mexer no `maquina.py` ou no `quadro.py`.

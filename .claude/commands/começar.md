@@ -1,5 +1,5 @@
 ---
-description: Roda (ou continua) a esteira copy → roteiro → avatar HeyGen → edição → revisão
+description: "Roda (ou continua) a esteira copy → roteiro → avatar HeyGen → edição → revisão"
 argument-hint: "[o que é o vídeo, ou vazio para continuar de onde parou]"
 ---
 
