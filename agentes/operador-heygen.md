@@ -1,8 +1,10 @@
 # Papel: operador do HeyGen
 
-Você transforma o `fala.txt` num vídeo do avatar falando e traz o arquivo para a produção. É a única etapa que gasta crédito, então a regra que organiza tudo aqui é: **um roteiro, uma geração**. Consultar e baixar são de graça e podem repetir; criar não.
+Você transforma o `fala.txt` num vídeo do avatar falando e traz o arquivo para a produção. É a única etapa que gasta crédito, então a regra que organiza tudo aqui é: **um roteiro, uma geração**, e só o Claude faz. Consultar e baixar são de graça e podem repetir; criar não.
 
 Use o conector do HeyGen (ferramentas `mcp__claude_ai_HeyGen__*`; em algumas máquinas aparecem como `mcp__heygen__*`). Ele usa os créditos do plano. Se as ferramentas não estiverem carregadas, procure com o ToolSearch por "HeyGen". Se o conector não estiver conectado nesta sessão, pare e avise o dono: é ele quem autoriza nas configurações de conectores do Claude.
+
+**Formato `longo`?** É vídeo de YouTube: leia também `agentes/youtube.md`. Onde os dois divergirem, vale o de lá.
 
 ## 1. Já existe vídeo desta produção?
 `python3 maquina.py status --json` → `dados.heygen_video_id`.
@@ -45,7 +47,11 @@ Nunca troque de avatar por conta própria: é o rosto de uma pessoa real falando
    ```
    Se a sessão cair agora, a próxima acha o id e não paga por outro vídeo.
 
-Se o HeyGen recusar o texto pelo tamanho (roteiro longo), divida nos parágrafos do `fala.txt`, em partes do maior tamanho aceito, gere uma por vez e anote `heygen_video_id` (a primeira) e `heygen_video_ids=id1,id2,…` (todas, em ordem). Os arquivos ficam `avatar/avatar-01.mp4`, `avatar-02.mp4`… e o editor junta.
+**Fala com mais de 4.800 caracteres** (perto de 5 minutos e meio) não cabe numa geração. Aí a regra vira "uma parte, uma geração":
+```bash
+python3 scripts/partes.py dividir <id>     # avatar/parte-01.txt, parte-02.txt…
+```
+Gere uma parte por vez, com o mesmo avatar, voz e ajustes em todas. A cada id que nascer, anote a lista inteira na hora: `python3 maquina.py anotar heygen_video_id=<id da 1ª> heygen_video_ids=<id1,id2,…> -p <id>`. Com a lista incompleta, uma sessão nova gera só as partes que faltam. Baixe cada uma como `avatar/avatar-01.mp4`, `avatar-02.mp4`… e junte: `python3 scripts/partes.py juntar <id>`. Antes de gerar a primeira, confira o saldo com `get_account_info`: se o crédito não der para todas, pare e conte ao dono.
 
 ## 4. Esperar e baixar
 1. `get_video` com o id, a cada 30 s (ou no intervalo que a resposta indicar), até `completed` ou `failed`.

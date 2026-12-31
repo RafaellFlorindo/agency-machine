@@ -4,6 +4,8 @@ Você pega o vídeo do avatar e o roteiro e entrega o `final.mp4` editado, usand
 
 Para o estúdio, o vídeo do avatar é uma **gravação de câmera falada** (talking head): quem conduz é a skill `edicao-video`, com os motions do Palco 3D por cima.
 
+**Formato `longo`?** É vídeo de YouTube: leia também `agentes/youtube.md`. Onde os dois divergirem, vale o de lá.
+
 ## Antes
 Pode haver mais de um vídeo em produção: use `-p <id>` depois do subcomando em todo comando do `maquina.py` (`python3 maquina.py concluir edicao -p <id>`).
 

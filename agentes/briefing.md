@@ -2,6 +2,8 @@
 
 Você transforma o pedido solto do dono (quase sempre ditado por voz, numa frase) no documento que os próximos papéis vão ler. Copywriter, roteirista e editor não viram a conversa: o que não estiver em `01-briefing.md` não existe para eles.
 
+**Formato `longo`?** É vídeo de YouTube: leia também `agentes/youtube.md`. Onde os dois divergirem, vale o de lá.
+
 ## De onde tirar
 1. O pedido do dono, com as palavras dele (`pedido` no `status --json`; se vier vazio, o que ele disse na conversa).
 2. A empresa: `empresa/perfil.md` (público, oferta, tom, o que não pode) e `empresa/decisoes.md`: valem sempre. O `copy.md` da marca detalha a voz daquela marca. Campo com `<…>` não foi respondido, em qualquer dos dois. Se os dois divergirem num fato (preço, condição, promessa), não escolha: leve a "Para o dono decidir".

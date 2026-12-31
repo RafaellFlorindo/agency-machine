@@ -2,6 +2,8 @@
 import importlib
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -113,7 +115,7 @@ class TestEsteira(Base):
         self.assertEqual(self.rodar("concluir", "edicao"), 1)
         self.rodar("anotar", "projeto_estudio=estudio/projetos/2027-01-htc-x"); self.video("final.mp4")
         self.assertEqual(self.rodar("concluir", "edicao"), 0)
-        self.escrever("06-revisao.md"); self.assertEqual(self.rodar("concluir", "revisao"), 0)
+        self.escrever("06-revisao.md"); self.escrever("07-youtube.md"); self.assertEqual(self.rodar("concluir", "revisao"), 0)
         self.assertEqual(self.estado()["situacao"], "concluida")
         self.assertEqual(self.rodar("status", "--json"), 0)  # sem produção aberta não quebra
 
@@ -180,6 +182,51 @@ class TestEsteira(Base):
     def test_titulo_repetido_no_mesmo_dia_recusa(self):
         self.assertEqual(self.rodar("nova", "x"), 0)
         self.assertEqual(self.rodar("nova", "x"), 1)
+
+
+class QuemFaz(unittest.TestCase):
+    """Copy e roteiro trocam de IA; HeyGen e edição não saem do Claude nem se outra IA tentar."""
+
+    def setUp(self):
+        self.raiz = Path(tempfile.mkdtemp()); self.addCleanup(shutil.rmtree, self.raiz)
+        (self.raiz / "config.json").write_text('{"ia": "chatgpt"}')
+
+    def m(self, *a, ia=None):
+        amb = {k: v for k, v in os.environ.items() if k != "AGENCY_IA"}
+        amb.update(AGENCY_RAIZ=str(self.raiz), **({"AGENCY_IA": ia} if ia else {}))
+        r = subprocess.run([sys.executable, str(RAIZ_REPO / "maquina.py"), *a], env=amb, capture_output=True, text=True)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_so_a_dona_conclui(self):
+        self.m("nova", "Y", "--formato", "longo"); p = next((self.raiz / "producoes").glob("*"))
+        self.assertEqual(self.m("escolher", "ia_edicao=chatgpt")[0], 1); self.assertEqual(self.m("escolher", "ia_roteiro=claude")[0], 0)
+        for a in ("01-briefing.md", "02-copy.md", "03-roteiro.md", "fala.txt", "06-revisao.md"):
+            (p / a).write_text("x")
+        self.assertEqual(self.m("concluir", "briefing", ia="claude")[0], 1)   # config antigo: tudo com o ChatGPT
+        for e in ("concluir briefing", "concluir copy", "aprovar copy"):
+            self.assertEqual(self.m(*e.split(), ia="chatgpt")[0], 0, e)
+        prox = json.loads(self.m("status", "--json", ia="chatgpt")[1])["proxima"]
+        self.assertEqual((prox["acao"], prox["ia"]), ("passar", "claude"))
+        self.assertEqual(self.m("concluir", "roteiro")[0], 0)
+        self.assertEqual(self.m("anotar", "heygen_video_id=1", ia="antigravity")[0], 1)
+        self.assertEqual(self.m("anotar", "heygen_video_id=1", "projeto_estudio=x", ia="claude")[0], 0)
+        for v in ("avatar/avatar.mp4", "final.mp4"):
+            (p / v).write_bytes(b"0" * 60000)
+        self.assertEqual([self.m("concluir", e, ia="claude")[0] for e in ("avatar", "edicao")], [0, 0])
+        c, s = self.m("concluir", "revisao", ia="claude"); self.assertEqual(c, 1); self.assertIn("07-youtube.md", s)
+        (p / "07-youtube.md").write_text("## Título"); self.assertEqual(self.m("concluir", "revisao", ia="claude")[0], 0)
+
+
+class Partes(unittest.TestCase):
+    def test_divide_entre_paragrafos_e_nao_perde_nada(self):
+        sys.path.insert(0, str(RAIZ_REPO / "scripts")); import partes
+        fala = "\n\n".join(f"Parágrafo {i}. " + "palavra " * 60 for i in range(25))
+        ps = partes.dividir(fala)
+        self.assertTrue(all(len(p) <= partes.LIMITE for p in ps)); self.assertEqual(len(ps), 3)
+        self.assertEqual("\n\n".join(ps).split(), fala.split()); self.assertGreater(min(map(len, ps)), .6 * max(map(len, ps)))
+        self.assertEqual(partes.dividir("curta"), ["curta"])
+        with self.assertRaises(SystemExit):
+            partes.dividir("x" * 6000)
 
 
 if __name__ == "__main__":

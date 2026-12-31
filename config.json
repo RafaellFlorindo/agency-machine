@@ -6,5 +6,9 @@
     "copy"
   ],
   "estilo_reel": "palco3d",
-  "ia": "claude"
+  "ias": {
+    "copy": "claude",
+    "roteiro": "claude",
+    "equipe": "claude"
+  }
 }

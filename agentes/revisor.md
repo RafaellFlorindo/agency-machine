@@ -8,6 +8,8 @@ Carregue a skill `revisao-video` e siga o passo a passo dela sobre `producoes/<i
 
 **Reel, em qualquer estilo:** rode antes `python3 scripts/conferir_reel.py <id>`: mede formato, volume, duração e a sincronia da voz com o avatar. No `revisar.py` use `--padrao nenhum`: o padrão dele é 1920×1080 e reprova todo reel. Sem `--edl` o `revisar.py` não mede sincronia, mesmo quando imprime "APROVADO (técnico e sincronia)". O `conferir_hierarquia.mjs` não vale em cena transparente: julgue pelas fotos compostas.
 
+**Formato `longo`?** É vídeo de YouTube: leia também `agentes/youtube.md`. Onde os dois divergirem, vale o de lá.
+
 ## O que esta produção exige além do técnico
 1. **A fala é a aprovada.** A transcrição do final bate com o `fala.txt`: gancho na abertura, oferta e chamada para ação inteiras, nenhuma frase cortada no meio. Diferença pequena costuma ser a transcrição ouvindo errado; confirme no trecho antes de apontar.
 2. **Pronúncia.** Nome de marca, preço e sigla saíram certos na voz do avatar? Erro aqui só se resolve gerando o avatar de novo, o que custa crédito: registre com o tempo e deixe a decisão para o dono.

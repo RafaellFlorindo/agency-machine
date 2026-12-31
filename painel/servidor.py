@@ -36,6 +36,7 @@ import quadro  # noqa: E402
 import redacao  # noqa: E402
 
 RAIZ = maquina.RAIZ
+os.environ.pop("AGENCY_IA", None)  # quem mexe por aqui é o dono, não uma IA
 WEB = REPO / "painel" / "web"
 FOTOS = REPO / "painel" / "fotos"
 ID = r"\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,60}"
@@ -67,9 +68,19 @@ def versao(t: str) -> str:
     return hashlib.sha256(t.encode()).hexdigest()[:16]
 
 
-def ia_escolhida(c: dict | None = None) -> dict:
-    quer = (c or maquina.config()).get("ia")
-    return next((i for i in IAS if i["id"] == quer), IAS[0])
+def dados_ia(ident: str) -> dict:
+    return next((i for i in IAS if i["id"] == ident), IAS[0])
+
+
+def partes() -> dict:
+    """Quem faz cada parte, no padrão. A equipe de marketing também pode ficar com qualquer uma."""
+    return {p: maquina.ia_da_parte(p) for p in (*maquina.PARTES, "equipe")}
+
+
+def limpar_ias(d, validas) -> dict:
+    if not isinstance(d, dict) or any(p not in validas or v not in maquina.IAS for p, v in d.items()):
+        raise Recusa("Só copy, roteiro e equipe trocam de IA. HeyGen e edição são sempre do Claude.")
+    return d
 
 
 def achar(prog: str) -> str | None:
@@ -89,27 +100,17 @@ def perguntar(prog: str, *args: str) -> tuple[int, str]:
         return -1, ""
 
 
-def heygen_ligado(ia: str, prog: str):
-    """True, False ou None (o programa não conta)."""
-    if ia == "claude":
-        return any("Connected" in perguntar(prog, "mcp", "get", n)[1] for n in ("claude.ai HeyGen", "heygen"))
-    if ia == "chatgpt":
-        try:
-            s = next((x for x in json.loads(perguntar(prog, "mcp", "list", "--json")[1]) if x["name"] == "heygen"), None)
-        except (ValueError, KeyError, TypeError):
-            return None
-        return bool(s and s.get("enabled", True) and s.get("auth_status") not in (None, "not_logged_in", "unsupported"))
-    # o Antigravity diz que o servidor está configurado, mas não se a conta foi autorizada
-    return None if "heygen" in perguntar(prog, "mcp", "list")[1].lower() else False
+def heygen_ligado(prog: str) -> bool:
+    return any("Connected" in perguntar(prog, "mcp", "get", n)[1] for n in ("claude.ai HeyGen", "heygen"))
 
 
 def situacao_ia(i: dict) -> dict:
     prog = achar(i["bin"])
-    d = {"id": i["id"], "nome": i["nome"], "de": i["de"], "sobre": i["aprendizado"], "instalada": bool(prog), "conectada": False, "heygen": False}
+    d = {"id": i["id"], "nome": i["nome"], "de": i["de"], "sobre": i["aprendizado"], "instalada": bool(prog), "conectada": False}
     if prog:
         d["conectada"] = perguntar(prog, *i["login"])[0] == 0
-        if d["conectada"]:
-            d["heygen"] = heygen_ligado(i["id"], prog)
+    if i["id"] == "claude":
+        d["heygen"] = d["conectada"] and heygen_ligado(prog)
     return d
 
 
@@ -164,7 +165,7 @@ def ler_copy(md: str, escolhido=None) -> dict:
     parte = lambda ini: next((c for t, c in s.items() if t.startswith(ini)), "").strip()
     return {"ganchos": ganchos, "texto": parte("copy"), "chamada": parte("chamada"), "bruto": "" if parte("copy") else md,
             "decidir": s.get("para o dono decidir", "").strip(), "sobrou": s.get("sobrou", "").strip(),
-            "cabecalho": s.get("", "").strip(), "versao": versao(md), "abertos": maquina.em_aberto(md, escolhido)}
+            "titulos": parte("título"), "capitulos": parte("capítulo"), "cabecalho": s.get("", "").strip(), "versao": versao(md), "abertos": maquina.em_aberto(md, escolhido)}
 
 
 def trocar_secao(md: str, titulo: str, corpo: str) -> str:
@@ -183,7 +184,7 @@ def trocar_secao(md: str, titulo: str, corpo: str) -> str:
 def resumo_video(pasta: Path, e: dict) -> dict:
     return {"id": e["id"], "titulo": e["titulo"], "marca": e["marca"], "formato": e["formato"], "duracao": e["duracao_alvo_s"],
             "situacao": e["situacao"], "tem_final": maquina.video_ok(pasta / maquina.FINAL), "etapas": {n: e["etapas"][n]["status"] for n in maquina.ORDEM}, "etapa": maquina.etapa_atual(e),
-            "escolhas": maquina.escolhas(e), "atualizado": e.get("atualizado_em", ""), "criado": e.get("criado_em", "")}
+            "escolhas": maquina.escolhas(e), "ias": {n: maquina.ia_da_etapa(e, n) for n in maquina.ORDEM}, "atualizado": e.get("atualizado_em", ""), "criado": e.get("criado_em", "")}
 
 
 def tudo() -> dict:
@@ -194,7 +195,7 @@ def tudo() -> dict:
             "estilos": maquina.estilos(), "heygen": catalogo(), "marcas": marcas(), "equipe": equipe(),
             "empresa_faltam": sum(1 for s in perfil()["secoes"] for c in s["campos"] if c["pendente"]),
             "problemas": [f"producoes/{i}/estado.json" for i in maquina.com_problema()] + [f"trabalhos/{i}/trabalho.md" for i in quadro.com_problema()],
-            "ia": ia_escolhida()["id"], "ias": [{"id": i["id"], "nome": i["nome"]} for i in IAS],
+            "partes": partes(), "ias": [{"id": i["id"], "nome": i["nome"]} for i in IAS],
             "abre_claude": bool(comando_abrir())}
 
 
@@ -206,7 +207,7 @@ def video(ident: str) -> dict:
     d.update(pedido=e.get("pedido", ""), dados=e.get("dados", {}), proxima=maquina.proxima(pasta, e), pasta=str(pasta.relative_to(RAIZ)),
              historico=e.get("historico", [])[-30:], portoes=e["portoes"],
              correcoes=e["etapas"]["copy"].get("correcoes", []),
-             textos={"briefing": texto(pasta / "01-briefing.md"), "roteiro": texto(pasta / "03-roteiro.md"), "fala": fala, "revisao": texto(pasta / "06-revisao.md")},
+             textos={"briefing": texto(pasta / "01-briefing.md"), "roteiro": texto(pasta / "03-roteiro.md"), "fala": fala, "revisao": texto(pasta / "06-revisao.md"), "youtube": texto(pasta / maquina.YOUTUBE)},
              copy=ler_copy(copy, d["escolhas"].get("gancho")) if copy.strip() else None,
              tem_avatar=maquina.video_ok(pasta / maquina.AVATAR), tem_final=maquina.video_ok(pasta / maquina.FINAL))
     if d["copy"]:
@@ -343,7 +344,8 @@ def criar_video(d: dict) -> dict:
         raise Recusa("Essa marca não existe em estudio/marcas.")
     dur = inteiro(d.get("duracao") or maquina.config()["duracao_padrao_s"], 5, 3600, "Duração")
     pares = limpar_escolhas(d, formato)
-    ident = rodar(maquina.cmd_nova, titulo=titulo[:90], marca=marca, formato=formato, duracao=dur, pedido=pedido).splitlines()[0].split("producoes/")[1]
+    ias = limpar_ias(d.get("ias") or {}, maquina.PARTES)
+    ident = rodar(maquina.cmd_nova, ias=ias, titulo=titulo[:90], marca=marca, formato=formato, duracao=dur, pedido=pedido).splitlines()[0].split("producoes/")[1]
     try:
         if pares:
             rodar(maquina.cmd_escolher, producao=ident, pares=pares)
@@ -362,7 +364,7 @@ def titulo_de(pedido: str) -> str:
 def acao_video(ident: str, acao: str, d: dict) -> dict:
     pasta, e = maquina.escolher(ident)
     if acao == "escolher":
-        pares = limpar_escolhas(d, e["formato"])
+        pares = limpar_escolhas(d, e["formato"]) + [f"ia_{p}={v}" for p, v in limpar_ias(d.get("ias") or {}, maquina.PARTES).items()]
         if not pares:
             raise Recusa("Nada para mudar.")
         rodar(maquina.cmd_escolher, producao=ident, pares=pares)
@@ -425,10 +427,18 @@ def salvar_config(d: dict) -> dict:
         c["formato_padrao"] = d["formato_padrao"]
     if "duracao_padrao_s" in d:
         c["duracao_padrao_s"] = inteiro(d["duracao_padrao_s"], 5, 3600, "Duração")
-    if "ia" in d:
-        if not any(i["id"] == d["ia"] for i in IAS):
-            raise Recusa("Essa IA não está na lista.")
-        c["ia"] = d["ia"]
+    if "ias" in d:
+        c["ias"] = {**partes(), **limpar_ias(d["ias"], (*maquina.PARTES, "equipe"))}
+        c.pop("ia", None)
+    if "avatar_padrao" in d:
+        cat = catalogo()
+        if d["avatar_padrao"] and not any(a["id"] == d["avatar_padrao"] for a in cat["avatares"]):
+            raise Recusa("Esse avatar não está na lista.")
+        if d.get("voz_padrao") and not any(v["id"] == d["voz_padrao"] for v in cat["vozes"]):
+            raise Recusa("Essa voz não está na lista.")
+        c["avatar_padrao"], c["voz_padrao"] = d["avatar_padrao"] or None, d.get("voz_padrao") or None
+    if "comecou" in d:
+        c["comecou"] = bool(d["comecou"])
     if "marca_padrao" in d:
         if d["marca_padrao"] and d["marca_padrao"] not in marcas():
             raise Recusa("Essa marca não existe em estudio/marcas.")
@@ -449,13 +459,20 @@ def comando_abrir():
 def abrir(d: dict) -> dict:
     """Abre um terminal já com o comando. Só frases montadas aqui: nada do navegador vira comando."""
     oque, ident = d.get("oque"), str(d.get("id") or "")
-    ia = ia_escolhida({"ia": d["ia"]} if d.get("ia") else None)
-    if d.get("ia") and ia["id"] != d["ia"]:
+    if d.get("ia") and d["ia"] not in maquina.IAS:
         raise Recusa("Essa IA não está na lista.")
+    # quem abre sai do trabalho, não do pedido: cada etapa tem dona, e avatar e edição são do Claude
+    if oque == "video":
+        e = maquina.escolher(ident if re.fullmatch(ID, ident) else "-")[1]
+        quem = maquina.ia_da_etapa(e, maquina.etapa_atual(e))
+    elif oque in ("trabalho", "instalar", "relatorio"):
+        quem = maquina.ia_da_parte("equipe")
+    else:
+        quem = d["ia"] if oque == "ia-instalar" and d.get("ia") else "claude"
+    ia = dados_ia(quem)
     claude, frase, acao = ia["id"] == "claude", None, None
     if oque == "video":
-        maquina.escolher(ident if re.fullmatch(ID, ident) else "-")
-        frase = f"/comecar {ident}" if claude else f"Leia AGENTS.md e siga .claude/skills/comecar/SKILL.md para a produção {ident}, até o próximo portão ou até o vídeo pronto."
+        frase = f"/comecar {ident}" if claude else f"Leia AGENTS.md e siga .claude/skills/comecar/SKILL.md para a produção {ident}, fazendo só as etapas que são suas. Quando a próxima for de outra IA ou esperar o dono, pare e avise."
     elif oque == "trabalho":
         if not re.fullmatch(ID, ident) or not (quadro.TRABALHOS / ident).is_dir():
             raise Recusa("Esse trabalho não existe.", 404)
@@ -468,9 +485,11 @@ def abrir(d: dict) -> dict:
         raise Recusa("Não sei abrir isso.")
     resto = f"abrir {ia['id']} {shlex.quote(frase)}" if frase else "ferramentas" if acao == "ferramentas" else f"{acao} {ia['id']}"
     linha = f"cd {shlex.quote(str(REPO))} && bash scripts/ia.sh {resto}"
+    if acao == "tudo":  # as outras IAs em uso só precisam de programa e conta
+        linha += "".join(f" && bash scripts/ia.sh instalar {x}" for x in sorted(set(partes().values()) - {"claude"}))
     prog = comando_abrir()
     if not prog or d.get("so_comando"):
-        return {"comando": linha, "aberto": False}
+        return {"comando": linha, "aberto": False, "ia": ia["id"]}
     if prog == ["osascript"]:
         texto_as = linha.replace("\\", "\\\\").replace('"', '\\"')
         prog = ["osascript", "-e", f'tell application "Terminal" to do script "{texto_as}"', "-e", 'tell application "Terminal" to activate']
@@ -479,8 +498,8 @@ def abrir(d: dict) -> dict:
     try:
         subprocess.run(prog, check=True, capture_output=True, timeout=20)
     except (subprocess.SubprocessError, OSError):
-        return {"comando": linha, "aberto": False}
-    return {"comando": linha, "aberto": True}
+        return {"comando": linha, "aberto": False, "ia": ia["id"]}
+    return {"comando": linha, "aberto": True, "ia": ia["id"]}
 
 
 def novo_trabalho(d: dict) -> dict:

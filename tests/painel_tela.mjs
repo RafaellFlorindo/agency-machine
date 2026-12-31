@@ -49,13 +49,14 @@ const abrir = () => pp.launch({executablePath: chrome, headless: true, args: ['-
 const nav = await abrir(); const erros = [], ruim = []; const ok = (c, t) => { console.log((c ? 'ok    ' : 'FALHA ') + t); if (!c) ruim.push(t); };
 const pg = await nav.newPage(); await pg.setViewport({width: 1360, height: 900}); await pg.emulateMediaFeatures([{name: 'prefers-color-scheme', value: 'light'}]);
 const ouvir = a => { a.on('console', m => m.type() === 'error' && erros.push(m.text())); a.on('pageerror', e => erros.push(e.message)); a.on('dialog', d => { erros.push('dialogo: ' + d.message()); d.accept(); }); }; ouvir(pg);
+fs.writeFileSync(RAIZ + '/config.json', JSON.stringify({...JSON.parse(fs.readFileSync(RAIZ + '/config.json')), comecou: false}));
 const espera = ms => new Promise(r => setTimeout(r, ms)), tem = t => pg.waitForFunction(x => document.querySelector('main').innerText.includes(x), {timeout: 6000}, t).then(() => true, () => false);
 const ir = async (h, a = pg) => { await a.goto('about:blank'); await a.goto(url + '/' + h, {waitUntil: 'load'}); await a.waitForFunction(() => document.querySelector('main h1, main h2'), {timeout: 6000}); await espera(350); };
 const midia = a => a.waitForFunction(() => [...document.querySelectorAll('main video')].every(v => v.readyState >= 2 && !v.error || !v.offsetParent), {timeout: 6000}).then(() => true, () => false);
 const foto = async (n, a = pg) => { await a.screenshot({path: `${FOTOS}/${n}.png`, fullPage: true}); };
 const clicar = async t => { const b = await pg.evaluateHandle(x => [...document.querySelectorAll('main button, main a, main summary')].find(e => e.textContent.trim().startsWith(x) && e.offsetParent), t); if (!b.asElement()) throw new Error('não achei: ' + t); await b.asElement().click(); await espera(250); };
 const sobra = async (n, l, a = pg) => { const s = await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(s <= 0, `${n} cabe em ${l}px${s > 0 ? ` (sobram ${s}px)` : ''}`); };
-const TELAS = [['videos', '#/'], ['novo', '#/novo'], ['copy', '#/video/' + p1], ['roteiro', '#/video/' + p2], ['pronto', '#/video/' + p3], ['equipe', '#/equipe'], ['trabalho', '#/equipe/' + tr], ['empresa', '#/empresa'], ['ajustes', '#/ajustes']];
+const TELAS = [['videos', '#/'], ['inicio', '#/inicio'], ['novo', '#/novo'], ['copy', '#/video/' + p1], ['roteiro', '#/video/' + p2], ['pronto', '#/video/' + p3], ['equipe', '#/equipe'], ['trabalho', '#/equipe/' + tr], ['empresa', '#/empresa'], ['ajustes', '#/ajustes']];
 try {
   // as três rodadas só leem o painel: um navegador para cada, ao mesmo tempo (em aba de fundo o Chrome não carrega vídeo)
   const rodada = async (pre, tema, vista) => {
@@ -66,35 +67,48 @@ try {
   };
   await Promise.all([rodada('', 'light', {width: 1360, height: 900}), rodada('esc-', 'dark', {width: 1360, height: 900}), rodada('cel-', 'light', {width: 390, height: 844, deviceScaleFactor: 1.5})]);
 
-  await ir('#/novo'); await clicar('Criar vídeo'); ok(await tem('Conte em uma frase'), 'sem pedido, avisa e não cria');
-  await pg.type('#pedido', 'Vender a mentoria para dono de clínica. Pedir para comentar AGENDA.');
-  const temAvatar = await pg.$('.gente input'); if (temAvatar) { await pg.click('.gente .opcao:nth-child(3)'); ok(await pg.$('.tela img'), 'monitor mostra o avatar escolhido'); }
+  const cfg = () => JSON.parse(fs.readFileSync(RAIZ + '/config.json')), seguir = async () => { await pg.click('.pe .forte'); await espera(450); }, abriu = () => fs.readFileSync(RAIZ + '/abriu', 'utf8');
+  // começo guiado
+  await ir('#/inicio'); await pg.click('input[name=ia-copy][value=chatgpt]'); ok(!(await pg.$('input[name=ia-avatar],input[name=ia-edicao]')) && (await pg.$$('.parte.fixa')).length === 2, 'HeyGen e edição não trocam de IA');
+  await seguir(); ok(cfg().ias.copy === 'chatgpt', 'começo: a IA da copy fica gravada'); if (!(await pg.$('#resp'))) { await foto('inicio-computador'); await seguir(); }
+  await pg.type('#resp', 'Clínica Aurora'); await pg.keyboard.press('Enter'); await espera(500); ok(fs.readFileSync(RAIZ + '/empresa/perfil.md', 'utf8').includes('**Nome:** Clínica Aurora') && await tem('O que ela vende?'), 'começo: Enter grava a resposta e vai para a próxima'); await foto('inicio-empresa');
+  await clicar('Voltar'); ok((await pg.$eval('#resp', e => e.value)) === 'Clínica Aurora', 'começo: voltar mostra o que já foi respondido'); for (let i = 0; i < 4; i++) await seguir();
+  const temAvatar = await pg.$('.gente input'); if (temAvatar) await pg.click('.gente .opcao:nth-child(2)'); await foto('inicio-avatar'); await seguir(); ok(cfg().comecou && (!temAvatar || !!cfg().avatar_padrao) && await tem('Que vídeo você quer fazer?'), 'começo termina no primeiro vídeo, com o avatar marcado');
+  // vídeo longo
+  await pg.click('input[name=tipo][value=longo]'); await espera(300); ok(await tem('8 min') && !(await pg.$eval('.passos', e => e.innerText.includes('Edição'))), 'YouTube: minutos no lugar de segundos e um passo a menos'); await foto('novo-longo');
+  await pg.$eval('#dur', e => { e.value = 45; e.dispatchEvent(new Event('input')); }); await seguir(); ok(await tem('de 2 a 30 minutos'), 'duração fora do limite avisa');
+  await pg.click('.tempos label:nth-child(3)'); await seguir(); await pg.type('#pedido', 'Ensinar dono de clínica a responder em cinco minutos'); await seguir(); await foto('novo-longo-quem'); await seguir(); await foto('novo-longo-conferir');
+  await clicar('Só criar'); await espera(700); const lg = (await pg.url()).split('/').pop(), le = JSON.parse(fs.readFileSync(pasta(lg) + 'estado.json')); ok(le.formato === 'longo' && le.duracao_alvo_s === 600 && le.ias.copy === 'chatgpt', 'vídeo longo criado com 10 min e a copy no ChatGPT');
+  // vídeo curto
+  await ir('#/novo'); await pg.click('input[name=tipo][value=reel]'); await espera(200); await seguir(); await seguir(); ok(await tem('Conte em uma frase'), 'sem assunto, avisa e não passa');
+  await pg.type('#pedido', 'Vender a mentoria para dono de clínica. Pedir para comentar AGENDA.'); await seguir();
+  if (temAvatar) { await pg.click('.gente .opcao:nth-child(3)'); ok(await pg.$('.tela img'), 'monitor mostra o avatar escolhido'); } await seguir();
   await pg.click('.estilos .opcao:nth-child(3)'); ok(await pg.$eval('main input[type=checkbox]', e => e.checked), 'estilo Limpo liga a legenda');
-  await foto('novo-preenchido');
   ok(await pg.$$eval('.estilos video', v => v.every(x => x.readyState >= 2 && !x.error)), 'as três prévias tocam');
-  await clicar('Criar vídeo'); ok(await tem('Pronto para começar'), 'cria e abre a página do vídeo');
+  await seguir(); await pg.click('input[name=ia-copy][value=claude]'); await foto('novo-conferir'); await seguir(); ok(await tem('Pronto para começar'), 'cria e abre a página do vídeo');
   const id = (await pg.url()).split('/').pop(), est = () => JSON.parse(fs.readFileSync(pasta(id) + 'estado.json'));
   ok(est().escolhas.estilo === 'limpo' && (!temAvatar || !!est().escolhas.avatar_id), 'avatar e edição gravados no estado');
-  await clicar('Começar no Claude'); await espera(400); ok(fs.readFileSync(RAIZ + '/abriu', 'utf8').endsWith(`ia.sh abrir claude '/comecar ${id}'`), 'botão abre o Claude na produção certa');
+  await espera(500); ok(abriu().endsWith(`ia.sh abrir claude '/comecar ${id}'`), 'criar já abre a IA da copy na produção certa');
   await clicar('Avatar e edição'); await pg.click('details .estilos .opcao:nth-child(2)'); await clicar('Salvar escolhas'); await espera(500); ok(est().escolhas.estilo === 'painel-editorial', 'troca a edição depois de criado');
   fs.writeFileSync(pasta(id) + '01-briefing.md', '# B\n\ntexto'); py(M, 'concluir', 'briefing', '-p', id); ok(await tem('Agora: copy'), 'a página acompanha sozinha quando o Claude avança');
 
-  await ir('#/video/' + p1); await clicar('Aprovar copy'); await espera(400); ok(await pg.$eval('#recado', e => e.textContent.includes('preço do plano')), 'dado em aberto trava a aprovação e diz qual');
-  await clicar('Avatar e edição'); await pg.click('details .estilos .opcao:nth-child(3)'); await clicar('Aprovar copy'); ok(await pg.$eval('#recado', e => e.textContent.includes('o avatar e a edição')), 'escolha não salva barra a aprovação');
+  await ir('#/video/' + p1); await clicar('Aprovar e continuar'); await espera(400); ok(await pg.$eval('#recado', e => e.textContent.includes('preço do plano')), 'dado em aberto trava a aprovação e diz qual');
+  await clicar('Avatar e edição'); await pg.click('details .estilos .opcao:nth-child(3)'); await clicar('Aprovar e continuar'); ok(await pg.$eval('#recado', e => e.textContent.includes('o avatar e a edição')), 'escolha não salva barra a aprovação');
   await pg.$eval('#cp', e => { e.value += ' MEU TEXTO'; e.dispatchEvent(new Event('input')); }); await clicar('Salvar escolhas'); await espera(500); ok((await pg.$eval('#cp', e => e.value)).includes('MEU TEXTO'), 'salvar as escolhas não apaga o texto da copy');
   await pg.click('#g3'); await clicar('Salvar texto'); await espera(600); ok(await pg.$eval('#g3', e => e.checked), 'o começo escolhido continua marcado depois de salvar');
   await pg.$eval('#cp', e => { e.value += ' DE NOVO'; e.dispatchEvent(new Event('input')); }); fs.appendFileSync(pasta(p1) + '02-copy.md', '\n- ideia nova\n'); await clicar('Salvar texto'); await clicar('Ver a versão nova'); ok(await tem('O que você tinha escrito'), 'copy trocada por baixo: mostra a nova e guarda o que foi escrito');
   await pg.$eval('#cp', e => { e.value = e.value.replace(/\[CONFIRMAR[^\]]*\]/, 'noventa reais'); e.dispatchEvent(new Event('input')); });
   await pg.click('#g2'); await espera(4500); ok((await pg.$eval('#cp', e => e.value)).includes('noventa'), 'o texto digitado não some com a atualização automática');
-  await clicar('Salvar e aprovar'); ok(await tem('Agora: roteiro'), 'edita e aprova num clique'); ok(JSON.parse(fs.readFileSync(pasta(p1) + 'estado.json')).escolhas.gancho === 2, 'gancho escolhido foi gravado');
+  await clicar('Salvar, aprovar'); ok(await tem('Agora: roteiro'), 'edita e aprova num clique'); ok(JSON.parse(fs.readFileSync(pasta(p1) + 'estado.json')).escolhas.gancho === 2, 'gancho escolhido foi gravado'); ok(abriu().includes(`abrir claude '/comecar ${p1}'`), 'aprovar já abre a IA do roteiro');
+  await clicar('Quem faz cada parte'); await pg.click('input[name=ia-roteiro][value=antigravity]'); ok(await tem('Continuar no Antigravity'), 'troca a IA do roteiro num vídeo aberto');
 
   await ir('#/video/' + p3); ok(await pg.$eval('.saida video', v => v.duration > 5), 'vídeo final toca na página');
   await ir('#/equipe/' + tr); await clicar('anuncios.md'); fs.writeFileSync(`${RAIZ}/trabalhos/${tr}/pagina.html`, '<p>oi</p>'); ok(await pg.waitForFunction(() => [...document.querySelectorAll('main a')].some(a => a.href.endsWith('pagina.html')), {timeout: 6000}).then(() => true, () => false), 'página do trabalho ganha link'); ok(!(await pg.$('main .md img')) && await tem('<img src=x'), 'HTML num arquivo aparece como texto'); await pg.type('.agora textarea', 'Noventa por mês'); await clicar('Responder'); await espera(500);
   ok(fs.readFileSync(`${RAIZ}/trabalhos/${tr}/trabalho.md`, 'utf8').includes('**Dono:** Noventa por mês'), 'resposta vai para o trabalho');
-  await ir('#/ajustes'); ok(await pg.waitForSelector('.ias', {timeout: 15000}).then(() => true, () => false), 'ajustes mostra as três IAs'); await foto('ias');
-  await pg.select('#ia', 'chatgpt'); await espera(600); ok(JSON.parse(fs.readFileSync(RAIZ + '/config.json')).ia === 'chatgpt', 'troca de IA no topo'); await ir('#/video/' + p1); await clicar('Continuar no ChatGPT'); await espera(400); ok(fs.readFileSync(RAIZ + '/abriu', 'utf8').includes('ia.sh abrir chatgpt'), 'botões passam a abrir a IA escolhida'); await pg.select('#ia', 'claude'); await espera(400);
-  await ir('#/empresa'); await pg.type('#f0-0', 'Clínica Aurora'); await clicar('Salvar perfil'); await espera(500); ok(fs.readFileSync(RAIZ + '/empresa/perfil.md', 'utf8').includes('**Nome:** Clínica Aurora'), 'perfil salvo no arquivo');
-  await ir('#/novo'); await pg.type('#pedido', 'rascunho guardado'); await pg.click('[data-secao=ajustes]'); await espera(500); await pg.select('#a1', 'limpo'); await clicar('Salvar ajustes'); await espera(400); ok(JSON.parse(fs.readFileSync(RAIZ + '/config.json')).estilo_reel === 'limpo', 'ajustes salvos'); await pg.click('.topo .botao'); await espera(500); ok((await pg.$eval('#pedido', e => e.value)) === 'rascunho guardado', 'rascunho do vídeo novo sobrevive aos ajustes');
+  await ir('#/ajustes'); ok(await pg.waitForSelector('.confere', {timeout: 15000}).then(() => true, () => false), 'ajustes mostra o que este computador tem'); await foto('ajustes-pronto');
+  await pg.click('input[name=ia-equipe][value=antigravity]'); await espera(500); ok(cfg().ias.equipe === 'antigravity', 'ajustes troca a IA da equipe'); await ir('#/equipe/' + tr); await clicar('Continuar no Antigravity'); await espera(400); ok(abriu().includes('ia.sh abrir antigravity'), 'a equipe abre na IA dela');
+  await ir('#/empresa'); await pg.type('#f0-1', 'Fisioterapia'); await clicar('Salvar perfil'); await espera(500); ok(fs.readFileSync(RAIZ + '/empresa/perfil.md', 'utf8').includes('**O que vende:** Fisioterapia'), 'perfil salvo no arquivo');
+  await ir('#/novo'); await seguir(); await pg.type('#pedido', 'rascunho guardado'); await pg.click('[data-secao=ajustes]'); await espera(500); await pg.select('#a1', 'limpo'); await clicar('Salvar ajustes'); await espera(400); ok(JSON.parse(fs.readFileSync(RAIZ + '/config.json')).estilo_reel === 'limpo', 'ajustes salvos'); await pg.click('.topo .botao'); await espera(500); ok((await pg.$eval('#pedido', e => e.value)) === 'rascunho guardado', 'rascunho do vídeo novo sobrevive aos ajustes');
   ok(!erros.filter(e => !/status of 40/.test(e)).length, 'sem erro no console ' + erros.filter(e => !/status of 40/.test(e)).join(' | '));
 } catch (e) { ok(false, 'o roteiro parou: ' + e.message); await foto('falha'); }
 finally { await nav.close(); srv.kill(); fs.rmSync(RAIZ, {recursive: true, force: true}); }

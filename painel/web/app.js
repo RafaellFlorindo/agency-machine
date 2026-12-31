@@ -9,6 +9,7 @@ let caiu = false;        // a última atualização automática falhou
 let ultimo = '';         // retrato dos dados da tela atual, para só redesenhar quando algo muda
 let vez = 0;             // descarta resposta que chega depois de trocar de tela
 let novo = null;         // o rascunho do vídeo novo sobrevive a uma troca de aba
+let comeco = null;       // o começo guiado: em que passo está e o que já foi respondido
 
 // ---------- utilidades
 function h(sel, props, ...filhos) {
@@ -96,7 +97,7 @@ function md(t) {
 }
 async function abrirClaude(oque, id, soComando, qual) {
   const r = await api('abrir', {oque, id, ia: qual, so_comando: !!soComando});
-  if (r.aberto) return recado(oque.startsWith('ia-') ? 'Abri o Terminal. Siga por lá; esta página percebe quando terminar.' : `Abri o ${ia()} no Terminal. Ele segue de lá e esta página acompanha.`);
+  if (r.aberto) return recado(oque.startsWith('ia-') ? 'Abri o Terminal. Siga por lá; esta página percebe quando terminar.' : `Abri o ${nomeIA(r.ia)} no Terminal. Ele segue de lá e esta página acompanha.`);
   let copiou = false;
   try { await navigator.clipboard.writeText(r.comando); copiou = true; } catch { /* sem permissão: mostra na tela */ }
   const alvo = $('#comando');
@@ -108,7 +109,25 @@ const botoesClaude = (txt, oque, id, forte) => [
   D.abre_claude && botao(txt, forte ? 'forte' : '', () => abrirClaude(oque, id)),
   botao('Copiar comando', D.abre_claude ? 'leve' : (forte ? 'forte' : ''), () => abrirClaude(oque, id, true))];
 
-const ia = () => (D.ias.find(i => i.id === D.ia) || D.ias[0]).nome;
+const nomeIA = id => (D.ias.find(i => i.id === id) || D.ias[0]).nome;
+const PARTES = [{id: 'copy', nome: 'Copy', faz: 'Escreve o texto que você aprova'}, {id: 'roteiro', nome: 'Roteiro', faz: 'Transforma a copy em fala e cenas'},
+  {id: 'equipe', nome: 'Equipe de marketing', faz: 'Anúncios, páginas, posts, e-mails e estratégia'}];
+const FIXAS = [{nome: 'Avatar no HeyGen', faz: 'Gera quem fala no vídeo'}, {nome: 'Edição e revisão', faz: 'Monta e confere o vídeo'}];
+/** Uma linha por parte, com as três IAs lado a lado. HeyGen e edição aparecem, mas são sempre do Claude. */
+function quemFaz(ias, partes, mudou) {
+  const cx = h('div.quem');
+  const pinta = foco => {
+    cx.replaceChildren(...PARTES.filter(p => partes.includes(p.id)).map(p => {
+      const m = M && M.ias.find(i => i.id === ias[p.id]), falta = m && (!m.instalada ? 'ainda não está neste computador' : !m.conectada ? 'está sem conta conectada' : '');
+      return h('div.parte', {}, h('div', {}, h('b', {}, p.nome), h('small', {}, p.faz)),
+        h('div.pares', {role: 'radiogroup', 'aria-label': 'Quem faz: ' + p.nome}, D.ias.map(i => h('label', {}, h('input', {type: 'radio', name: 'ia-' + p.id, value: i.id, checked: ias[p.id] === i.id, onchange: () => { ias[p.id] = i.id; pinta(p.id); mudou(p.id); }}), h('span', {}, i.nome)))),
+        falta && h('p.falta', {}, `O ${m.nome} ${falta}. `, h('button.botao.leve', {type: 'button', onclick: () => abrirClaude('ia-instalar', null, !D.abre_claude, m.id).catch(e => recado(e.message, true))}, m.instalada ? 'Entrar na conta' : 'Instalar agora')));
+    }), ...FIXAS.map(p => h('div.parte.fixa', {}, h('div', {}, h('b', {}, p.nome), h('small', {}, p.faz)), h('span.sempre', {}, 'Sempre o Claude'))));
+    if (foco) cx.querySelector(`input[name=ia-${foco}]:checked`).focus();
+  };
+  pinta(); return cx;
+}
+const tempo = s => s < 120 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s / 60} min`;
 
 // ---------- linha do tempo
 function faixa(v, grande) {
@@ -116,11 +135,11 @@ function faixa(v, grande) {
   return h('ol.faixa' + (grande ? '.grande' : '') + (parada ? '.parada' : ''), {'aria-label': 'Etapas do vídeo'}, ORDEM.map(n => {
     const s = v.etapas[n], est = s === 'feito' ? 'feito' : s === 'aguardando_aprovacao' ? 'espera' : (n === v.etapa && !parada ? 'vez' : 'falta');
     const diz = {feito: 'pronta', espera: 'esperando você', vez: 'é a etapa de agora', falta: 'ainda não começou'}[est];
-    return h(`li.clipe.c-${n}.${est}`, {title: `${NOMES[n]}: ${diz}`, 'aria-label': `${NOMES[n]}: ${diz}`}, h('span', {}, NOMES[n]));
+    return h(`li.clipe.c-${n}.${est}`, {title: `${NOMES[n]}: ${diz}`, 'aria-label': `${NOMES[n]}: ${diz}`}, h('span', {}, NOMES[n]), grande && h('small', {}, nomeIA(v.ias[n])));
   }));
 }
 const pedeCopy = v => v.situacao === 'em_andamento' && v.etapas.copy === 'aguardando_aprovacao';
-const ficha = v => [v.formato === 'reel' ? 'Vertical' : 'Horizontal', `${v.duracao} s`, v.marca].filter(Boolean).join(', ');
+const ficha = v => [v.formato === 'reel' ? 'Curto' : 'YouTube', tempo(v.duracao), v.marca].filter(Boolean).join(', ');
 const estilo = id => D.estilos.find(e => e.id === id) || {nome: id};
 /** Miniatura: o vídeo pronto, ou quem vai falar, já no corte do formato. */
 function mini(v) {
@@ -132,15 +151,27 @@ const trilha = v => h('a.trilha', {href: '#/video/' + v.id}, mini(v),
   h('div', {}, faixa(v), pedeCopy(v) && h('p.pede', {}, 'A copy está pronta. Leia e aprove para seguir.')));
 
 // ---------- telas
+const quadroVert = () => previa('palco3d', true);
+/** O formato longo desenhado como a pessoa conhece: quadro deitado com a barra do tocador. */
+function quadroLongo() {
+  const a = D.heygen.avatares.find(x => x.foto);
+  return [a ? fotoDe(a) : h('i'), h('span.barra-yt', {}, h('i'))];
+}
+const TIPOS = [{id: 'reel', nome: 'Vídeo curto', diz: 'Em pé, até 90 segundos. Reels, TikTok, Shorts e anúncio.', tempos: [30, 45, 60, 90], padrao: 45},
+  {id: 'longo', nome: 'Vídeo longo para YouTube', diz: 'Deitado, de 5 a 20 minutos. Sai com título, descrição, capítulos e ideia de capa.', tempos: [300, 480, 600, 900], padrao: 480}];
+const tipo = id => TIPOS.find(x => x.id === id);
+const quadroTipo = x => h('span.quadro.q-' + x.id, {'aria-hidden': 'true'}, x.id === 'reel' ? quadroVert() : quadroLongo());
+
 function telaVideos() {
   const abertos = D.videos.filter(v => v.situacao === 'em_andamento'), fim = D.videos.filter(v => v.situacao !== 'em_andamento');
   const sua = abertos.filter(pedeCopy), resto = abertos.filter(v => !pedeCopy(v));
   const grupo = (t, l) => l.length ? h('section', {}, h('h2', {}, t), h('div.trilhas', {}, l.map(trilha))) : null;
-  const andam = resto.length, conta = [sua.length && `${sua.length} esperando você`, andam && `${andam} em andamento`, fim.length && plural(fim.length, 'encerrado', 'encerrados')].filter(Boolean).join(', ');
-  const avisos = [D.problemas.length ? h('div.aviso.grave', {}, `Não consegui ler estes arquivos, então eles não aparecem aqui. Peça para o ${ia()} consertar:`, h('ul', {}, D.problemas.map(p => h('li', {}, p)))) : null, avisoPreparo(),
-    D.empresa_faltam > 8 && h('div.aviso', {}, 'A equipe ainda não conhece a sua empresa, então a copy sai genérica. ', h('a', {href: '#/empresa'}, 'Preencha o perfil'), '.')];
-  if (!D.videos.length) return [h('div.cabeca', {}, h('div', {}, h('h1', {}, 'Faça o primeiro vídeo'), h('p.sub', {}, 'Diga o que ele precisa vender, escolha quem fala e como é editado. A copy volta para você aprovar antes de gastar crédito.'))), ...avisos, ...estudio()];
-  return [h('div.cabeca', {}, h('div', {}, h('h1', {}, 'Vídeos'), h('p.sub', {}, conta))), ...avisos, grupo('Esperando você', sua), grupo('Em andamento', resto), grupo('Encerrados', fim)];
+  const criar = h('div.tipos' + (D.videos.length ? '.pequenos' : ''), {}, TIPOS.map(x => h('button.tipo', {type: 'button', onclick: () => { rascunho(); mudarTipo(x.id); novo.passo = 1; location.hash = '#/novo'; }}, quadroTipo(x), h('span', {}, h('b', {}, x.nome), h('small', {}, x.diz)))));
+  const avisos = [D.problemas.length ? h('div.aviso.grave', {}, 'Não consegui ler estes arquivos, então eles não aparecem aqui. Peça para o Claude consertar:', h('ul', {}, D.problemas.map(p => h('li', {}, p)))) : null,
+    falta().length ? h('div.aviso', {}, 'Falta preparar este computador: ', falta().join(', '), '. ', h('a', {href: '#/ajustes'}, 'Resolver em Ajustes'), '.') : null];
+  if (!D.videos.length) return [h('div.cabeca', {}, h('h1', {}, 'Que vídeo você quer fazer?')), ...avisos, criar,
+    D.empresa_faltam > 8 && h('p.sub.folga', {}, 'A equipe ainda não conhece a sua empresa. ', h('a', {href: '#/inicio'}, 'Responder 4 perguntas'), ' deixa a copy com a sua cara.')];
+  return [...avisos, grupo('Esperando você', sua), h('section', {}, h('h2', {}, 'Criar um vídeo'), criar), grupo('Em andamento', resto), grupo('Encerrados', fim)];
 }
 
 let tocando = null;
@@ -156,40 +187,26 @@ function checar() {
   vendo = vendo || api('maquina').then(m => { const era = JSON.stringify(M); M = m; if (era !== JSON.stringify(m)) { ultimo = ''; desenhar(); } }, () => {}).finally(() => { vendo = null; });
   return vendo;
 }
-const daVez = () => M && M.ias.find(i => i.id === D.ia);
+/** O que impede de trabalhar com as IAs escolhidas. O Claude entra sempre: avatar e edição são dele. */
 function falta() {
-  const i = daVez(); if (!i) return [];
-  return [!i.instalada ? `instalar o ${i.nome}` : !i.conectada ? `entrar na sua conta do ${i.nome}` : null, M.ferramentas.some(f => !f.ok) ? 'instalar as ferramentas de edição' : null,
-    i.instalada && i.conectada && i.heygen === false ? 'ligar o HeyGen' : null].filter(Boolean);
+  if (!M) return [];
+  const usa = new Set(['claude', ...Object.values(D.partes)]);
+  return [...M.ias.filter(i => usa.has(i.id)).map(i => !i.instalada ? `instalar o ${i.nome}` : !i.conectada ? `entrar na sua conta do ${i.nome}` : i.id === 'claude' && !i.heygen ? 'ligar o HeyGen no Claude' : null),
+    M.ferramentas.some(f => !f.ok) ? 'instalar as ferramentas de edição' : null].filter(Boolean);
 }
-function avisoPreparo() {
-  const f = falta(); if (!f.length) return null;
-  return h('section.agora', {}, h('h2', {}, 'Falta preparar este computador'), h('p', {}, 'O Terminal abre e faz em ordem, pulando o que já existe. Ele pode pedir a senha do Mac e abrir o navegador para você entrar nas contas.'),
-    h('ul', {}, f.map(x => h('li', {}, x[0].toUpperCase() + x.slice(1)))), h('div.acoes', {}, botoesClaude('Preparar tudo', 'ia-tudo', null, true), h('a', {href: '#/ajustes'}, 'Ver item por item')), caixaComando());
-}
-async function trocarIA(id) { await api('config', {ia: id}); await buscar(); recado(`Agora quem trabalha é o ${ia()}.`); pintarIA(); if (!pend.size) { ultimo = ''; await desenhar(); } }
-function pintarIA() {
-  const s = $('#ia'); if (!s || !D) return;
-  if (s.options.length !== D.ias.length) s.replaceChildren(...D.ias.map(i => h('option', {value: i.id}, i.nome)));
-  if (document.activeElement !== s || s.value !== D.ia) s.value = D.ia;
-}
+const conferencia = () => { const usa = new Set(['claude', ...Object.values(D.partes)]), li = (ok, t) => h('li', {}, h('span.' + (ok ? 'sim' : 'nao'), {}, t));
+  return h('ul.confere', {}, M.ias.filter(i => usa.has(i.id)).map(i => li(i.instalada && i.conectada, i.nome + (!i.instalada ? ': falta instalar' : !i.conectada ? ': falta entrar na conta' : ''))), li(M.ias[0].heygen, 'HeyGen ligado no Claude'), M.ferramentas.map(f => li(f.ok, `${f.nome}, para ${f.para}`))); };
 function blocoMaquina() {
-  const passo = (ok, sim, nao, bt) => h('li', {}, h('span.' + (ok ? 'sim' : ok === null ? 'talvez' : 'nao'), {}, ok ? sim : nao), !ok && bt);
-  const bt = (txt, oque, qual) => h('button.botao.leve', {type: 'button', onclick: () => abrirClaude(oque, null, !D.abre_claude, qual).catch(e => recado(e.message, true))}, txt);
-  return h('section.bloco', {}, h('h2', {}, 'Quem trabalha'), h('p.dica', {}, 'As três leem o mesmo projeto. Dá para começar um vídeo com uma e continuar com outra.'),
-    !M ? h('p.vazio', {}, 'Conferindo este computador…') : h('div.ias', {role: 'radiogroup', 'aria-label': 'IA'}, M.ias.map(i => h('div.ia' + (i.id === D.ia ? '.dela' : ''), {},
-      h('label', {}, h('input', {type: 'radio', name: 'ia', checked: i.id === D.ia, onchange: () => trocarIA(i.id).catch(e => recado(e.message, true))}), h('b', {}, i.nome), h('small', {}, i.sobre)),
-      h('ul', {}, passo(i.instalada, 'Instalado', 'Não instalado', bt('Instalar', 'ia-instalar', i.id)),
-        i.instalada && passo(i.conectada, 'Conta conectada', 'Sem conta', bt('Entrar', 'ia-instalar', i.id)),
-        i.conectada && passo(i.heygen, 'HeyGen ligado', i.heygen === null ? 'HeyGen configurado, conta não conferida' : 'HeyGen desligado', bt('Ligar HeyGen', 'ia-heygen', i.id))))) ),
-    M && h('div', {}, h('br'), h('h2', {}, 'Ferramentas de edição'), h('ul.ferramentas', {}, M.ferramentas.map(f => h('li', {}, h('span.' + (f.ok ? 'sim' : 'nao'), {}, f.nome), h('small', {}, f.para)))),
-      M.ferramentas.some(f => !f.ok) ? h('div.acoes.folga', {}, botoesClaude('Instalar ferramentas', 'ia-ferramentas', null, true)) : null), caixaComando());
+  const ias = {...D.partes};
+  return h('div', {}, h('section.bloco', {}, h('h2', {}, 'Quem faz cada parte'), h('p.dica', {}, 'Vale para os próximos vídeos. Em cada vídeo dá para trocar.'),
+      quemFaz(ias, ['copy', 'roteiro', 'equipe'], () => api('config', {ias}).then(async () => { await buscar(); recado('Anotado.'); checar(); }, e => recado(e.message, true)))),
+    h('section.bloco', {}, h('h2', {}, 'Este computador'), !M ? h('p.vazio', {}, 'Conferindo…') : [conferencia(), falta().length ? h('div.acoes.folga', {}, botoesClaude('Instalar o que falta', 'ia-tudo', null, true)) : null]), caixaComando());
 }
 
 const parado = matchMedia('(prefers-reduced-motion: reduce)');
 
-/** Quem fala, voz, edição e legenda. Serve para o vídeo novo e para trocar num vídeo aberto. `e` é mudado no lugar. */
-function escolhasForm(e, formato, mudou, trava = {}) {
+/** Quem fala e a voz. Serve para o começo, o vídeo novo e a troca num vídeo aberto. `e` é mudado no lugar. */
+function quemFala(e, formato, mudou, trava = {}, semTitulo) {
   const nome = 'g' + Math.random().toString(36).slice(2, 7), vozes = D.heygen.vozes;
   const sel = h('select', {id: nome + 'v', disabled: trava.avatar, onchange: () => { e.voice_id = sel.value; amostra(); mudou(); }},
     h('option', {value: ''}, 'A voz do avatar'), vozes.map(v => h('option', {value: v.id}, v.nome)));
@@ -198,33 +215,31 @@ function escolhasForm(e, formato, mudou, trava = {}) {
   const amostra = () => { const v = vozes.find(x => x.id === sel.value); toca.disabled = !v || !v.amostra; };
   amostra();
   const semLista = !D.heygen.avatares.length;
-  return [
-    h('fieldset', {}, h('legend', {}, 'Quem fala'),
-      semLista ? h('div', {}, h('p.dica', {}, `A lista de avatares do HeyGen ainda não foi buscada. É o ${ia()} que busca, pela sua conexão.`), h('div.acoes', {}, botoesClaude('Buscar avatares', 'avatares')), caixaComando())
+  return h('fieldset', {}, h('legend' + (semTitulo ? '.so-leitor' : ''), {}, 'Quem fala'),
+      semLista ? h('div', {}, h('p.dica', {}, 'A lista de avatares ainda não foi buscada. O Claude busca pela sua conta do HeyGen.'), h('div.acoes', {}, botoesClaude('Buscar avatares', 'avatares')), caixaComando())
       : h('div.opcoes.gente' + (formato === 'longo' ? '.deitada' : ''), {role: 'radiogroup', 'aria-label': 'Avatar'}, D.heygen.avatares.map(a => h('label.opcao', {},
           h('input', {type: 'radio', name: nome + 'a', checked: e.avatar_id === a.id, disabled: trava.avatar, onchange: () => {
             e.avatar_id = a.id; e.voice_id = vozes.some(v => v.id === a.voz_padrao) ? a.voz_padrao : ''; sel.value = e.voice_id; amostra(); mudou(); }}),
           h('span.quadro', {}, fotoDe(a)), h('b', {}, a.nome), h('small', {}, a.tipo === 'foto' ? 'de uma foto' : 'de um vídeo')))),
-      vozes.length ? h('div.voz', {}, h('label', {htmlFor: nome + 'v'}, 'Voz'), sel, toca) : null),
-    h('fieldset', {}, h('legend', {}, 'Edição'),
+      vozes.length ? h('div.voz', {}, h('label', {htmlFor: nome + 'v'}, 'Voz'), sel, toca) : null);
+}
+/** Edição e legenda. */
+function comoEdita(e, formato, mudou, trava = {}, semTitulo) {
+  const nome = 'e' + Math.random().toString(36).slice(2, 7); let leg;
+  return h('fieldset', {}, h('legend' + (semTitulo ? '.so-leitor' : ''), {}, 'Edição'),
       h('div.opcoes.estilos', {role: 'radiogroup', 'aria-label': 'Edição'}, D.estilos.map(s => {
         const cabe = s.formatos.includes(formato);
         return h('label.opcao', {title: s.descricao}, h('input', {type: 'radio', name: nome + 'e', checked: e.estilo === s.id, disabled: !cabe || trava.edicao, onchange: () => {
           e.estilo = s.id; e.legenda = s.legenda_padrao; leg.checked = e.legenda; mudou(); }}),
           h('span.quadro', {}, previa(s.id, cabe)), h('span.fala', {}, h('b', {}, s.nome), h('small', {}, cabe ? s.bom_para : 'Só para vídeo vertical')));
       })),
-      h('label.liga', {}, leg = h('input', {type: 'checkbox', checked: e.legenda, disabled: trava.edicao, onchange: () => { e.legenda = leg.checked; mudou(); }}), 'Legenda na tela')),
-  ];
+      h('label.liga', {}, leg = h('input', {type: 'checkbox', checked: e.legenda, disabled: trava.edicao, onchange: () => { e.legenda = leg.checked; mudou(); }}), 'Legenda na tela'));
 }
 const previa = (id, toca) => h('video', {src: `/midia/previa/${id}.mp4`, muted: true, loop: true, playsInline: true, preload: 'metadata', autoplay: !parado.matches && toca});
-let leg;
-
-const telaNovo = () => [h('div.cabeca', {}, h('h1', {}, 'Novo vídeo')), ...estudio()];
-
 /** O vídeo como vai sair: o avatar no corte do formato, alternando com o que a edição escolhida põe na tela. */
 function tela(n) {
   const a = D.heygen.avatares.find(x => x.id === n.avatar_id), longo = n.formato === 'longo';
-  if (!a) return h('div.tela' + (longo ? '.longo' : ''), {}, longo ? null : previa(n.estilo, true), h('div.sem', {}, h('span', {}, 'Escolha quem fala')));
+  if (!a) return h('div.tela' + (longo ? '.longo' : ''), {}, longo ? null : previa(n.estilo, true), h('div.sem', {}, h('span', {}, 'Quem fala aparece aqui')));
   const rosto = () => a.foto ? fotoDe(a) : h('div.sem', {}, a.nome);
   return h('div.tela' + (longo ? '.longo' : ''), {}, rosto(),
     n.estilo === 'limpo' && h('div.titulo-t', {}, 'Um título curto'),
@@ -233,47 +248,116 @@ function tela(n) {
     n.legenda && h('div.legendada', {}, 'a legenda ', h('em', {}, 'fica'), ' aqui'));
 }
 
-function estudio() {
-  if (!novo) {
-    const est = D.config.formato_padrao === 'longo' ? 'palco3d' : D.config.estilo_reel || 'palco3d';
-    const ant = D.videos.map(v => v.escolhas).find(e => D.heygen.avatares.some(a => a.id === e.avatar_id)) || {};
-    novo = {pedido: '', titulo: '', formato: D.config.formato_padrao, duracao: D.config.duracao_padrao_s, marca: D.config.marca_padrao || '',
-      estilo: est, legenda: estilo(est).legenda_padrao, avatar_id: ant.avatar_id || '', voice_id: ant.voice_id || ''};
-  }
-  const n = novo, mon = h('aside.monitor', {'aria-label': 'Como vai ficar'}), form = h('div'), erro = h('p.erro', {role: 'alert'});
-  const criar = botao('Criar vídeo', 'forte', async () => {
-    erro.textContent = '';
-    if (n.pedido.trim().length < 8) { erro.textContent = 'Conte em uma frase o que o vídeo precisa dizer.'; $('#pedido').focus(); return; }
-    try { const r = await api('videos', n); novo = null; await buscar(); location.hash = '#/video/' + r.id; } catch (e) { erro.textContent = e.message; }
-  });
-  const monitor = () => {
-    const a = D.heygen.avatares.find(x => x.id === n.avatar_id);
-    mon.replaceChildren(tela(n), h('div', {},
-      h('p.medida', {}, `${n.duracao || '?'} s, cerca de ${Math.round((n.duracao || 0) * 2.5)} palavras`),
-      a && a.orientacao === 'landscape' && n.formato === 'reel' ? h('p.dica', {}, 'Gravado deitado: no vertical as laterais são cortadas, como acima.') : '', erro, criar,
-      h('p.dica', {}, 'Criar não gasta crédito. O HeyGen só gera depois que você aprovar a copy.')));
+function rascunho() {
+  if (novo) return;
+  const f = D.config.formato_padrao, est = f === 'longo' ? 'palco3d' : D.config.estilo_reel || 'palco3d';
+  const existe = id => D.heygen.avatares.some(a => a.id === id), ant = D.videos.map(v => v.escolhas).find(e => existe(e.avatar_id)) || {};
+  const av = existe(D.config.avatar_padrao) ? {avatar_id: D.config.avatar_padrao, voice_id: D.config.voz_padrao} : ant;
+  novo = {passo: 0, visto: 0, pedido: '', titulo: '', formato: f, duracao: D.config.duracao_padrao_s, marca: D.config.marca_padrao || '', estilo: est, legenda: estilo(est).legenda_padrao,
+    avatar_id: av.avatar_id || '', voice_id: av.voice_id || '', ias: {copy: D.partes.copy, roteiro: D.partes.roteiro}};
+}
+function mudarTipo(id) {
+  const n = novo; if (n.formato !== id || !n.visto) n.duracao = id === D.config.formato_padrao ? D.config.duracao_padrao_s : tipo(id).padrao;
+  if (n.formato !== id) { n.estilo = id === 'longo' ? 'palco3d' : D.config.estilo_reel || 'palco3d'; n.legenda = estilo(n.estilo).legenda_padrao; }
+  n.formato = id;
+}
+/** A moldura dos passos: onde está, uma pergunta por vez, voltar e continuar sempre no mesmo lugar. */
+function guia({nomes, passo, visto, ir, titulo, diz, corpo, lado, voltar, seguir, rotulo, mais}) {
+  const erro = h('p.erro', {role: 'alert'});
+  const b = botao(rotulo || 'Continuar', 'forte', async () => { erro.textContent = ''; try { await seguir(); } catch (e) { erro.textContent = e.message; } });
+  return h('div.guia' + (lado ? '.com-lado' : ''), {},
+    h('ol.passos', {'aria-label': 'Passos'}, nomes.map((n, i) => h('li' + (i === passo ? '.aqui' : i < passo ? '.foi' : ''), {'aria-current': i === passo ? 'step' : null}, h('button', {type: 'button', disabled: i === passo || i > visto, onclick: () => ir(i)}, n)))),
+    h('div.pergunta', {}, h('h1', {tabIndex: -1}, titulo), diz && h('p.sub', {}, diz), h('div.resposta', {}, corpo), erro,
+      h('div.pe', {}, voltar && h('button.botao', {type: 'button', onclick: voltar}, 'Voltar'), b, mais)), lado && h('aside.monitor', {'aria-label': 'Como vai ficar'}, lado));
+}
+const IDEIAS = {reel: ['Vender um produto', 'Quebrar uma objeção', 'Dar uma dica rápida'], longo: ['Ensinar o passo a passo de', 'Responder a dúvida mais comum sobre', 'Comparar duas formas de']};
+
+function telaNovo() {
+  rascunho();
+  const cx = h('div'), n = novo;
+  const pinta = foco => {
+    const curto = n.formato === 'reel', passos = ['Formato', 'Assunto', 'Quem fala', curto && 'Edição', 'Conferir'].filter(Boolean), aqui = passos[Math.min(n.passo, passos.length - 1)];
+    const ir = i => { n.passo = i; n.visto = Math.max(n.visto, i); if (tocando) { tocando.pause(); tocando = null; } pinta(true); };
+    const lado = h('div'), monitor = () => lado.replaceChildren(tela(n), h('p.medida', {}, `${tempo(n.duracao || 0)}, cerca de ${Math.round((n.duracao || 0) * 2.5)} palavras`));
+    const base = {nomes: passos, passo: n.passo, visto: n.visto, ir, voltar: n.passo ? () => ir(n.passo - 1) : null, seguir: () => ir(n.passo + 1)};
+    let g;
+    if (aqui === 'Formato') {
+      const chips = h('div.tempos'), pintaTempos = () => {
+        const x = tipo(n.formato), longo = x.id === 'longo', outra = h('input', {id: 'dur', type: 'number', min: longo ? 2 : 5, max: longo ? 30 : 180, value: longo ? Math.round(n.duracao / 6) / 10 : n.duracao, oninput: () => { n.duracao = Math.round(+outra.value * (longo ? 60 : 1)); chips.querySelectorAll('input[type=radio]').forEach(r => { r.checked = +r.value === n.duracao; }); }});
+        chips.replaceChildren(h('h2', {}, 'Quanto tempo?'), h('div.linha-t', {}, h('div.pares', {role: 'radiogroup', 'aria-label': 'Duração'}, x.tempos.map(s => h('label', {}, h('input', {type: 'radio', name: 'tempo', value: s, checked: s === n.duracao, onchange: () => { n.duracao = s; outra.value = longo ? s / 60 : s; }}), h('span', {}, tempo(s))))),
+          h('label.outra', {}, 'ou', outra, longo ? 'minutos' : 'segundos')));
+      };
+      pintaTempos();
+      g = {titulo: 'Que vídeo você quer fazer?', corpo: [h('div.tipos', {role: 'radiogroup', 'aria-label': 'Formato'}, TIPOS.map(x => h('label.tipo', {}, h('input', {type: 'radio', name: 'tipo', value: x.id, checked: n.formato === x.id, onchange: () => { mudarTipo(x.id); pinta(); $(`input[name=tipo][value=${x.id}]`).focus({preventScroll: true}); }}), quadroTipo(x), h('span', {}, h('b', {}, x.nome), h('small', {}, x.diz))))), chips],
+        seguir: () => { const [a, b] = curto ? [5, 180] : [120, 1800]; if (!(n.duracao >= a && n.duracao <= b)) throw new Error(curto ? 'Vídeo curto vai de 5 a 180 segundos.' : 'Vídeo longo vai de 2 a 30 minutos.'); ir(1); }};
+    } else if (aqui === 'Assunto') {
+      const ta = h('textarea.pedido', {id: 'pedido', value: n.pedido, rows: 5, 'aria-label': 'Sobre o que é o vídeo', placeholder: curto ? 'Ex.: vender a mentoria para dono de clínica que perde paciente por demorar a responder. No fim, pedir para comentar AGENDA.' : 'Ex.: ensinar dono de clínica a responder paciente em 5 minutos sem contratar ninguém. No fim, convidar para a mentoria.', oninput: () => { n.pedido = ta.value; }});
+      g = {titulo: 'Sobre o que é?', diz: curto ? 'O que vende, para quem, e o que a pessoa faz depois de ver. Pode colar uma copy pronta.' : 'O que a pessoa aprende, para quem é, e o que você quer que ela faça no fim. Pode colar um roteiro pronto.',
+        corpo: [ta, h('div.ideias', {}, IDEIAS[n.formato].map(i => h('button', {type: 'button', onclick: () => { ta.value = n.pedido = i + ' ' + n.pedido; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }}, i)))],
+        seguir: () => { if (n.pedido.trim().length < 8) { ta.focus(); throw new Error('Conte em uma frase o que o vídeo precisa dizer.'); } ir(2); }};
+    } else if (aqui === 'Quem fala') {
+      monitor(); g = {titulo: 'Quem fala?', corpo: quemFala(n, n.formato, monitor, {}, true), lado,
+        seguir: () => { if (!n.avatar_id && D.heygen.avatares.length) throw new Error('Escolha quem vai falar.'); ir(3); }};
+    } else if (aqui === 'Edição') {
+      monitor(); g = {titulo: 'Como ele é editado?', corpo: comoEdita(n, n.formato, monitor, {}, true), lado};
+    } else {
+      monitor();
+      const a = D.heygen.avatares.find(x => x.id === n.avatar_id), mar = h('select', {id: 'mar', onchange: () => { n.marca = mar.value; }}, h('option', {value: ''}, 'Decidir na copy'), D.marcas.map(m => h('option', {value: m}, m))); mar.value = n.marca;
+      const criar = async abre => { const r = await api('videos', n); novo = null; await buscar(); location.hash = '#/video/' + r.id; if (abre) await abrirClaude('video', r.id); };
+      g = {titulo: 'Tudo certo?', lado, corpo: [h('dl.resumo', {}, [['Assunto', n.pedido, 1], ['Quem fala', a ? a.nome : 'O avatar da marca', 2], ['Edição', estilo(n.estilo).nome + (n.legenda ? ', com legenda' : ', sem legenda'), curto ? 3 : null]].map(([k, v, p]) => h('div', {}, h('dt', {}, k), h('dd', {}, v), p && h('button.botao.leve', {type: 'button', 'aria-label': 'Mudar ' + k, onclick: () => ir(p)}, 'Mudar')))),
+          h('h2', {}, 'Quem faz cada parte'), quemFaz(n.ias, ['copy', 'roteiro'], () => pinta('ia')),
+          h('details', {}, h('summary', {}, 'Mais opções'), h('div.lado', {}, h('div.campo.largo', {}, h('label', {htmlFor: 'tit'}, 'Nome do vídeo'), h('input', {id: 'tit', type: 'text', maxLength: 90, value: n.titulo, placeholder: 'Sai do assunto', oninput: e => { n.titulo = e.target.value; }})), h('div.campo', {}, h('label', {htmlFor: 'mar'}, 'Marca'), mar)),
+            !curto && h('label.liga', {}, h('input', {type: 'checkbox', checked: n.legenda, onchange: e => { n.legenda = e.target.checked; monitor(); }}), 'Legenda na tela')),
+          h('p.sub.folga', {}, `Agora o ${nomeIA(n.ias.copy)} escreve a copy e devolve para você ler. O HeyGen só gasta crédito depois que você aprovar.`)],
+        rotulo: D.abre_claude ? `Criar e começar no ${nomeIA(n.ias.copy)}` : 'Criar vídeo', seguir: () => criar(D.abre_claude), mais: D.abre_claude && botao('Só criar', 'leve', () => criar(false))};
+    }
+    cx.replaceChildren(guia({...base, ...g}));
+    if (foco === true) { scrollTo(0, 0); (aqui === 'Assunto' ? $('#pedido') : $('.pergunta h1')).focus({preventScroll: true}); }
   };
-  const campos = () => {
-    const pares = (nome, valor, ops, f) => h('div.pares', {role: 'radiogroup', 'aria-label': nome}, ops.map(([v, t]) => h('label', {}, h('input', {type: 'radio', name: nome, checked: v === valor, onchange: () => f(v)}), h('span', {}, t))));
-    const dur = h('input', {id: 'dur', type: 'number', min: 5, max: 3600, value: n.duracao, oninput: () => { n.duracao = +dur.value; monitor(); }});
-    form.replaceChildren(
-      h('div.bloco', {}, h('label', {htmlFor: 'pedido'}, h('h2', {}, 'O que o vídeo precisa dizer')),
-        h('textarea.pedido', {id: 'pedido', value: n.pedido, rows: 4, placeholder: 'O que vende, para quem, e o que a pessoa faz depois de ver. Copy pronta também serve.', oninput: e => { n.pedido = e.target.value; erro.textContent = ''; }})),
-      ...escolhasForm(n, n.formato, monitor),
-      h('div.lado', {}, h('div.campo', {}, h('span.legenda-campo', {}, 'Formato'), pares('Formato', n.formato, [['reel', 'Vertical'], ['longo', 'Horizontal']], v => {
-          n.formato = v; if (!estilo(n.estilo).formatos.includes(v)) { n.estilo = 'palco3d'; n.legenda = estilo('palco3d').legenda_padrao; } campos(); monitor(); $(`input[name=Formato]:checked`).focus(); })),
-        h('div.campo.curto', {}, h('label', {htmlFor: 'dur'}, 'Segundos'), dur),
-        h('div.campo', {}, h('label', {htmlFor: 'mar'}, 'Marca'), (() => { const s = h('select', {id: 'mar', onchange: () => { n.marca = s.value; }}, h('option', {value: ''}, `Decidir com o ${ia()}`), D.marcas.map(m => h('option', {value: m}, m))); s.value = n.marca; return s; })()),
-        h('div.campo.largo', {}, h('label', {htmlFor: 'tit'}, 'Nome do vídeo (opcional)'), h('input', {id: 'tit', type: 'text', maxLength: 90, value: n.titulo, placeholder: 'Sai do pedido', oninput: e => { n.titulo = e.target.value; }}))));
+  pinta();
+  return [cx];
+}
+
+// ---------- começo guiado
+const PERGUNTAS = [['Negócio', 'Nome', 'Como se chama a sua empresa?', 'Ex.: Clínica Aurora'], ['Negócio', 'O que vende', 'O que ela vende?', 'Ex.: fisioterapia para dor nas costas, com avaliação e pacote de sessões'],
+  ['Negócio', 'Para quem', 'Quem compra?', 'Ex.: adulto que trabalha sentado e já tentou resolver a dor sozinho'], ['Oferta', 'Oferta principal', 'Qual é a oferta principal, e quanto custa?', 'Ex.: avaliação por R$ 120, abatida no pacote de 10 sessões']];
+async function telaInicio() {
+  const perfil = await api('empresa');
+  const valor = (sec, nome) => perfil.secoes.filter(x => x.titulo === sec).flatMap(x => x.campos).find(c => c.nome === nome);
+  if (!comeco) comeco = {passo: 0, visto: 0, q: 0, ias: {...D.partes}, resp: {}, av: {avatar_id: D.config.avatar_padrao || '', voice_id: D.config.voz_padrao || ''}};
+  const c = comeco, cx = h('div'), nomes = ['Quem trabalha', 'Computador', 'Sua empresa', 'Seu avatar'];
+  const fim = async () => { await api('config', {comecou: true}); comeco = null; await buscar(); };
+  const pular = botao('Pular o começo', 'leve', async () => { await fim(); location.hash === '#/inicio' ? location.hash = '#/' : await desenhar('navegou'); });
+  const pinta = foco => {
+    const ir = i => { c.passo = i; c.visto = Math.max(c.visto, i); pinta(true); };
+    const base = {nomes, passo: c.passo, visto: c.visto, ir, voltar: c.passo ? () => ir(c.passo - 1) : null, mais: pular};
+    let g;
+    if (c.passo === 0) g = {titulo: 'Quem faz cada parte?', diz: 'Já vem tudo no Claude. Se preferir outra IA para escrever, troque aqui.', corpo: quemFaz(c.ias, ['copy', 'roteiro', 'equipe'], () => {}),
+      seguir: async () => { await api('config', {ias: c.ias}); await buscar(); ir(M && !falta().length ? 2 : 1); }};
+    else if (c.passo === 1) { const f = falta(); g = {titulo: !M ? 'Conferindo este computador' : f.length ? 'Falta instalar umas coisas' : 'Este computador está pronto',
+      diz: f.length ? 'Um clique abre o Terminal, que faz tudo em ordem. Ele pode pedir a senha do Mac e abrir o navegador para você entrar nas contas. Esta página percebe quando terminar.' : null,
+      corpo: [M ? conferencia() : h('p.vazio', {}, 'Leva alguns segundos…'), f.length ? h('div.acoes.folga', {}, botoesClaude('Instalar o que falta', 'ia-tudo', null, true)) : null, caixaComando()], rotulo: f.length ? 'Fazer isso depois' : 'Continuar', seguir: () => ir(2)}; }
+    else if (c.passo === 2) {
+      const [sec, nome, titulo, ex] = PERGUNTAS[c.q], campo = valor(sec, nome) || {valor: ''}, k = sec + nome;
+      const ta = h('textarea.pedido', {id: 'resp', rows: 3, value: k in c.resp ? c.resp[k] : campo.valor, placeholder: ex, 'aria-label': titulo, oninput: () => { c.resp[k] = ta.value; }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); cx.querySelector('.pe .forte').click(); } }});
+      const prox = () => { if (c.q < PERGUNTAS.length - 1) { c.q++; pinta(true); } else ir(3); };
+      g = {titulo, diz: `Pergunta ${c.q + 1} de ${PERGUNTAS.length}. O que não souber, deixe em branco.`, corpo: [ta, c.q === 0 && h('p.sub.folga', {}, 'Prefere responder conversando? ', h('button.botao.leve', {type: 'button', onclick: () => abrirClaude('instalar', null, !D.abre_claude).catch(e => recado(e.message, true))}, `Fazer a entrevista no ${nomeIA(D.partes.equipe)}`)), caixaComando()],
+        voltar: () => { if (c.q) { c.q--; pinta(true); } else ir(M && !falta().length ? 0 : 1); },
+        seguir: async () => { const v = ta.value.trim(); if (v !== campo.valor) { const r = await api('empresa', {versao: perfil.versao, campos: [{secao: sec, nome, dica: campo.dica, valor: v}]}); perfil.versao = r.versao; perfil.secoes = r.secoes; } delete c.resp[k]; prox(); }};
+    } else { const lado = h('div'), mon = () => lado.replaceChildren(tela({formato: 'reel', estilo: 'limpo', legenda: false, avatar_id: c.av.avatar_id})); mon();
+      g = {titulo: 'Quem aparece nos seus vídeos?', diz: 'Fica marcado para os próximos. Em cada vídeo dá para trocar.', corpo: quemFala(c.av, 'reel', mon, {}, true), lado, rotulo: 'Criar o primeiro vídeo',
+        voltar: () => { c.q = PERGUNTAS.length - 1; ir(2); }, seguir: async () => { await api('config', {avatar_padrao: c.av.avatar_id, voz_padrao: c.av.voice_id}); await fim(); novo = null; location.hash = '#/novo'; }}; }
+    cx.replaceChildren(guia({...base, ...g}));
+    if (foco === true) { scrollTo(0, 0); (c.passo === 2 ? $('#resp') : $('.pergunta h1')).focus({preventScroll: true}); }
   };
-  campos(); monitor();
-  return [h('div.dupla', {}, form, mon)];
+  pinta();
+  return {dado: [D.heygen.atualizado, M, D.partes], nos: [cx], secao: '', titulo: 'Começo'};
 }
 
 function avisosCopy(c) {
   if (!c) return null;
   const passa = c.alvo && c.segundos > c.alvo * 1.15;
-  return h('div', {}, h('p.medida', {}, h('span', {}, plural(c.palavras, 'palavra', 'palavras')), h('span' + (passa ? '.passa' : ''), {}, `cerca de ${c.segundos} s falados, alvo de ${c.alvo} s`)),
+  return h('div', {}, h('p.medida', {}, h('span', {}, plural(c.palavras, 'palavra', 'palavras')), h('span' + (passa ? '.passa' : ''), {}, `cerca de ${tempo(c.segundos)} falados, alvo de ${tempo(c.alvo)}`)),
     c.avisos.length ? h('details', {}, h('summary', {}, plural(c.avisos.length, 'ponto para olhar na escrita', 'pontos para olhar na escrita')),
       h('ul', {}, c.avisos.map(a => h('li', {}, h('strong', {}, `“${a.trecho}”`), ` ${a.tipo}: ${a.dica}.`)))) : null);
 }
@@ -284,26 +368,28 @@ function blocoCopy(v) {
   const pedir = h('div', {hidden: true}, h('div.campo', {}, h('label', {htmlFor: 'mot'}, 'O que precisa mudar'), motivo), botao('Enviar pedido', 'forte', async () => {
     barrar(['motivo']); await api(`videos/${v.id}/reprovar`, {motivo: motivo.value}); await salvou('motivo', 'Pedido anotado.'); }));
   const abrePedir = botao('Pedir mudança', '', async () => { pedir.hidden = !pedir.hidden; if (!pedir.hidden) motivo.focus(); });
-  if (!c.texto) return h('section.agora', {}, h('h2', {}, 'A copy veio num formato que não reconheço'), h('p', {}, `Leia abaixo o arquivo como está. Para aprovar por aqui, peça para o ${ia()} reescrever no formato certo.`), md(c.bruto), h('div.acoes', {}, abrePedir), pedir);
+  if (!c.texto) return h('section.agora', {}, h('h2', {}, 'A copy veio num formato que não reconheço'), h('p', {}, `Leia abaixo o arquivo como está. Para aprovar por aqui, peça para o ${nomeIA(v.ias.copy)} reescrever no formato certo.`), md(c.bruto), h('div.acoes', {}, abrePedir), pedir);
 
-  const mudou = h('div.aviso.grave', {hidden: true, role: 'alert'}, h('p', {}, `O ${ia()} reescreveu a copy enquanto esta página estava aberta.`), h('div.acoes.folga', {}, botao('Ver a versão nova', '', async () => { if (editou) guardado = ta.value; pend.delete('copy'); await redesenhar(); })));
-  const mexeu = () => { editou = true; pend.set('copy', 'o texto da copy'); salvar.hidden = false; aprovar.textContent = 'Salvar e aprovar'; };
+  const mudou = h('div.aviso.grave', {hidden: true, role: 'alert'}, h('p', {}, `O ${nomeIA(v.ias.copy)} reescreveu a copy enquanto esta página estava aberta.`), h('div.acoes.folga', {}, botao('Ver a versão nova', '', async () => { if (editou) guardado = ta.value; pend.delete('copy'); await redesenhar(); })));
+  const mexeu = () => { editou = true; pend.set('copy', 'o texto da copy'); salvar.hidden = false; aprovar.textContent = 'Salvar, aprovar e continuar'; };
   const ta = h('textarea.fala', {id: 'cp', value: c.texto, oninput: mexeu}), ch = h('textarea', {id: 'ch', value: c.chamada, rows: 2, oninput: mexeu});
   const ganchos = c.ganchos.map(g => ({n: g.n, campo: h('textarea', {value: g.texto, rows: 1, 'aria-label': `Texto do começo ${g.n}`, oninput: mexeu}), g}));
   const tentar = async f => { try { return await f(); } catch (e) { if (e.codigo === 409) { mudou.hidden = false; mudou.scrollIntoView({block: 'center'}); } throw e; } };
   const gravar = () => tentar(async () => { const r = await api(`videos/${v.id}/copy`, {texto: ta.value, chamada: ch.value, versao, gancho, ganchos: ganchos.map(x => ({n: x.n, texto: x.campo.value}))}); versao = r.copy.versao; editou = false; });
-  const salvar = botao('Salvar texto', '', async () => { await gravar(); salvar.hidden = true; aprovar.textContent = 'Aprovar copy'; await salvou('copy', 'Texto salvo.'); }); salvar.hidden = true;
-  const aprovar = botao('Aprovar copy', 'forte', async () => {
+  const salvar = botao('Salvar texto', '', async () => { await gravar(); salvar.hidden = true; aprovar.textContent = 'Aprovar e continuar'; await salvou('copy', 'Texto salvo.'); }); salvar.hidden = true;
+  const aprovar = botao('Aprovar e continuar', 'forte', async () => {
     barrar(['copy']); if (editou) await gravar();
     await tentar(() => api(`videos/${v.id}/aprovar`, {versao, gancho})); await salvou('copy', 'Copy aprovada.');
+    if (D.abre_claude) await abrirClaude('video', v.id);
   });
   const meu = guardado; guardado = '';
-  return h('section.agora', {}, h('h2', {}, 'Leia a copy e aprove'), h('p.sub', {}, `Depois do seu ok, o ${ia()} escreve o roteiro, gera o avatar no HeyGen (aí gasta crédito) e edita, sem parar de novo.`), mudou,
+  return h('section.agora', {}, h('h2', {}, 'Leia a copy e aprove'), h('p.sub', {}, v.ias.roteiro === 'claude' ? 'Com o seu ok, o Claude abre, escreve o roteiro, gera o avatar no HeyGen (aí gasta crédito) e edita, sem parar de novo.' : `Com o seu ok, o ${nomeIA(v.ias.roteiro)} abre e escreve o roteiro. Depois o Claude gera o avatar no HeyGen (aí gasta crédito) e edita.`), mudou,
     meu && h('details', {open: true}, h('summary', {}, 'O que você tinha escrito na versão anterior'), h('textarea', {value: meu, rows: 8, readOnly: true, 'aria-label': 'Seu texto anterior'})),
     c.abertos.length ? h('div.aviso.grave', {}, 'Falta um dado seu para aprovar. Troque o [CONFIRMAR] no começo escolhido ou no texto:', h('ul', {}, c.abertos.map(a => h('li', {}, a || 'dado sem descrição')))) : null,
     ganchos.length ? h('div', {}, h('h3', {}, 'Como o vídeo começa'), h('div.ganchos', {role: 'radiogroup', 'aria-label': 'Gancho'}, ganchos.map(({n, campo, g}) => h('div.gancho', {}, h('input', {type: 'radio', name: 'gancho', id: 'g' + n, 'aria-label': g.texto, checked: n === gancho, onchange: () => { gancho = n; pend.set('copy', 'o começo do vídeo'); }}), campo, g.recomendado && h('small', {}, 'Recomendado' + (g.motivo ? ': ' + g.motivo : '')))))) : null,
     h('div.campo', {}, h('label', {htmlFor: 'cp'}, 'Texto do vídeo'), h('p.dica', {}, 'Pode mexer direto. Se escolher outro começo, o roteirista troca a abertura.'), ta, avisosCopy(c.conferencia)),
     h('div.campo', {}, h('label', {htmlFor: 'ch'}, 'Chamada para ação'), ch),
+    c.titulos ? h('details', {open: true}, h('summary', {}, 'Títulos e capa para o YouTube'), md(c.titulos)) : null, c.capitulos ? h('details', {open: true}, h('summary', {}, 'Capítulos'), md(c.capitulos)) : null,
     c.decidir && !/^-?\s*nada\.?$/i.test(c.decidir) ? h('details', {open: true}, h('summary', {}, 'Para você decidir'), md(c.decidir)) : null,
     c.sobrou ? h('details', {}, h('summary', {}, 'Ideias que sobraram para outros vídeos'), md(c.sobrou)) : null,
     h('div.acoes', {}, aprovar, salvar, abrePedir), pedir);
@@ -314,19 +400,20 @@ function blocoAgora(v) {
   if (v.tem_final) {
     return h('section.agora', {}, h('div.saida' + (v.formato === 'longo' ? '.deitado' : ''), {}, h('video', {controls: true, playsInline: true, preload: 'metadata', src: `/midia/video/${v.id}/final.mp4`}),
       h('div', {}, h('h2', {}, v.situacao === 'concluida' ? 'Vídeo pronto' : 'Editado, falta a revisão'), h('p.sub', {}, `O arquivo está em ${v.pasta}/final.mp4. Nada foi publicado.`),
-        h('div.acoes', {}, h('a.botao.forte', {href: `/midia/video/${v.id}/final.mp4`, download: v.id + '.mp4'}, 'Baixar vídeo'), v.situacao !== 'concluida' && botoesClaude(`Revisar no ${ia()}`, 'video', v.id)), caixaComando(), v.textos.revisao && md(v.textos.revisao))));
+        h('div.acoes', {}, h('a.botao.forte', {href: `/midia/video/${v.id}/final.mp4`, download: v.id + '.mp4'}, 'Baixar vídeo'), v.situacao !== 'concluida' && botoesClaude('Revisar no Claude', 'video', v.id)), caixaComando(), v.textos.youtube.trim() && h('details', {open: true}, h('summary', {}, 'Para colar no YouTube'), h('div.acoes.folga', {}, botao('Copiar tudo', '', async () => { await navigator.clipboard.writeText(v.textos.youtube.trim()); recado('Copiado.'); })), md(v.textos.youtube)), v.textos.revisao && md(v.textos.revisao))));
   }
   if (v.situacao === 'concluida') return h('section.agora', {}, h('h2', {}, 'Vídeo pronto em outro computador'), h('p', {}, 'O arquivo do vídeo não vai para o Git. Ele está na máquina em que foi editado.'));
   if (pedeCopy(v) && v.copy) return blocoCopy(v);
   const e = v.etapa, comecou = v.historico.length > 2 || e !== 'briefing';
-  const diz = {briefing: `O ${ia()} lê o seu pedido, escreve o briefing e a copy, e devolve a copy para você aprovar aqui.`, copy: v.correcoes.length ? `O ${ia()} vai reescrever a copy com o seu pedido e devolver para você aprovar.` : `O ${ia()} vai escrever a copy e devolver para você aprovar aqui.`,
-    roteiro: `O ${ia()} escreve o roteiro, gera o avatar no HeyGen, edita e revisa, sem parar de novo.`, avatar: v.dados.heygen_video_id ? `O HeyGen já recebeu o pedido. O ${ia()} acompanha e baixa quando ficar pronto.` : `O ${ia()} gera o avatar no HeyGen. É aqui que gasta crédito.`,
-    edicao: `O ${ia()} monta o vídeo no estilo ${estilo(v.escolhas.estilo).nome}.`, revisao: `O ${ia()} confere o vídeo pronto.`}[e];
+  const q = nomeIA(v.ias[e]), depois = v.ias.roteiro === 'claude' ? ', gera o avatar no HeyGen, edita e revisa, sem parar de novo.' : '. Depois o Claude gera o avatar e edita.';
+  const diz = {briefing: `O ${q} lê o seu pedido, escreve a copy e devolve para você aprovar aqui.`, copy: v.correcoes.length ? `O ${q} vai reescrever a copy com o seu pedido e devolver para você aprovar.` : `O ${q} vai escrever a copy e devolver para você aprovar aqui.`,
+    roteiro: `O ${q} escreve o roteiro${depois}`, avatar: v.dados.heygen_video_id ? 'O HeyGen já recebeu o pedido. O Claude acompanha e baixa quando ficar pronto.' : 'O Claude gera o avatar no HeyGen, edita e revisa. É aqui que gasta crédito.',
+    edicao: `O Claude monta o vídeo no estilo ${estilo(v.escolhas.estilo).nome}.`, revisao: 'O Claude confere o vídeo pronto.'}[e];
   return h('section.agora', {}, h('h2', {}, comecou ? `Agora: ${NOMES[e].toLowerCase()}` : 'Pronto para começar'), h('p', {}, diz),
     e === 'copy' && v.correcoes.length ? h('div.aviso', {}, 'Você pediu: ', v.correcoes[v.correcoes.length - 1]) : null,
     (v.proxima.avisos || []).length ? h('div.aviso', {}, v.proxima.avisos.join(' ')) : null,
-    h('div.acoes', {}, botoesClaude(comecou ? `Continuar no ${ia()}` : `Começar no ${ia()}`, 'video', v.id, true)), caixaComando(),
-    comecou && h('p.dica', {}, `Se a conversa do ${ia()} deste vídeo ainda está aberta, basta escrever “continua” nela.`));
+    h('div.acoes', {}, botoesClaude(comecou ? `Continuar no ${q}` : `Começar no ${q}`, 'video', v.id, true)), caixaComando(),
+    comecou && h('p.dica', {}, `Se a conversa do ${q} deste vídeo ainda está aberta, basta escrever “continua” nela.`));
 }
 
 function blocoEscolhas(v) {
@@ -339,16 +426,23 @@ function blocoEscolhas(v) {
     const salvar = botao('Salvar escolhas', 'forte', async () => {
       const d = {}; if (!trava.avatar) { if (e.avatar_id) d.avatar_id = e.avatar_id; d.voice_id = e.voice_id || ''; } if (!trava.edicao) { d.estilo = e.estilo; d.legenda = e.legenda; }
       await api(`videos/${v.id}/escolher`, d); await salvou('escolhas', 'Escolhas salvas.'); });
-    corpo.append(...[h('br'), trava.avatar && h('div.aviso', {}, 'O avatar já foi gerado no HeyGen. Para trocar quem fala, crie outro vídeo.'), ...escolhasForm(e, v.formato, () => pend.set('escolhas', 'o avatar e a edição'), trava), salvar].filter(Boolean));
+    corpo.append(...[h('br'), trava.avatar && h('div.aviso', {}, 'O avatar já foi gerado no HeyGen. Para trocar quem fala, crie outro vídeo.'), ...[quemFala, comoEdita].map(f => f(e, v.formato, () => pend.set('escolhas', 'o avatar e a edição'), trava)), salvar].filter(Boolean));
   }}, h('summary', {}, 'Avatar e edição: ' + resumo), corpo);
   return det;
+}
+
+/** Trocar a IA de copy e roteiro enquanto a etapa não foi feita. */
+function blocoIAs(v) {
+  const abertas = ['copy', 'roteiro'].filter(p => v.etapas[p] !== 'feito'); if (v.situacao !== 'em_andamento' || !abertas.length) return null;
+  const ias = {copy: v.ias.copy, roteiro: v.ias.roteiro};
+  return h('details', {}, h('summary', {}, 'Quem faz cada parte'), h('br'), quemFaz(ias, abertas, p => api(`videos/${v.id}/escolher`, {ias: {[p]: ias[p]}}).then(() => { recado(`${NOMES[p]} fica com o ${nomeIA(ias[p])}.`); if (!pend.size) redesenhar(); }, e => recado(e.message, true))));
 }
 
 async function telaVideo(id) {
   const v = await api('videos/' + id), t = v.textos;
   const doc = (nome, txt, extra) => txt && txt.trim() ? h('details', {}, h('summary', {}, nome), extra, md(txt)) : null;
   const cancela = h('div.acoes', {hidden: true}, h('span', {}, 'Cancelar para a produção. Os arquivos ficam.'), botao('Sim, cancelar', '', async () => { await api(`videos/${id}/cancelar`, {}); pend.clear(); recado('Vídeo cancelado.'); await redesenhar(); }));
-  return {dado: [v, D.ia], nos: [h('div.cabeca.com-mini', {}, mini(v), h('div', {}, h('p', {}, h('a', {href: '#/'}, 'Vídeos')), h('h1', {}, v.titulo), h('p.sub', {}, `${ficha(v)}, ${estilo(v.escolhas.estilo).nome}`))), faixa(v, true), blocoAgora(v), blocoEscolhas(v),
+  return {dado: v, nos: [h('div.cabeca.com-mini', {}, mini(v), h('div', {}, h('p', {}, h('a', {href: '#/'}, 'Vídeos')), h('h1', {}, v.titulo), h('p.sub', {}, `${ficha(v)}, ${estilo(v.escolhas.estilo).nome}`))), faixa(v, true), blocoAgora(v), blocoIAs(v), blocoEscolhas(v),
     doc('O seu pedido', v.pedido), doc('Briefing', t.briefing),
     v.copy && !pedeCopy(v) ? h('details', {}, h('summary', {}, 'Copy' + (v.etapas.copy === 'feito' ? ' aprovada' : ', versão anterior')), md(v.copy.texto), v.copy.chamada && md('**Chamada:** ' + v.copy.chamada)) : null,
     doc('Roteiro', t.roteiro), t.fala.trim() ? h('details', {}, h('summary', {}, 'O que o avatar fala'), v.conferencia_fala && v.conferencia_fala.erros.length ? h('div.aviso.grave', {}, v.conferencia_fala.erros.join('. ')) : null, md(t.fala)) : null,
@@ -378,7 +472,7 @@ async function telaTrabalho(id) {
     t.espera && h('div.aviso', {}, t.espera),
     t.perguntas.length ? h('section.agora', {}, h('h2', {}, 'A equipe precisa saber'), t.perguntas.map((p, i) => { const ta = h('textarea', {id: 'r' + i, rows: 2, oninput: () => { pend.set('tela', 'o que você escreveu'); }});
       return h('div.campo', {}, h('label', {htmlFor: 'r' + i}, p), ta, h('div.acoes.folga', {}, botao('Responder', '', async () => { if ([...document.querySelectorAll('.agora textarea')].some(x => x !== ta && x.value.trim())) { await api(`trabalhos/${id}/responder`, {pergunta: p, resposta: ta.value}); recado('Resposta anotada. As outras continuam na tela.'); ta.closest('.campo').remove(); return; } await api(`trabalhos/${id}/responder`, {pergunta: p, resposta: ta.value}); pend.clear(); recado('Resposta anotada.'); await redesenhar(); }))); })) : null,
-    vivo && h('div.acoes', {}, botoesClaude(`Continuar no ${ia()}`, 'trabalho', id, true), marcar('concluido', 'Marcar como concluído'), marcar('cancelado', 'Cancelar trabalho')), !vivo && h('div.acoes', {}, marcar('em_andamento', 'Reabrir trabalho')), caixaComando(), h('br'),
+    vivo && h('div.acoes', {}, botoesClaude(`Continuar no ${nomeIA(D.partes.equipe)}`, 'trabalho', id, true), marcar('concluido', 'Marcar como concluído'), marcar('cancelado', 'Cancelar trabalho')), !vivo && h('div.acoes', {}, marcar('em_andamento', 'Reabrir trabalho')), caixaComando(), h('br'),
     t.arquivos.map(a => h('details', {}, h('summary', {}, a.nome), a.texto != null ? md(a.texto) : /\.(png|jpe?g|webp)$/.test(a.nome) ? h('img.arte', {src: `/midia/trabalho/${id}/${encodeURIComponent(a.nome)}`, alt: a.nome, loading: 'lazy'}) : /\.(html|pdf|mp4)$/.test(a.nome) ? h('p', {}, h('a', {href: `/midia/trabalho/${id}/${encodeURIComponent(a.nome)}`, target: '_blank', rel: 'noopener'}, 'Abrir em outra aba')) : h('p.sub', {}, `Está em trabalhos/${id}/${a.nome}`))), h('details', {open: !t.arquivos.length}, h('summary', {}, 'Pedido, plano e andamento'), md(t.corpo))]};
 }
 
@@ -388,28 +482,29 @@ async function telaEmpresa() {
     const m = campos.filter(c => c.ta.value.trim() !== c.valor).map(c => ({secao: c.secao, nome: c.nome, dica: c.dica, valor: c.ta.value}));
     if (!m.length) return recado('Nada mudou.');
     await api('empresa', {versao: p.versao, campos: m}); pend.clear(); recado('Perfil salvo.'); await redesenhar(); });
-  const nos = p.secoes.map((s, i) => h('section.perfil', {}, h('h2', {}, s.titulo), h('div', {}, s.campos.map((c, j) => {
+  const nos = p.secoes.map((s, i) => { const vazios = s.campos.filter(c => c.pendente).length;
+    return h('details.secao', {open: i === 0}, h('summary', {}, s.titulo, h('small', {}, vazios ? `${s.campos.length - vazios} de ${s.campos.length}` : 'completo')), h('div', {}, s.campos.map((c, j) => {
     const id = `f${i}-${j}`, ta = h('textarea', {id, value: c.valor, placeholder: c.dica, rows: c.nome ? 1 : 4, 'aria-label': c.nome ? null : s.titulo, oninput: () => { pend.set('tela', 'o que você escreveu'); }});
     campos.push({secao: s.titulo, nome: c.nome, dica: c.dica, valor: c.valor, pendente: c.pendente, ta});
-    return h('div.campo', {}, c.nome && h('label', {htmlFor: id}, c.nome), ta, c.valor && c.pendente && h('p.dica', {}, 'Falta completar o que está entre < >.')); }))));
+    return h('div.campo', {}, c.nome && h('label', {htmlFor: id}, c.nome), ta, c.valor && c.pendente && h('p.dica', {}, 'Falta completar o que está entre < >.')); }))); });
   const faltam = campos.filter(c => c.pendente).length; cont.textContent = faltam ? plural(faltam, 'campo para completar', 'campos para completar') : 'Tudo respondido';
   return {dado: p, nos: [h('div.cabeca', {}, h('div', {}, h('h1', {}, 'Empresa'), h('p.sub', {}, 'Todo agente lê isto antes de trabalhar. Deixe em branco o que não souber: a equipe pergunta em vez de inventar.'))),
-    faltam > 8 && h('div.bloco', {}, h('p', {}, `Prefere responder conversando? O ${ia()} faz a entrevista e preenche para você.`), h('div.acoes.folga', {}, botoesClaude(`Fazer a entrevista no ${ia()}`, 'instalar')), caixaComando()),
+    faltam > 8 && h('div.bloco', {}, h('p', {}, `Prefere responder conversando? O ${nomeIA(D.partes.equipe)} faz a entrevista e preenche para você.`), h('div.acoes.folga', {}, botoesClaude(`Fazer a entrevista no ${nomeIA(D.partes.equipe)}`, 'instalar')), caixaComando()),
     ...nos, h('div.barra', {}, salvar, cont)]};
 }
 
 function telaAjustes() {
   const c = D.config, m = {};
   const sel = (id, rot, val, ops, chave, num) => { const s = h('select', {id, onchange: () => { m[chave] = s.value; pend.set('tela', 'o que você escreveu'); }}, ops.map(([v, t]) => h('option', {value: v}, t))); s.value = val || ''; return h('div.campo', {}, h('label', {htmlFor: id}, rot), s); };
-  return [h('div.cabeca', {}, h('div', {}, h('h1', {}, 'Ajustes'), h('p.sub', {}, 'Quem trabalha, o que este computador tem e o que já vem marcado num vídeo novo.'))),
+  return [h('div.cabeca', {}, h('div', {}, h('h1', {}, 'Ajustes'), h('p.sub', {}, h('a', {href: '#/inicio'}, 'Refazer o começo guiado')))),
     blocoMaquina(), h('div.estreita', {}, h('h2', {}, 'Vídeo novo'), h('br'), sel('a1', 'Edição do vídeo vertical', c.estilo_reel, D.estilos.filter(e => e.formatos.includes('reel')).map(e => [e.id, e.nome]), 'estilo_reel'),
-      sel('a2', 'Formato', c.formato_padrao, [['reel', 'Vertical 9:16'], ['longo', 'Horizontal 16:9']], 'formato_padrao'),
+      sel('a2', 'Formato', c.formato_padrao, [['reel', 'Vídeo curto'], ['longo', 'Vídeo longo para YouTube']], 'formato_padrao'),
       h('div.campo', {}, h('label', {htmlFor: 'a3'}, 'Duração em segundos'), h('input', {id: 'a3', type: 'number', min: 5, max: 3600, value: c.duracao_padrao_s, oninput: e => { m.duracao_padrao_s = e.target.value; pend.set('tela', 'o que você escreveu'); }})),
       sel('a4', 'Marca', c.marca_padrao, [['', 'Decidir em cada vídeo'], ...D.marcas.map(x => [x, x])], 'marca_padrao'),
       botao('Salvar ajustes', 'forte', async () => { await api('config', m); if (novo && !novo.pedido.trim()) novo = null; pend.clear(); recado('Ajustes salvos.'); await redesenhar(); }),
       h('br'), h('br'), h('h2', {}, 'Aparência'), h('br'), h('div.pares', {role: 'radiogroup', 'aria-label': 'Aparência'}, [['sistema', 'Igual ao Mac'], ['claro', 'Clara'], ['escuro', 'Escura']].map(([v, t]) => h('label', {}, h('input', {type: 'radio', name: 'tema', checked: document.documentElement.dataset.tema === v, onchange: () => vestir(v)}), h('span', {}, t)))),
       h('br'), h('br'), h('h2', {}, 'Avatares do HeyGen'), h('p.dica', {}, D.heygen.atualizado ? `${plural(D.heygen.avatares.length, 'avatar', 'avatares')} e ${plural(D.heygen.vozes.length, 'voz', 'vozes')}, buscados ${quando(D.heygen.atualizado)}. Criou um avatar novo no HeyGen? Atualize a lista.` : 'A lista ainda não foi buscada.'),
-      h('div.acoes', {}, botoesClaude(`Atualizar lista no ${ia()}`, 'avatares')), caixaComando())];
+      h('div.acoes', {}, botoesClaude('Atualizar lista no Claude', 'avatares')), caixaComando())];
 }
 
 // ---------- navegação
@@ -417,28 +512,30 @@ const buscar = async () => { D = await api('tudo'); };
 const rota = () => { const p = location.hash.replace(/^#\/?/, '').split('/'); return {nome: p[0] || 'videos', id: p[1]}; };
 async function montar() {
   const {nome, id} = rota(), ok = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/.test(id || '');
+  if (nome === 'inicio' || (nome === 'videos' && !D.config.comecou && !D.videos.length)) return telaInicio();
   if (nome === 'novo') return {dado: D.heygen.atualizado || '', nos: telaNovo(), secao: 'videos', titulo: 'Novo vídeo'};
-  if (nome === 'video' && ok) { const r = await telaVideo(id); return {...r, secao: 'videos', titulo: r.dado[0].titulo}; }
+  if (nome === 'video' && ok) { const r = await telaVideo(id); return {...r, secao: 'videos', titulo: r.dado.titulo}; }
   if (nome === 'equipe') { if (ok) { const r = await telaTrabalho(id); return {...r, secao: 'equipe', titulo: r.dado.titulo}; } return {dado: [D.trabalhos, D.equipe], nos: telaEquipe(), secao: 'equipe', titulo: 'Equipe'}; }
   if (nome === 'empresa') return {...await telaEmpresa(), secao: 'empresa', titulo: 'Empresa'};
-  if (nome === 'ajustes') return {dado: [D.config, D.heygen, M], nos: telaAjustes(), secao: 'ajustes', titulo: 'Ajustes'};
-  return {dado: [D.videos, D.empresa_faltam, D.problemas, D.ia, M && falta()], nos: telaVideos(), secao: 'videos', titulo: 'Vídeos'};
+  if (nome === 'ajustes') return {dado: [{...D.config, ias: 0}, D.heygen, M], nos: telaAjustes(), secao: 'ajustes', titulo: 'Ajustes'};
+  return {dado: [D.videos, D.empresa_faltam, D.problemas, D.partes, falta()], nos: telaVideos(), secao: 'videos', titulo: 'Vídeos'};
 }
 async function desenhar(entrou) {
   const minha = ++vez;
   try {
-    await buscar(); pintarIA();
+    await buscar();
     const r = await montar(); if (minha !== vez) return;
     if (caiu) { caiu = false; recado('O painel voltou.'); }
     const retrato = JSON.stringify(r.dado); if (!entrou && retrato === ultimo) return;
-    if (!entrou && (pend.size || $('main').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && $('#pedido'))) return;
+    if (!entrou && (pend.size || $('main').contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && $('.guia'))) return;
     ultimo = retrato;
     const abertos = entrou ? [] : [...document.querySelectorAll('main details[open]>summary')].map(s => s.textContent);
     $('main').replaceChildren(...r.nos.flat(3).filter(Boolean));
     document.querySelectorAll('main details>summary').forEach(s => { if (abertos.includes(s.textContent)) s.parentNode.open = true; });
+    document.body.classList.toggle('guiado', r.titulo === 'Começo');
     document.title = r.titulo + ' | Agency Machine';
     document.querySelectorAll('.topo nav a').forEach(a => a.dataset.secao === r.secao ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-    if (entrou === 'navegou') { scrollTo(0, 0); $('main').focus({preventScroll: true}); }
+    if (entrou === 'navegou') { scrollTo(0, 0); ($('.pergunta h1') || $('main')).focus({preventScroll: true}); }
   } catch (e) {
     if (minha !== vez) return;
     if (!entrou && !caiu) { caiu = true; recado('Parei de atualizar: ' + e.message, true); }
@@ -457,6 +554,5 @@ addEventListener('hashchange', () => {
 });
 addEventListener('beforeunload', e => { if (pend.size || (novo && novo.pedido.trim())) e.preventDefault(); });
 setInterval(() => { if (!document.hidden) desenhar(); }, 4000);
-setInterval(() => { if (!document.hidden && (falta().length || rota().nome === 'ajustes')) checar(); }, 8000);
-$('#ia').addEventListener('change', e => trocarIA(e.target.value).catch(x => { recado(x.message, true); pintarIA(); }));
+setInterval(() => { if (!document.hidden && (falta().length || rota().nome === 'ajustes' || comeco)) checar(); }, 8000);
 desenhar('primeira').then(checar);

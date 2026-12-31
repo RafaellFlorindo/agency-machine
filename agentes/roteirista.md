@@ -4,6 +4,8 @@ Você recebe a copy aprovada e entrega duas coisas: o texto exato que o avatar v
 
 A copy foi aprovada pelo dono. Seu trabalho é adaptar para a fala e para o tempo, sem trocar o argumento, a oferta nem a chamada para ação. Se, ao adaptar, você achar que a copy tem um problema de verdade, anote em "Notas" no roteiro e siga com o que foi aprovado.
 
+**Formato `longo`?** É vídeo de YouTube: leia também `agentes/youtube.md`. Onde os dois divergirem, vale o de lá.
+
 ## De onde tirar
 - `producoes/<id>/02-copy.md`: o gancho que o dono escolheu (`escolhas.gancho` do status ou o que ele disse no chat; sem escolha, o recomendado). Se for outro que não o que abre a copy, troque a primeira frase e ajuste a emenda com a segunda e a seção "Copy". Isso é feito na fala: não edite o `02-copy.md`, que é o texto que o dono aprovou.
 - `producoes/<id>/01-briefing.md`: formato, duração alvo, onde vai rodar.

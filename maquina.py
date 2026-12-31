@@ -7,7 +7,7 @@ mesmo arquivo e continua de onde a anterior parou.
 
 Uso:
   python3 maquina.py nova "Título do vídeo" [--marca htc] [--formato reel|longo] [--duracao 45] [--pedido "as palavras do dono"]
-  python3 maquina.py escolher estilo=palco3d avatar_id=... voice_id=... legenda=sim|nao gancho=1 [-p ID]
+  python3 maquina.py escolher estilo=palco3d avatar_id=... voice_id=... legenda=sim|nao gancho=1 ia_copy=chatgpt ia_roteiro=claude [-p ID]
   python3 maquina.py status [--json] [-p ID]
   python3 maquina.py lista
   python3 maquina.py concluir <etapa> [-p ID]
@@ -46,10 +46,15 @@ ETAPAS = {
 ORDEM = list(ETAPAS)
 AVATAR = "avatar/avatar.mp4"
 FINAL = "final.mp4"
+YOUTUBE = "07-youtube.md"  # título, descrição e capítulos: só no vídeo longo
 MIN_VIDEO = 50_000  # bytes: abaixo disso o download falhou (página de erro, arquivo cortado)
 
 ESTILOS = Path(__file__).resolve().parent / "estilos" / "estilos.json"
 PADRAO = {"marca_padrao": None, "formato_padrao": "reel", "duracao_padrao_s": 45, "portoes": ["copy"]}
+
+IAS = {"claude": "Claude", "chatgpt": "ChatGPT", "antigravity": "Antigravity"}
+# parte que o dono pode entregar a qualquer IA -> etapas dela. O resto (HeyGen, edição, revisão) é sempre do Claude.
+PARTES = {"copy": ("briefing", "copy"), "roteiro": ("roteiro",)}
 
 
 class Erro(Exception):
@@ -82,6 +87,23 @@ def config() -> dict:
 
 def estilos() -> list[dict]:
     return json.loads(ESTILOS.read_text(encoding="utf-8"))
+
+
+def ia_da_parte(parte: str, ias: dict | None = None) -> str:
+    c = config()
+    return next((x for x in ((ias or {}).get(parte), (c.get("ias") or {}).get(parte), c.get("ia")) if x in IAS), "claude")
+
+
+def ia_da_etapa(estado: dict, etapa: str | None) -> str:
+    parte = next((p for p, es in PARTES.items() if etapa in es), None)
+    return ia_da_parte(parte, estado.get("ias")) if parte else "claude"
+
+
+def conferir_quem(estado: dict, etapa: str) -> None:
+    """O ia.sh diz em AGENCY_IA quem está trabalhando. Sem isso (Claude aberto à mão), não há o que conferir."""
+    quem, dona = os.environ.get("AGENCY_IA"), ia_da_etapa(estado, etapa)
+    if quem and quem != dona:
+        raise Erro(f"A etapa '{etapa}' é do {IAS[dona]}, não do {IAS.get(quem, quem)}. Pare aqui: no painel, o dono clica em \"Continuar no {IAS[dona]}\".")
 
 
 def escolhas(estado: dict) -> dict:
@@ -197,6 +219,8 @@ def faltas(pasta: Path, estado: dict, etapa: str) -> list[str]:
             f.append(f"vídeo {FINAL}")
     if etapa == "revisao" and not video_ok(pasta / FINAL):
         f.append(f"vídeo {FINAL}")
+    if etapa == "revisao" and estado["formato"] == "longo" and not (pasta / YOUTUBE).is_file():
+        f.append(f"arquivo {YOUTUBE} (título, descrição, capítulos e capa)")
     return f
 
 
@@ -218,7 +242,10 @@ def proxima(pasta: Path, estado: dict) -> dict:
         avisos.append(f"{FINAL} não está nesta máquina: a edição foi feita em outra; revise lá ou remonte aqui")
     if info["status"] == "aguardando_aprovacao":
         return {"acao": "pedir_aprovacao", "etapa": etapa, "arquivos": ETAPAS[etapa][1], "avisos": avisos}
-    return {"acao": "executar", "etapa": etapa, "papel": ETAPAS[etapa][0],
+    dona = ia_da_etapa(estado, etapa)
+    if os.environ.get("AGENCY_IA") not in (None, "", dona):
+        return {"acao": "passar", "etapa": etapa, "ia": dona, "motivo": f"esta etapa é do {IAS[dona]}: pare e avise o dono", "avisos": avisos}
+    return {"acao": "executar", "etapa": etapa, "ia": dona, "papel": ETAPAS[etapa][0],
             "correcoes": info.get("correcoes", []), "faltam": faltas(pasta, estado, etapa), "avisos": avisos}
 
 
@@ -245,6 +272,7 @@ def cmd_nova(a) -> None:
         "duracao_alvo_s": a.duracao or c["duracao_padrao_s"],
         "situacao": "em_andamento",
         "portoes": list(c["portoes"]),
+        "ias": {p: ia_da_parte(p, getattr(a, "ias", None)) for p in PARTES},
         "criado_em": agora(),
         "etapas": {n: {"status": "pendente"} for n in ORDEM},
         "dados": {},
@@ -270,7 +298,7 @@ def cmd_status(a) -> None:
         print(json.dumps({"producao": estado["id"], "pasta": str(pasta.relative_to(RAIZ)), "titulo": estado["titulo"],
                           "pedido": estado.get("pedido", ""), "marca": estado["marca"], "formato": estado["formato"], "proporcao": estado["proporcao"],
                           "duracao_alvo_s": estado["duracao_alvo_s"], "situacao": estado["situacao"],
-                          "portoes": estado["portoes"], "escolhas": escolhas(estado), "dados": estado.get("dados", {}),
+                          "portoes": estado["portoes"], "escolhas": escolhas(estado), "ias": {n: ia_da_etapa(estado, n) for n in ORDEM}, "dados": estado.get("dados", {}),
                           "etapas": {n: estado["etapas"][n]["status"] for n in ORDEM},
                           "proxima": prox, "outras_abertas": outras}, ensure_ascii=False, indent=2))
         return
@@ -283,11 +311,13 @@ def cmd_status(a) -> None:
     for n in ORDEM:
         s = estado["etapas"][n]["status"]
         portao = "  (portão: precisa do seu ok)" if n in estado["portoes"] else ""
-        print(f"  {marcas[s]} {n}{portao}")
+        print(f"  {marcas[s]} {n:<9} {IAS[ia_da_etapa(estado, n)]}{portao}")
     if prox["acao"] == "executar":
         print(f"próxima: executar '{prox['etapa']}' seguindo {prox['papel']}")
     elif prox["acao"] == "pedir_aprovacao":
         print(f"próxima: esperando a sua aprovação de '{prox['etapa']}'")
+    elif prox["acao"] == "passar":
+        print(f"próxima: '{prox['etapa']}' é do {IAS[prox['ia']]}. Pare aqui.")
     else:
         print(f"próxima: nada ({prox['motivo']})")
     for av in prox.get("avisos", []):
@@ -322,6 +352,7 @@ def fechar_se_acabou(estado: dict) -> str:
 def cmd_concluir(a) -> None:
     pasta, estado = escolher(a.producao)
     exigir_atual(estado, a.etapa)
+    conferir_quem(estado, a.etapa)
     info = estado["etapas"][a.etapa]
     if info["status"] == "aguardando_aprovacao":
         raise Erro(f"'{a.etapa}' já está esperando aprovação. Use aprovar ou reprovar.")
@@ -338,6 +369,9 @@ def cmd_concluir(a) -> None:
     fim = fechar_se_acabou(estado)
     gravar(pasta, estado, f"{a.etapa}: feita")
     print(f"{a.etapa}: feita{fim}")
+    seguinte = etapa_atual(estado)
+    if seguinte and ia_da_etapa(estado, seguinte) != ia_da_etapa(estado, a.etapa):
+        print(f"a próxima etapa ({seguinte}) é do {IAS[ia_da_etapa(estado, seguinte)]}: se você é outra IA, pare aqui e avise o dono.")
 
 
 def cmd_aprovar(a) -> None:
@@ -379,6 +413,8 @@ def cmd_anotar(a) -> None:
             raise Erro(f"Use chave=valor (veio: {par})")
         k, v = par.split("=", 1)
         k = k.strip()
+        if k.startswith("heygen_video_id"):
+            conferir_quem(estado, "avatar")
         if k in CAMPOS_RAIZ:
             if k == "duracao_alvo_s":
                 v = int(v)
@@ -405,8 +441,20 @@ def cmd_escolher(a) -> None:
         if "=" not in par:
             raise Erro(f"Use chave=valor (veio: {par})")
         k, v = (x.strip() for x in par.split("=", 1))
+        if k.startswith("ia_"):
+            parte = k[3:]
+            if parte not in PARTES:
+                raise Erro("Só copy e roteiro trocam de IA. HeyGen, edição e revisão são sempre do Claude.")
+            if v not in IAS:
+                raise Erro("IA é claude, chatgpt ou antigravity")
+            if v == ia_da_etapa(estado, parte):
+                continue
+            if estado["etapas"][parte]["status"] == "feito":
+                raise Erro(f"A etapa '{parte}' já foi feita.")
+            estado.setdefault("ias", {})[parte] = v
+            continue
         if k not in ("estilo", "avatar_id", "avatar_nome", "voice_id", "legenda", "gancho"):
-            raise Erro(f"'{k}' não é uma escolha. Use: estilo, avatar_id, avatar_nome, voice_id, legenda, gancho")
+            raise Erro(f"'{k}' não é uma escolha. Use: estilo, avatar_id, avatar_nome, voice_id, legenda, gancho, ia_copy, ia_roteiro")
         if v == str(e.get(k, "")):
             continue
         if k in ("avatar_id", "avatar_nome", "voice_id") and estado.get("dados", {}).get("heygen_video_id"):

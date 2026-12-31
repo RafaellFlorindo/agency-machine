@@ -2,9 +2,9 @@
 # As três IAs que tocam a máquina, num comando só. O painel chama este script; no terminal também funciona.
 #   bash scripts/ia.sh abrir    claude|chatgpt|antigravity ["pedido"]   abre a IA nesta pasta (instala e pede login, se faltar)
 #   bash scripts/ia.sh instalar claude|chatgpt|antigravity              baixa pelo instalador oficial e faz o login
-#   bash scripts/ia.sh heygen   claude|chatgpt|antigravity              liga a sua conta do HeyGen nessa IA
+#   bash scripts/ia.sh heygen   claude                                  liga a sua conta do HeyGen (só o Claude gera avatar)
 #   bash scripts/ia.sh ferramentas                                      ffmpeg, Node, Chrome e o estúdio de edição
-#   bash scripts/ia.sh tudo     claude|chatgpt|antigravity              tudo acima, em ordem, pulando o que já existe
+#   bash scripts/ia.sh tudo     claude                                  tudo acima, em ordem, pulando o que já existe
 cd "$(dirname "$0")/.." || exit 1
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 HEYGEN="https://mcp.heygen.com/mcp/v1"
@@ -45,6 +45,7 @@ instalar() {
 }
 
 heygen() {
+  [ "$ia" = claude ] || morre "O HeyGen fica só no Claude: é ele que gera o avatar e edita."
   tem "$bin" || instalar
   diz "Ligando o HeyGen no $nome"
   case "$ia" in
@@ -53,14 +54,6 @@ heygen() {
       claude mcp get heygen >/dev/null 2>&1 || claude mcp add --scope user --transport http heygen "$HEYGEN/"
       echo "Falta autorizar: vai abrir o Claude. Digite /mcp, escolha heygen e Authenticate. Depois feche com /exit."
       [ "$acao" = tudo ] || exec claude ;;
-    chatgpt)
-      codex mcp get heygen >/dev/null 2>&1 || codex mcp add heygen --url "$HEYGEN"
-      codex mcp list --json 2>/dev/null | python3 -c 'import json,sys; sys.exit(0 if any(x["name"]=="heygen" and x.get("auth_status") not in ("not_logged_in","unsupported",None) for x in json.load(sys.stdin)) else 1)' && { echo "Já está ligado."; return; }
-      codex mcp login heygen ;;
-    antigravity)
-      agy mcp list 2>/dev/null | grep -qi heygen || agy mcp add --type http heygen "$HEYGEN"
-      echo "Falta autorizar: vai abrir o Antigravity. Digite /mcp, escolha heygen e Authenticate. Depois feche com /exit."
-      [ "$acao" = tudo ] || exec agy ;;
   esac
 }
 
@@ -87,9 +80,10 @@ case "$acao" in
   instalar) instalar ;;
   heygen) heygen ;;
   ferramentas) ferramentas ;;
-  tudo) instalar; ferramentas || morre "As ferramentas de edição não terminaram. O resto já funciona; rode de novo para tentar outra vez."; heygen ;;
+  tudo) instalar; ferramentas || morre "As ferramentas de edição não terminaram. O resto já funciona; rode de novo para tentar outra vez."; [ "$ia" != claude ] || heygen ;;
   abrir)
     { tem "$bin" && logada; } || instalar
+    export AGENCY_IA="$ia"   # o maquina.py usa para não deixar uma IA fazer a etapa de outra
     # cada uma pergunta antes do que sai do combinado; nenhuma roda sem freio
     case "$ia" in
       claude) if [ -n "$pedido" ]; then exec claude "$pedido"; else exec claude; fi ;;

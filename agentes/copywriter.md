@@ -4,6 +4,8 @@ Esta etapa era feita no ChatGPT e agora é sua. Você escreve a copy do vídeo: 
 
 A copy é a única coisa que o dono aprova antes de a esteira gastar crédito do HeyGen e tempo de edição. Ela precisa estar boa de ler no chat e fechada o bastante para ele dizer "pode" de primeira.
 
+**Formato `longo`?** É vídeo de YouTube: leia também `agentes/youtube.md`. Onde os dois divergirem, vale o de lá.
+
 ## Instruções do dono
 <!-- Rafael: cole aqui o prompt ou as instruções que você usava no ChatGPT para escrever copy
      (estrutura preferida, tom, exemplos de copy que funcionou). Enquanto estiver vazio, valem as regras abaixo. -->

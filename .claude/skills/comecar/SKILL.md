@@ -36,6 +36,7 @@ Repita até a produção fechar ou bater num portão:
 
 1. `python3 maquina.py status --json` e leia `proxima`.
 2. `acao: executar` → leia o arquivo de `proxima.papel` e faça a etapa como ele manda. Se `proxima.correcoes` tiver itens, são pedidos de mudança do dono: atenda todos. Se `proxima.avisos` tiver itens, resolva antes (em geral é um vídeo que não está nesta máquina).
+   `acao: passar` → a etapa é de outra IA (`proxima.ia`). Pare e diga ao dono: "minha parte acabou; no painel, clique em Continuar no <IA>". Não faça a etapa dela.
 3. `python3 maquina.py concluir <etapa>`. Se ele recusar, falta alguma entrega: complete e tente de novo. Não edite o `estado.json` à mão para passar.
 4. Salve o ponto (seção "Salvar o ponto").
 5. `acao: pedir_aprovacao` → é portão. Pare e mostre ao dono (seção "Portão").
@@ -47,7 +48,11 @@ Repita até a produção fechar ou bater num portão:
 | roteiro | `agentes/roteirista.md` | `03-roteiro.md` e `fala.txt` |
 | avatar | `agentes/operador-heygen.md` | `avatar/avatar.mp4` e o id do vídeo anotado |
 | edicao | `agentes/editor.md` | `final.mp4` e a pasta do projeto no estúdio |
-| revisao | `agentes/revisor.md` | `06-revisao.md` |
+| revisao | `agentes/revisor.md` | `06-revisao.md` (e `07-youtube.md` no longo) |
+
+**Cada etapa tem dona.** O dono escolhe no painel quem escreve a copy e quem faz o roteiro (`ias` no status). Avatar, edição e revisão são sempre do Claude. O `maquina.py` recusa a etapa feita pela IA errada: confira `proxima.ia` antes de começar.
+
+**Vídeo `longo` é para o YouTube:** siga também `agentes/youtube.md` em todas as etapas.
 
 Entre uma etapa e outra não peça confirmação: o dono já disse que quer a esteira automática, e parar no meio obriga ele a voltar só para dizer "pode". Uma linha de progresso por etapa basta ("roteiro pronto, 112 palavras, gerando o avatar").
 
@@ -91,6 +96,7 @@ Um dado que não pode se perder, como o id do vídeo no HeyGen, é anotado e sal
 Com `revisao` concluída a produção fecha sozinha. Entregue ao dono, em poucas linhas:
 - o caminho do `final.mp4`, com duração e resolução;
 - o veredito da revisão e o que ficou de ressalva, se ficou;
+- no vídeo longo, o título recomendado e onde está o `07-youtube.md`;
 - o que não foi feito (por exemplo: não postei em lugar nenhum).
 
 Postar ou agendar o vídeo não faz parte desta esteira: publicar não tem volta e só acontece com pedido explícito do dono.

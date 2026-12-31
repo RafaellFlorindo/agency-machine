@@ -147,9 +147,8 @@ class Painel(unittest.TestCase):
         i = self.novo("Vídeo para abrir no Claude")
         s, d, _ = self.pedir("POST", "/api/abrir", {"oque": "video", "id": i})
         self.assertTrue(d["aberto"]); self.assertTrue(self.abriu.read_text().endswith(f"bash scripts/ia.sh abrir claude '/comecar {i}'"))
-        self.pedir("POST", "/api/abrir", {"oque": "video", "id": i, "ia": "antigravity"}); self.assertIn(f"ia.sh abrir antigravity 'Leia AGENTS.md", self.abriu.read_text())
-        self.pedir("POST", "/api/abrir", {"oque": "ia-tudo", "ia": "chatgpt"}); self.assertTrue(self.abriu.read_text().endswith("ia.sh tudo chatgpt"))
-        self.assertEqual(self.pedir("POST", "/api/abrir", {"oque": "ia-tudo", "ia": "x; ls"})[0], 400)
+        self.pedir("POST", "/api/abrir", {"oque": "ia-instalar", "ia": "chatgpt"}); self.assertTrue(self.abriu.read_text().endswith("ia.sh instalar chatgpt"))
+        self.assertEqual(self.pedir("POST", "/api/abrir", {"oque": "ia-instalar", "ia": "x; ls"})[0], 400)
         self.abriu.unlink()
         for ruim in ({"oque": "video", "id": "x; rm -rf ~"}, {"oque": "video", "id": "../" + i}, {"oque": "trabalho", "id": "$(id)"}, {"oque": "ls"}):
             self.assertIn(self.pedir("POST", "/api/abrir", ruim)[0], (400, 404), ruim)
@@ -251,9 +250,26 @@ class Painel(unittest.TestCase):
         c = json.loads((self.raiz / "config.json").read_text())
         self.assertEqual((c["duracao_padrao_s"], c["marca_padrao"], c["outra"]), (60, None, 1))
         self.assertEqual(self.pedir("POST", "/api/config", {"estilo_reel": "nada"})[0], 400)
-        self.assertEqual(self.pedir("POST", "/api/config", {"ia": "gemini"})[0], 400)
-        self.pedir("POST", "/api/config", {"ia": "chatgpt"}); self.assertEqual(self.pedir("GET", "/api/tudo")[1]["ia"], "chatgpt")
-        self.pedir("POST", "/api/config", {"ia": "claude"})
+        for ruim in ({"copy": "gemini"}, {"avatar": "chatgpt"}, {"edicao": "chatgpt"}, "chatgpt"):
+            self.assertEqual(self.pedir("POST", "/api/config", {"ias": ruim})[0], 400, ruim)
+        self.pedir("POST", "/api/config", {"ias": {"equipe": "chatgpt"}})
+        self.assertEqual(self.pedir("GET", "/api/tudo")[1]["partes"], {"copy": "claude", "roteiro": "claude", "equipe": "chatgpt"})
+        self.pedir("POST", "/api/abrir", {"oque": "ia-tudo"}); self.assertTrue(self.abriu.read_text().endswith("ia.sh tudo claude && bash scripts/ia.sh instalar chatgpt"))
+        self.pedir("POST", "/api/config", {"ias": {"equipe": "claude"}})
+
+    def test_cada_etapa_abre_a_sua_ia(self):
+        self.assertEqual(self.pedir("POST", "/api/videos", {"pedido": "vídeo com IA proibida", "ias": {"avatar": "chatgpt"}})[0], 400)
+        i = self.novo("Vídeo escrito por duas IAs", ias={"copy": "chatgpt", "roteiro": "antigravity"})
+        abre = lambda: self.pedir("POST", "/api/abrir", {"oque": "video", "id": i, "ia": "claude"})[1]["ia"]
+        self.assertEqual(abre(), "chatgpt"); self.assertIn("ia.sh abrir chatgpt 'Leia AGENTS.md", self.abriu.read_text())
+        p = self.ate_copy(i); v = self.pedir("GET", f"/api/videos/{i}")[1]
+        self.assertEqual(self.pedir("POST", f"/api/videos/{i}/aprovar", {"versao": v["copy"]["versao"]})[0], 200)
+        self.assertEqual(abre(), "antigravity")
+        self.assertEqual(self.pedir("POST", f"/api/videos/{i}/escolher", {"ias": {"copy": "claude"}})[0], 400)  # já feita
+        self.assertEqual(self.pedir("POST", f"/api/videos/{i}/escolher", {"ias": {"roteiro": "chatgpt"}})[1]["ias"]["roteiro"], "chatgpt")
+        (p / "03-roteiro.md").write_text("r"); (p / "fala.txt").write_text("oi")
+        self.assertEqual(self.maquina("concluir", "roteiro", "-p", i).returncode, 0)
+        self.assertEqual(abre(), "claude")
 
     def test_outras_ias_enxergam_a_equipe(self):
         r = subprocess.run([sys.executable, str(REPO / "scripts" / "agentes.py"), "--conferir"], capture_output=True, text=True)

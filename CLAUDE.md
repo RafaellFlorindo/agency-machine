@@ -35,7 +35,8 @@ python3 maquina.py status        # a produção de vídeo da vez
 | `equipe/` | `OPERADOR.md` (como o Operador conduz) e `PROTOCOLO.md` (regras comuns dos 15). |
 | `equipe/REDACAO.md` | Como se escreve aqui: todo texto da equipe segue. `scripts/redacao.py` confere. |
 | `AGENTS.md`, `.codex/`, `.agents/` | A entrada do ChatGPT (Codex) e do Antigravity. São ponteiros para os arquivos daqui, gerados por `python3 scripts/agentes.py`: rode depois de criar, renomear ou redescrever um agente, uma skill ou um comando. Nunca edite os gerados. |
-| `scripts/ia.sh` | Instala, faz login, liga o HeyGen e abre qualquer uma das três IAs. O painel chama este script; a escolha fica em `ia` no `config.json`. |
+| `scripts/ia.sh` | Instala, faz login, liga o HeyGen e abre qualquer uma das três IAs. O painel chama este script; quem faz cada parte fica em `ias` no `config.json` (copy, roteiro, equipe). |
+| `agentes/youtube.md`, `scripts/partes.py` | O vídeo longo: regras de YouTube em cada etapa, e a fala dividida em partes para o HeyGen. |
 | `.claude/agents/` | Os 14 especialistas, um arquivo cada. |
 | `empresa/` | O contexto comum: `perfil.md`, `decisoes.md`, `aprendizados.md`, `relatorios/`. Todo agente lê antes de trabalhar. |
 | `trabalhos/<data>-<slug>/` | Um trabalho por pedido: `trabalho.md` (pedido, plano, andamento) e as entregas. |
@@ -44,7 +45,7 @@ python3 maquina.py status        # a produção de vídeo da vez
 | `config.json` | Padrões: marca, formato, duração e `portoes` (etapas que param para o dono aprovar; hoje só `copy`). |
 | `painel/` | O painel em http://localhost:4747: cria vídeo, escolhe avatar, voz e edição, aprova a copy, responde à equipe, edita o perfil. Grava pelos mesmos `maquina.py` e `quadro.py`, sem estado próprio. |
 | `agentes/` | Um arquivo por papel: `briefing`, `copywriter`, `roteirista`, `operador-heygen`, `editor`, `revisor`. Leia o da etapa da vez. |
-| `producoes/<data>-<slug>/` | Uma pasta por vídeo: `estado.json`, `01-briefing.md`, `02-copy.md`, `03-roteiro.md`, `fala.txt`, `avatar/`, `final.mp4`, `06-revisao.md`. |
+| `producoes/<data>-<slug>/` | Uma pasta por vídeo: `estado.json`, `01-briefing.md`, `02-copy.md`, `03-roteiro.md`, `fala.txt`, `avatar/`, `final.mp4`, `06-revisao.md` e, no vídeo longo, `07-youtube.md`. |
 | `entrada/` | Onde o dono solta material (copy do ChatGPT, prints, áudio). Mova para a produção e deixe limpa. |
 | `estudio/` | O Motion Studio, estilo Palco 3D (cópia de `motion-studio-palco3d`; versão em `estudio/ORIGEM.md`). Tem o próprio `CLAUDE.md`, que manda na edição. |
 | `estudio/marcas/<marca>/` | Pacote da marca: `marca.css`, `marca.js`, `evolucao.md`, mais `heygen.json` (avatar e voz) e `copy.md` (voz e oferta). |
@@ -57,7 +58,8 @@ python3 maquina.py status        # a produção de vídeo da vez
 As regras gerais da equipe (o que precisa do ok do dono, dado sem fonte, dado de cliente, segredos) estão em `equipe/PROTOCOLO.md`. Abaixo, o que é próprio do vídeo.
 
 - **Portão da copy.** Nada depois da copy começa sem o ok do dono: é o que protege o crédito do HeyGen e o tempo de edição. Fora dos portões, não pare para pedir confirmação.
-- **Um roteiro, uma geração no HeyGen.** O id do vídeo é anotado e salvo no instante em que nasce; com id anotado, só se consulta e baixa. Falhou: conte ao dono, não gere de novo.
+- **Cada etapa tem dona.** Copy e roteiro ficam com a IA que o dono escolher; HeyGen, edição e revisão são sempre do Claude. O `maquina.py` recusa a IA errada (`AGENCY_IA`, posta pelo `ia.sh`).
+- **Um roteiro, uma geração no HeyGen** (no vídeo longo, uma por parte). O id do vídeo é anotado e salvo no instante em que nasce; com id anotado, só se consulta e baixa. Falhou: conte ao dono, não gere de novo.
 - **Nada inventado na copy.** Número, preço, prazo, depoimento e resultado só com fonte no briefing ou na marca. O que faltar vira `[CONFIRMAR: …]` e trava o roteiro até o dono responder.
 - **Salve o ponto a cada etapa** (commit e, se houver remoto, push). É o que permite continuar em outra sessão. Mensagem: `producao(<id>): <etapa> feita`.
 - **Vídeo não entra no Git** (`.mp4`, `.mov`, `.wav`, `.webm`). O avatar volta pelo `heygen_video_id`; o `final.mp4` fica na máquina em que foi editado.

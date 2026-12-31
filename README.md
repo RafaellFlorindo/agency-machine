@@ -36,14 +36,14 @@ Dois cliques em `painel.command` (ou `python3 painel/servidor.py`) abrem o paine
 - acompanha cada vídeo na linha do tempo e assiste ao resultado;
 - abre trabalho para a equipe, responde às perguntas dela e edita o perfil da empresa.
 
-Quem escreve, gera e edita é a IA escolhida: o botão "Começar" abre o Terminal já no vídeo certo, e o painel acompanha sozinho. Criou um avatar novo no HeyGen? Atualize a lista em Ajustes. O painel só atende este computador.
+Você escolhe a IA de cada parte (copy, roteiro e equipe: Claude, ChatGPT ou Antigravity). HeyGen e edição são sempre do Claude. O botão "Começar" abre o Terminal na IA certa, já no vídeo certo, e o painel acompanha sozinho. Há dois formatos: curto (Reels, TikTok, Shorts) e longo para YouTube, que sai com título, descrição, capítulos e ideia de capa. Criou um avatar novo no HeyGen? Atualize a lista em Ajustes. O painel só atende este computador.
 
 ## Antes da primeira vez
 Conectores que a equipe usa, quando ligados no Claude: Meta Ads, GoHighLevel, HeyGen, Canva, Semrush, vidIQ, Vercel, Stevo. Sem um deles, o agente faz o que dá e avisa qual falta.
 
 Para vídeo (o "Preparar tudo" do painel faz os dois primeiros):
 1. `bash scripts/ia.sh ferramentas` (instala as ferramentas de edição; precisa de Chrome, Node, ffmpeg e Python).
-2. HeyGen ligado na IA escolhida: `bash scripts/ia.sh heygen claude|chatgpt|antigravity`.
+2. HeyGen ligado no Claude: `bash scripts/ia.sh heygen claude`.
 3. Na primeira produção de cada marca o Claude pergunta qual avatar usar e guarda em `estudio/marcas/<marca>/heygen.json`. Se você escolheu no painel, vale a escolha.
 4. Opcional, e melhora muito a copy: preencha `estudio/marcas/<marca>/copy.md` (modelo em `estudio/marcas/exemplo/copy.md`) e cole o seu prompt do ChatGPT em `agentes/copywriter.md`.
 
