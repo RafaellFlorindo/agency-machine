@@ -1,0 +1,105 @@
+{
+ "bruto": "../bruto-30p.mov",
+ "palavras": "palavras.json",
+ "atividade": "atividade.json",
+ "saida": "../demo-editada.mp4",
+ "fps": 30,
+ "camera": [
+  971,
+  26,
+  290,
+  163
+ ],
+ "cortes": [
+  [
+   15.25,
+   17.75,
+   "lendo a vaga em voz alta: 'vou até ler aqui pra não esquecer'"
+  ],
+  [
+   27.2,
+   29.5,
+   "frase sem fim: 'que é os… então'"
+  ],
+  [
+   103.1,
+   106.85,
+   "'isso aqui é só um exemplo, ele tem algumas coisas, então'"
+  ],
+  [
+   108.55,
+   114.3,
+   "'enfim, só um exemplo, já que é uma coisa mais rápida'"
+  ],
+  [
+   121.15,
+   123.35,
+   "correção: 'odontologia, não, uma clínica de'"
+  ],
+  [
+   138.15,
+   139.65,
+   "'vou mostrar aqui pra vocês'"
+  ],
+  [
+   151.15,
+   157.55,
+   "repetição 'porque eu acho mais, mais apropriado… só mostrando'"
+  ],
+  [
+   196.31,
+   199.77,
+   "'fora isso também, no caso'",
+   "exato"
+  ],
+  [
+   218.5,
+   220.5,
+   "troca: 'não sabe falar em português'"
+  ],
+  [
+   221.45,
+   222.95,
+   "'no caso'"
+  ],
+  [
+   241.0,
+   244.4,
+   "'enfim, não vou ficar mostrando'"
+  ],
+  [
+   270.55,
+   278.4,
+   "pausas: 'não sei se vocês já ouviram falar, do… como é que é o nome?'",
+   "exato"
+  ],
+  [
+   291.45,
+   293.75,
+   "'o que eu até coloquei acima aí'"
+  ],
+  [
+   294.85,
+   296.4,
+   "'como eu falei' (não tinha falado)"
+  ],
+  [
+   260.55,
+   264.72,
+   "recomeço: 'eu já fiz uma, é… como é que fala?'",
+   "exato"
+  ],
+  [
+   279.13,
+   280.2,
+   "repetição: 'parte do…'",
+   "exato"
+  ]
+ ],
+ "silencio": {
+  "db": -36,
+  "min": 0.5,
+  "antes": 0.18,
+  "depois": 0.12
+ }
+}

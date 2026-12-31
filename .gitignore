@@ -1,0 +1,36 @@
+# segredos
+.env
+.env.*
+!.env.example
+
+# vídeo e áudio ficam só na máquina (o avatar volta pelo heygen_video_id)
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.wav
+*.mp3
+*.m4a
+!estudio/skills/**/*.mp3
+!estudio/skills/**/*.wav
+
+# ferramentas instaladas pelo scripts/preparar.sh
+estudio/.ferramentas/
+estudio/.cache/
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+
+# prints podem ter dado de cliente
+print_*
+prints/
+estudio/tools/ghl-cli/.ghl-browser/
+
+# saídas de revisão e quadros de gravação
+*-revisao/
+*-ritmo/
+quadros/
+
+estado.json.tmp
+.DS_Store

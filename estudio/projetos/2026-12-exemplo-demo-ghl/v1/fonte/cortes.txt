@@ -1,0 +1,50 @@
+Bruto 313.1s → editado 248.2s (65.0s a menos)
+
+PAUSA      0.00–   0.55  ( 0.6s)
+CORTE     15.21–  17.76  ( 2.6s)  lendo a vaga em voz alta: 'vou até ler aqui pra não esquecer': "eu vou até ler aqui pra não esquecer,"
+PAUSA     21.08–  21.32  ( 0.2s)
+CORTE     27.24–  29.55  ( 2.3s)  frase sem fim: 'que é os… então': "que é os Então,"
+PAUSA     32.96–  33.19  ( 0.2s)
+PAUSA     38.26–  38.58  ( 0.3s)
+PAUSA     39.91–  40.30  ( 0.4s)
+PAUSA     45.80–  46.38  ( 0.6s)
+PAUSA     52.16–  52.42  ( 0.3s)
+PAUSA     54.96–  55.41  ( 0.5s)
+PAUSA     69.00–  69.39  ( 0.4s)
+PAUSA     91.22–  91.74  ( 0.5s)
+PAUSA     94.28–  94.64  ( 0.4s)
+CORTE    103.05– 106.84  ( 3.8s)  'isso aqui é só um exemplo, ele tem algumas coisas, então': "Isso aqui é só um exemplo, ele tem algumas coisas, então,"
+CORTE    108.50– 114.34  ( 5.8s)  'enfim, só um exemplo, já que é uma coisa mais rápida': "enfim, só um exemplo de automação, já que é uma coisa mais rápida aqui no vídeo, tá."
+CORTE    121.10– 123.37  ( 2.3s)  correção: 'odontologia, não, uma clínica de': "de odontologia, não, uma clínica"
+PAUSA    135.61– 135.98  ( 0.4s)
+CORTE    138.18– 139.70  ( 1.5s)  'vou mostrar aqui pra vocês': "vou mostrar aqui pra vocês"
+PAUSA    142.78– 143.15  ( 0.4s)
+PAUSA    145.44– 145.75  ( 0.3s)
+PAUSA    148.23– 148.49  ( 0.3s)
+CORTE    151.20– 157.60  ( 6.4s)  repetição 'porque eu acho mais, mais apropriado… só mostrando': "porque eu acho mais mais apropriado no caso ali, só mostrando pra vocês"
+PAUSA    167.52– 168.57  ( 1.0s)
+PAUSA    176.96– 177.32  ( 0.4s)
+PAUSA    179.15– 179.39  ( 0.2s)
+PAUSA    188.51– 189.39  ( 0.9s)
+CORTE    196.31– 199.77  ( 3.5s)  'fora isso também, no caso': "fora isso também, no caso"
+PAUSA    205.35– 205.93  ( 0.6s)
+PAUSA    207.00– 207.71  ( 0.7s)
+PAUSA    211.02– 211.31  ( 0.3s)
+PAUSA    214.30– 214.76  ( 0.5s)
+CORTE    218.54– 220.51  ( 2.0s)  troca: 'não sabe falar em português': "ele não sabe falar em português."
+CORTE    221.49– 222.92  ( 1.4s)  'no caso': "no caso."
+PAUSA    227.54– 228.04  ( 0.5s)
+PAUSA    231.79– 232.25  ( 0.5s)
+PAUSA    237.70– 237.94  ( 0.2s)
+PAUSA    239.38– 239.62  ( 0.2s)
+CORTE    241.05– 244.44  ( 3.4s)  'enfim, não vou ficar mostrando': "Enfim, não vou ficar mostrando aqui, senão vai ficar algo bem grande"
+CORTE    260.55– 264.72  ( 4.2s)  recomeço: 'eu já fiz uma, é… como é que fala?': ""
+PAUSA    266.17– 266.40  ( 0.2s)
+CORTE    270.55– 278.40  ( 7.8s)  pausas: 'não sei se vocês já ouviram falar, do… como é que é o nome?': "de, não sei se vocês já ouviram falar, do"
+CORTE    279.13– 280.20  ( 1.1s)  repetição: 'parte do…': ""
+CORTE    291.50– 293.71  ( 2.2s)  'o que eu até coloquei acima aí': "o que eu até coloquei acima aí."
+CORTE    294.81– 296.43  ( 1.6s)  'como eu falei' (não tinha falado): "como eu falei,"
+PAUSA    303.22– 303.58  ( 0.4s)
+PAUSA    307.22– 307.48  ( 0.3s)
+PAUSA    310.19– 310.45  ( 0.3s)
+PAUSA    312.75– 313.14  ( 0.4s)

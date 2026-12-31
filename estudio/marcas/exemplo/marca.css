@@ -1,0 +1,16 @@
+/* Marca do projeto — copie para a pasta fonte do vídeo e troque os valores. Tudo no kit lê estas variáveis. */
+:root{
+  /* A COR DA MARCA: troque só esta linha (palcos, objetos e destaques saem dela). PROVISÓRIA: azul-cobalto, até o dono escolher. */
+  --m-cor:#1557ff;
+  --m-cor2:color-mix(in srgb,var(--m-cor) 38%,#fff);   /* apoio claro, derivado da cor */
+  --m-fundo:#12171a;      /* palco tinta */
+  --m-claro:#eef1f1;      /* palco claro */
+  --m-texto:#f8fafa;      /* texto sobre fundo escuro */
+  --m-suave:#9aa3a9;      /* texto secundário */
+  --m-destaque:var(--m-cor);
+  --m-ok:#25b03a; --m-alerta:#e23b34;
+  --m-ap1:#e3a21a; --m-ap2:#2280e6; --m-ap3:#25b03a; --m-ap4:#e23b34;   /* apoio dos objetos 3D: âmbar, azul, verde, vermelho */
+  --m-titulo:Archivo,system-ui,sans-serif;                 /* grito: Archivo 800, largura 112% */
+  --m-serif:'Instrument Serif',Georgia,serif;              /* voz: itálica */
+  --m-ui:Archivo,system-ui,sans-serif;                     /* interface e textos */
+}

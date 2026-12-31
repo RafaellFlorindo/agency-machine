@@ -1,0 +1,363 @@
+#!/usr/bin/env python3
+"""Estado da esteira da Agency Machine (copy -> roteiro -> avatar -> edição -> revisão).
+
+Cada produção é uma pasta em producoes/<AAAA-MM-DD-slug>/ com um estado.json.
+O estado mora no Git: qualquer sessão (Orca, terminal ou Claude na nuvem) lê o
+mesmo arquivo e continua de onde a anterior parou.
+
+Uso:
+  python3 maquina.py nova "Título do vídeo" [--marca htc] [--formato reel|longo] [--duracao 45]
+  python3 maquina.py status [--json] [-p ID]
+  python3 maquina.py lista
+  python3 maquina.py concluir <etapa> [-p ID]
+  python3 maquina.py aprovar <etapa> [-p ID]
+  python3 maquina.py reprovar <etapa> --motivo "o que mudar" [-p ID]
+  python3 maquina.py anotar chave=valor [chave=valor ...] [-p ID]
+  python3 maquina.py cancelar [-p ID]
+
+Só biblioteca padrão. Python 3.9+.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+import unicodedata
+from datetime import datetime
+from pathlib import Path
+
+RAIZ = Path(os.environ.get("AGENCY_RAIZ") or Path(__file__).resolve().parent)
+PRODUCOES = RAIZ / "producoes"
+CONFIG = RAIZ / "config.json"
+
+# etapa -> (papel que executa, arquivos de texto que precisam existir para concluir)
+ETAPAS = {
+    "briefing": ("agentes/briefing.md", ["01-briefing.md"]),
+    "copy": ("agentes/copywriter.md", ["02-copy.md"]),
+    "roteiro": ("agentes/roteirista.md", ["03-roteiro.md", "fala.txt"]),
+    "avatar": ("agentes/operador-heygen.md", []),
+    "edicao": ("agentes/editor.md", []),
+    "revisao": ("agentes/revisor.md", ["06-revisao.md"]),
+}
+ORDEM = list(ETAPAS)
+AVATAR = "avatar/avatar.mp4"
+FINAL = "final.mp4"
+MIN_VIDEO = 50_000  # bytes: abaixo disso o download falhou (página de erro, arquivo cortado)
+
+PADRAO = {"marca_padrao": None, "formato_padrao": "reel", "duracao_padrao_s": 45, "portoes": ["copy"]}
+
+
+class Erro(Exception):
+    pass
+
+
+def agora() -> str:
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def config() -> dict:
+    c = dict(PADRAO)
+    if CONFIG.exists():
+        c.update(json.loads(CONFIG.read_text(encoding="utf-8")))
+    return c
+
+
+def slug(texto: str) -> str:
+    s = unicodedata.normalize("NFD", texto)
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn").lower()
+    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    return s[:40].strip("-") or "video"
+
+
+def ler(pasta: Path) -> dict:
+    return json.loads((pasta / "estado.json").read_text(encoding="utf-8"))
+
+
+def gravar(pasta: Path, estado: dict, evento: str) -> None:
+    estado["atualizado_em"] = agora()
+    estado.setdefault("historico", []).append({"quando": estado["atualizado_em"], "evento": evento})
+    tmp = pasta / "estado.json.tmp"
+    tmp.write_text(json.dumps(estado, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(pasta / "estado.json")
+
+
+def todas() -> list[tuple[Path, dict]]:
+    if not PRODUCOES.exists():
+        return []
+    achadas = [(p.parent, ler(p.parent)) for p in sorted(PRODUCOES.glob("*/estado.json"))]
+    return sorted(achadas, key=lambda x: x[1].get("atualizado_em", ""), reverse=True)
+
+
+def abertas() -> list[tuple[Path, dict]]:
+    return [(p, e) for p, e in todas() if e["situacao"] == "em_andamento"]
+
+
+def escolher(ident: str | None) -> tuple[Path, dict]:
+    if ident:
+        pasta = PRODUCOES / ident
+        if not (pasta / "estado.json").exists():
+            raise Erro(f"Produção '{ident}' não existe. Veja: python3 maquina.py lista")
+        return pasta, ler(pasta)
+    ab = abertas()
+    if not ab:
+        raise Erro("Nenhuma produção em andamento. Crie uma: python3 maquina.py nova \"Título\"")
+    return ab[0]  # a mexida por último
+
+
+def etapa_atual(estado: dict) -> str | None:
+    for nome in ORDEM:
+        if estado["etapas"][nome]["status"] != "feito":
+            return nome
+    return None
+
+
+def video_ok(caminho: Path) -> bool:
+    return caminho.is_file() and caminho.stat().st_size >= MIN_VIDEO
+
+
+def faltas(pasta: Path, estado: dict, etapa: str) -> list[str]:
+    """O que falta para a etapa poder ser concluída."""
+    f = []
+    for arq in ETAPAS[etapa][1]:
+        p = pasta / arq
+        if not p.is_file() or not p.read_text(encoding="utf-8").strip():
+            f.append(f"arquivo {arq} (vazio ou ausente)")
+    dados = estado.get("dados", {})
+    if etapa == "avatar":
+        if not dados.get("heygen_video_id"):
+            f.append("dado heygen_video_id (python3 maquina.py anotar heygen_video_id=...)")
+        if not video_ok(pasta / AVATAR):
+            f.append(f"vídeo {AVATAR}")
+    if etapa == "edicao":
+        if not dados.get("projeto_estudio"):
+            f.append("dado projeto_estudio (pasta do projeto em estudio/projetos/)")
+        if not video_ok(pasta / FINAL):
+            f.append(f"vídeo {FINAL}")
+    if etapa == "revisao" and not video_ok(pasta / FINAL):
+        f.append(f"vídeo {FINAL}")
+    return f
+
+
+def proxima(pasta: Path, estado: dict) -> dict:
+    """A próxima ação, em formato que a skill /comecar lê."""
+    if estado["situacao"] != "em_andamento":
+        return {"acao": "nenhuma", "motivo": f"produção {estado['situacao']}"}
+    etapa = etapa_atual(estado)
+    if etapa is None:
+        return {"acao": "nenhuma", "motivo": "todas as etapas feitas"}
+    info = estado["etapas"][etapa]
+    avisos = []
+    dados = estado.get("dados", {})
+    # vídeo não vai para o Git: em outra máquina o avatar precisa ser baixado de novo pelo id
+    if etapa in ("edicao", "revisao") and dados.get("heygen_video_id") and not video_ok(pasta / AVATAR):
+        avisos.append(f"{AVATAR} não está nesta máquina: baixe de novo pelo heygen_video_id "
+                      f"{dados['heygen_video_id']} (get_video), sem gerar outro vídeo")
+    if etapa == "revisao" and not video_ok(pasta / FINAL):
+        avisos.append(f"{FINAL} não está nesta máquina: a edição foi feita em outra; revise lá ou remonte aqui")
+    if info["status"] == "aguardando_aprovacao":
+        return {"acao": "pedir_aprovacao", "etapa": etapa, "arquivos": ETAPAS[etapa][1], "avisos": avisos}
+    return {"acao": "executar", "etapa": etapa, "papel": ETAPAS[etapa][0],
+            "correcoes": info.get("correcoes", []), "faltam": faltas(pasta, estado, etapa), "avisos": avisos}
+
+
+# ---------------------------------------------------------------- comandos
+
+def cmd_nova(a) -> None:
+    c = config()
+    marca = a.marca or c["marca_padrao"]
+    formato = a.formato or c["formato_padrao"]
+    if formato not in ("reel", "longo"):
+        raise Erro("formato é 'reel' (9:16) ou 'longo' (16:9)")
+    ident = f"{datetime.now():%Y-%m-%d}-{slug(a.titulo)}"
+    pasta = PRODUCOES / ident
+    if pasta.exists():
+        raise Erro(f"Já existe: producoes/{ident}. Use outro título ou continue essa.")
+    (pasta / "avatar").mkdir(parents=True)
+    estado = {
+        "id": ident,
+        "titulo": a.titulo,
+        "marca": marca,
+        "formato": formato,
+        "proporcao": "9:16" if formato == "reel" else "16:9",
+        "duracao_alvo_s": a.duracao or c["duracao_padrao_s"],
+        "situacao": "em_andamento",
+        "portoes": list(c["portoes"]),
+        "criado_em": agora(),
+        "etapas": {n: {"status": "pendente"} for n in ORDEM},
+        "dados": {},
+        "historico": [],
+    }
+    gravar(pasta, estado, "produção criada")
+    print(f"criada: producoes/{ident}")
+    if not marca:
+        print("aviso: sem marca. Defina com: python3 maquina.py anotar marca=<pasta em estudio/marcas>")
+
+
+def cmd_status(a) -> None:
+    if a.producao is None and not abertas():
+        resumo = {"producao": None, "abertas": [], "proxima": {"acao": "criar", "motivo": "nenhuma produção em andamento"}}
+        print(json.dumps(resumo, ensure_ascii=False, indent=2) if a.json else "Nenhuma produção em andamento.")
+        return
+    pasta, estado = escolher(a.producao)
+    prox = proxima(pasta, estado)
+    outras = [e["id"] for _, e in abertas() if e["id"] != estado["id"]]
+    if a.json:
+        print(json.dumps({"producao": estado["id"], "pasta": str(pasta.relative_to(RAIZ)), "titulo": estado["titulo"],
+                          "marca": estado["marca"], "formato": estado["formato"], "proporcao": estado["proporcao"],
+                          "duracao_alvo_s": estado["duracao_alvo_s"], "situacao": estado["situacao"],
+                          "portoes": estado["portoes"], "dados": estado.get("dados", {}),
+                          "etapas": {n: estado["etapas"][n]["status"] for n in ORDEM},
+                          "proxima": prox, "outras_abertas": outras}, ensure_ascii=False, indent=2))
+        return
+    print(f"{estado['id']}  ·  {estado['titulo']}")
+    print(f"marca: {estado['marca'] or '(definir)'}  ·  {estado['formato']} {estado['proporcao']}  ·  "
+          f"alvo {estado['duracao_alvo_s']} s  ·  {estado['situacao']}")
+    marcas = {"feito": "[x]", "aguardando_aprovacao": "[?]", "pendente": "[ ]"}
+    for n in ORDEM:
+        s = estado["etapas"][n]["status"]
+        portao = "  (portão: precisa do seu ok)" if n in estado["portoes"] else ""
+        print(f"  {marcas[s]} {n}{portao}")
+    if prox["acao"] == "executar":
+        print(f"próxima: executar '{prox['etapa']}' seguindo {prox['papel']}")
+    elif prox["acao"] == "pedir_aprovacao":
+        print(f"próxima: esperando a sua aprovação de '{prox['etapa']}'")
+    else:
+        print(f"próxima: nada ({prox['motivo']})")
+    for av in prox.get("avisos", []):
+        print(f"aviso: {av}")
+    if outras:
+        print("outras em andamento: " + ", ".join(outras))
+
+
+def cmd_lista(a) -> None:
+    for _, e in todas():
+        atual = etapa_atual(e) or "pronta"
+        print(f"{e['id']:<55} {e['situacao']:<13} {atual:<9} {e['titulo']}")
+
+
+def exigir_atual(estado: dict, etapa: str) -> None:
+    if etapa not in ETAPAS:
+        raise Erro(f"Etapa '{etapa}' não existe. Etapas: {', '.join(ORDEM)}")
+    if estado["situacao"] != "em_andamento":
+        raise Erro(f"Produção {estado['situacao']}: nada a mudar.")
+    atual = etapa_atual(estado)
+    if etapa != atual:
+        raise Erro(f"A etapa da vez é '{atual}', não '{etapa}'. A ordem não pula.")
+
+
+def fechar_se_acabou(estado: dict) -> str:
+    if etapa_atual(estado) is None:
+        estado["situacao"] = "concluida"
+        return " · produção concluída"
+    return ""
+
+
+def cmd_concluir(a) -> None:
+    pasta, estado = escolher(a.producao)
+    exigir_atual(estado, a.etapa)
+    info = estado["etapas"][a.etapa]
+    if info["status"] == "aguardando_aprovacao":
+        raise Erro(f"'{a.etapa}' já está esperando aprovação. Use aprovar ou reprovar.")
+    falta = faltas(pasta, estado, a.etapa)
+    if falta:
+        raise Erro(f"Não dá para concluir '{a.etapa}'. Falta: " + "; ".join(falta))
+    if a.etapa in estado["portoes"]:
+        info["status"] = "aguardando_aprovacao"
+        gravar(pasta, estado, f"{a.etapa}: pronta, esperando aprovação do dono")
+        print(f"{a.etapa}: pronta. PORTÃO: mostre ao dono e espere o ok antes de seguir.")
+        return
+    info["status"] = "feito"
+    info.pop("correcoes", None)
+    fim = fechar_se_acabou(estado)
+    gravar(pasta, estado, f"{a.etapa}: feita")
+    print(f"{a.etapa}: feita{fim}")
+
+
+def cmd_aprovar(a) -> None:
+    pasta, estado = escolher(a.producao)
+    exigir_atual(estado, a.etapa)
+    info = estado["etapas"][a.etapa]
+    if info["status"] != "aguardando_aprovacao":
+        raise Erro(f"'{a.etapa}' não está esperando aprovação (status: {info['status']}).")
+    info["status"] = "feito"
+    info.pop("correcoes", None)
+    fim = fechar_se_acabou(estado)
+    gravar(pasta, estado, f"{a.etapa}: aprovada pelo dono")
+    print(f"{a.etapa}: aprovada{fim}")
+
+
+def cmd_reprovar(a) -> None:
+    pasta, estado = escolher(a.producao)
+    exigir_atual(estado, a.etapa)
+    info = estado["etapas"][a.etapa]
+    if info["status"] != "aguardando_aprovacao":
+        raise Erro(f"'{a.etapa}' não está esperando aprovação (status: {info['status']}).")
+    info["status"] = "pendente"
+    info.setdefault("correcoes", []).append(a.motivo)
+    gravar(pasta, estado, f"{a.etapa}: dono pediu mudança: {a.motivo}")
+    print(f"{a.etapa}: voltou para refazer. Pedido anotado.")
+
+
+CAMPOS_RAIZ = {"marca", "formato", "duracao_alvo_s", "titulo"}
+
+
+def cmd_anotar(a) -> None:
+    pasta, estado = escolher(a.producao)
+    for par in a.pares:
+        if "=" not in par:
+            raise Erro(f"Use chave=valor (veio: {par})")
+        k, v = par.split("=", 1)
+        k = k.strip()
+        if k in CAMPOS_RAIZ:
+            if k == "duracao_alvo_s":
+                v = int(v)
+            if k == "formato":
+                if v not in ("reel", "longo"):
+                    raise Erro("formato é 'reel' ou 'longo'")
+                estado["proporcao"] = "9:16" if v == "reel" else "16:9"
+            estado[k] = v
+        else:
+            estado.setdefault("dados", {})[k] = v
+    gravar(pasta, estado, "anotado: " + ", ".join(p.split("=", 1)[0] for p in a.pares))
+    print("anotado")
+
+
+def cmd_cancelar(a) -> None:
+    pasta, estado = escolher(a.producao)
+    estado["situacao"] = "cancelada"
+    gravar(pasta, estado, "produção cancelada")
+    print(f"cancelada: {estado['id']}")
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="Estado da esteira da Agency Machine")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def com_p(p):
+        p.add_argument("-p", "--producao", help="id da produção (padrão: a em andamento mexida por último)")
+        return p
+
+    n = sub.add_parser("nova"); n.add_argument("titulo"); n.add_argument("--marca"); n.add_argument("--formato")
+    n.add_argument("--duracao", type=int); n.set_defaults(f=cmd_nova)
+    s = com_p(sub.add_parser("status")); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_status)
+    sub.add_parser("lista").set_defaults(f=cmd_lista)
+    for nome, f in (("concluir", cmd_concluir), ("aprovar", cmd_aprovar)):
+        p = com_p(sub.add_parser(nome)); p.add_argument("etapa"); p.set_defaults(f=f)
+    r = com_p(sub.add_parser("reprovar")); r.add_argument("etapa"); r.add_argument("--motivo", required=True)
+    r.set_defaults(f=cmd_reprovar)
+    an = com_p(sub.add_parser("anotar")); an.add_argument("pares", nargs="+"); an.set_defaults(f=cmd_anotar)
+    com_p(sub.add_parser("cancelar")).set_defaults(f=cmd_cancelar)
+
+    a = ap.parse_args(argv)
+    try:
+        a.f(a)
+    except Erro as e:
+        print(f"erro: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

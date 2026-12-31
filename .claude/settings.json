@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 maquina.py:*)",
+      "Bash(python3 -m unittest:*)",
+      "Bash(bash scripts/preparar.sh:*)",
+      "Bash(bash scripts/atualizar-estudio.sh)",
+      "mcp__claude_ai_HeyGen__find_skill",
+      "mcp__claude_ai_HeyGen__get_video",
+      "mcp__claude_ai_HeyGen__get_video_voice_capabilities",
+      "mcp__claude_ai_HeyGen__list_avatar_groups",
+      "mcp__claude_ai_HeyGen__list_avatar_looks",
+      "mcp__claude_ai_HeyGen__list_voices"
+    ]
+  }
+}

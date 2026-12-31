@@ -1,0 +1,43 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../kit/comum.css"><link rel="stylesheet" href="../../kit/marca-exemplo/marca.css"><script src="../../kit/marca-exemplo/marca.js"></script>
+<title>01 vitrine</title></head><body><div id="st"></div>
+<script src="../../kit/comum.js"></script><script src="../../kit/movimento.js"></script><script src="../../kit/vendor/three.min.js"></script><script src="../../kit/objeto3d.js"></script><script src="../../kit/palco3d.js"></script><script>
+// Vitrine do estilo 33 (Palco 3D): 22 s, 8 palcos, corte seco em cada ideia. Conteúdo inventado, sem marca de terceiros.
+const P=PALCO();
+P.fundos([[0,'claro'],[2.4,'cor'],[5.2,'tinta'],[8.4,'claro'],[11.2,'cor'],[14.2,'festa'],[17.4,'claro'],[19.6,'tinta']]);
+// 1 · gancho: objeto já em movimento no quadro 0
+P.poe(P.icone({ico:'chat',tam:430}),{x:560,y:510,t:-.12,de:'camera',sai:2.2,para:'esq'});
+P.texto({x:900,y:385,sai:2.2,linhas:[{v:'voz',txt:'seu cliente',t:.25},{txt:'chamou.',t:.6,tam:190}]});
+// 2 · capítulo
+const cal=P.poe(P.calendario({mes:'JANEIRO',dia:12}),{x:470,y:530,ry:14,t:2.4,de:'cima',sai:5,para:'esq'});
+P.poe(P.selo({tam:170}),{x:735,y:790,ry:0,t:3.7,de:'pop',sai:5,para:'esq',sombra:false,z:70});
+P.texto({x:880,y:340,sai:5,linhas:[{v:'voz',txt:'agora,',t:2.6},{txt:'agendar',t:2.8,tam:168},{txt:'sozinho',t:3.0,tam:168}]});
+// 3 · ligação entre dois lugares
+P.poe(P.icone({ico:'cal',tam:290,cor:'ap1'}),{x:430,y:640,ry:16,t:5.2,de:'esq',sai:8.2,sombra:false});
+P.poe(P.icone({ico:'phone',tam:290,cor:'ap3'}),{x:1490,y:640,ry:-16,t:5.3,de:'dir',sai:8.2,sombra:false});
+const cb=P.cabo({de:[610,620],ate:[1310,620],arco:-120,t:5.45,sai:8.2,acende:5.9});
+P.poe(P.balao({pontos:true,w:180,h:112}),{x:610,y:520,ry:-8,t:6.2,de:'pop',sai:8.2,para:'pop',sombra:false,z:90,chaves:[[6.4,{x:640,y:530}],[7.0,{x:960,y:440},'ei'],[7.6,{x:1290,y:530},'eo']]});
+P.texto({x:960,y:120,alin:'centro',sai:8.2,linhas:[{txt:'tudo ligado',t:5.7,tam:140},{v:'voz',txt:'num lugar só',t:6.2,tam:104}]});
+// 4 · segurança
+const cad=P.cadeado({tam:470});P.poe(cad,{x:500,y:560,ry:18,t:8.4,de:'baixo',sai:11.0,para:'dir',faz:t=>cad.abre(1-back(p(t,9.3,9.6),1.4))});
+P.som(9.42,'clique',.3);
+P.texto({x:900,y:400,sai:11.0,linhas:[{txt:'sua senha',t:8.7,tam:160},{v:'voz',txt:'fica com você.',t:9.3,tam:140}]});
+// 5 · conversa
+P.poe(P.balao({sub:'maria',texto:'quero saber mais',ico:'user',w:760,h:170}),{x:590,y:640,ry:12,rx:2,t:11.3,de:'esq',sai:14,sombra:false});
+P.poe(P.balao({sub:'resposta automática',texto:'te enviei no direct',ico:'check',cor:'tinta',w:780,h:170,rabo:'dir'}),{x:1300,y:860,ry:-12,rx:2,t:12.2,de:'dir',sai:14,sombra:false});
+P.texto({x:960,y:120,alin:'centro',sai:14,linhas:[{txt:'responder na hora',t:11.5,tam:150},{v:'voz',txt:'até de madrugada',t:12.4,tam:120}]});
+// 6 · mês inteiro virando
+const gr=P.grade({cel:176});P.poe(gr,{x:960,y:900,s:1.15,rx:-48,ry:0,t:14.2,de:'baixo',sai:17.2,sombra:false,deriva:.4,chaves:[[15.9,{}],[16.6,{y:660,s:.92,rx:-14},'eio']],faz:t=>gr.enche(p(t,14.7,16.7))});
+for(let i=0;i<14;i++)P.som(14.85+i*.13,'vira',.1,(i%7)/3.5-1);
+P.texto({x:960,y:70,alin:'centro',sai:17.2,linhas:[{txt:'o mês todo',t:14.5,tam:160}]});
+// 7 · crescimento
+[['ap1',250],['ap2',360],['ap3',470]].forEach(([c,h],i)=>P.poe(P.seta({cor:c,h,w:190}),{x:1230+i*215,y:830-h/2,ry:-20,t:17.4+i*.1,de:'baixo',sai:19.4,para:'cima'}));
+P.texto({x:150,y:380,sai:19.4,linhas:[{v:'voz',txt:'e a venda',t:17.6},{txt:'cresce.',t:17.9,tam:200}]});
+// 8 · fecho calmo
+P.poe(P.icone({ico:'bolt',tam:330}),{x:560,y:510,ry:16,t:19.6,de:'cima'});
+P.texto({x:860,y:380,linhas:[{txt:'Sua Marca',t:19.85,tam:170},{v:'voz',txt:'suamarca.com.br',t:20.2,tam:100}]});
+P.camera([[0,{s:1}],[2.39,{s:1.03},'lin'],[2.4,{s:1}],[8.39,{s:1.03},'lin'],[8.4,{s:1}],[19.59,{s:1.03},'lin'],[19.6,{s:1}],[22,{s:1.03},'lin']]);
+P.mergulho(19.6);
+cena(22,t=>P.quadro(t));
+</script></body></html>

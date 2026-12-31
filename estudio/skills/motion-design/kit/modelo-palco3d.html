@@ -1,0 +1,14 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="comum.css"><link rel="stylesheet" href="marca.css"><script src="marca.js"></script>
+<title>NN nome da cena</title></head><body><div id="st"></div>
+<script src="comum.js"></script><script src="movimento.js"></script><script src="three.min.js"></script><script src="objeto3d.js"></script><script src="palco3d.js"></script><script>
+// PALCO 3D (guia: reference/palco3d.md). Objetos por cima da tela gravada: <div id="st" class="alfa"> (sai .mov, sem fundos()).
+// Tempos: W('palavra') quando há voz (tempos.js do gerar-plano.py); aqui, segundos fixos.
+const P=PALCO();
+P.fundos([[0,'claro']]);
+P.poe(P.icone({ico:'chat',tam:380}),{x:560,y:500,t:.1,de:'esq'});
+P.texto({x:900,y:400,linhas:[{v:'voz',txt:'uma palavra',t:.3},{txt:'em destaque.',t:.5}]});
+P.camera([[0,{s:1}],[4,{s:1.03},'lin']]);
+cena(4,t=>P.quadro(t));
+</script></body></html>

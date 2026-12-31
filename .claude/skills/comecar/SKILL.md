@@ -1,0 +1,91 @@
+---
+name: comecar
+description: Roda a esteira da Agency Machine de ponta a ponta, da ideia ao vídeo pronto (briefing, copy, roteiro, avatar no HeyGen, edição no Motion Studio, revisão), ou continua a produção que ficou parada em outra sessão. Use quando o dono digitar /comecar ou /começar, pedir "começa", "faz um vídeo sobre…", "continua a produção", "onde parou?", ou colar uma copy pronta para virar vídeo.
+---
+
+# /comecar: a esteira inteira
+
+O dono descreve o vídeo uma vez e aprova a copy. O resto anda sozinho até o `final.mp4` revisado. Você é o diretor da esteira: lê o estado, executa a etapa da vez no papel certo, registra e passa para a próxima sem parar para perguntar.
+
+O estado mora em `producoes/<id>/estado.json` e é mexido só pelo `maquina.py` (ele confere se a etapa deixou o que devia e não deixa pular a ordem). Como o estado está no Git, esta sessão pode ser a continuação de outra, aberta no Orca, no terminal ou no Claude na nuvem. Por isso o primeiro passo é sempre ler, nunca supor.
+
+## 1. Ler onde está
+
+```bash
+git pull --rebase --autostash 2>/dev/null || true   # só tem efeito se houver remoto
+python3 maquina.py status --json
+```
+
+- **Veio pedido junto do comando** (`/comecar reel de 45 s vendendo o plano X`): é produção nova. Vá para o passo 2. Se já houver outra em andamento, crie a nova assim mesmo e avise numa linha que a anterior continua aberta.
+- **Veio sem pedido e há produção em andamento:** continue dela, no passo 3. Diga numa linha qual é e em que etapa está.
+- **Veio sem pedido e não há nada em andamento:** pergunte o que é o vídeo (uma pergunta só, aberta) e siga para o passo 2.
+- **O dono colou uma copy pronta** (do ChatGPT ou de onde for), ou há arquivo em `entrada/`: é produção nova com copy pronta. Veja "Copy que já vem pronta" em `agentes/copywriter.md`.
+
+## 2. Abrir a produção
+
+```bash
+python3 maquina.py nova "Título curto do vídeo" --marca <marca> --formato reel|longo --duracao <segundos>
+```
+
+Marca, formato e duração saem do pedido; o que o pedido não disser vem do `config.json`. Se não houver marca nem no pedido nem no `config.json`, pergunte qual é (as pastas de `estudio/marcas/` são as opções) e grave a resposta em `marca_padrao` do `config.json`, para não perguntar de novo.
+
+## 3. O laço
+
+Repita até a produção fechar ou bater num portão:
+
+1. `python3 maquina.py status --json` e leia `proxima`.
+2. `acao: executar` → leia o arquivo de `proxima.papel` e faça a etapa como ele manda. Se `proxima.correcoes` tiver itens, são pedidos de mudança do dono: atenda todos. Se `proxima.avisos` tiver itens, resolva antes (em geral é um vídeo que não está nesta máquina).
+3. `python3 maquina.py concluir <etapa>`. Se ele recusar, falta alguma entrega: complete e tente de novo. Não edite o `estado.json` à mão para passar.
+4. Salve o ponto (seção "Salvar o ponto").
+5. `acao: pedir_aprovacao` → é portão. Pare e mostre ao dono (seção "Portão").
+
+| Etapa | Papel | Entrega |
+|---|---|---|
+| briefing | `agentes/briefing.md` | `01-briefing.md` |
+| copy | `agentes/copywriter.md` | `02-copy.md` (portão: o dono aprova) |
+| roteiro | `agentes/roteirista.md` | `03-roteiro.md` e `fala.txt` |
+| avatar | `agentes/operador-heygen.md` | `avatar/avatar.mp4` e o id do vídeo anotado |
+| edicao | `agentes/editor.md` | `final.mp4` e a pasta do projeto no estúdio |
+| revisao | `agentes/revisor.md` | `06-revisao.md` |
+
+Entre uma etapa e outra não peça confirmação: o dono já disse que quer a esteira automática, e parar no meio obriga ele a voltar só para dizer "pode". Uma linha de progresso por etapa basta ("roteiro pronto, 112 palavras, gerando o avatar").
+
+Pare só nestes casos:
+- portão de aprovação;
+- escolha que é do dono e ainda não foi feita (qual avatar a marca usa, por exemplo), e só na primeira vez: grave a resposta no arquivo da marca;
+- falha que custa dinheiro para tentar de novo (o HeyGen recusou ou o vídeo falhou): conte o que houve e espere;
+- ferramenta que falta e você não consegue instalar.
+
+## Portão
+
+Os portões da produção estão em `portoes` do estado (padrão: só `copy`). Num portão:
+
+1. Mostre a entrega inteira no chat, não um resumo: o dono aprova o texto que vai virar vídeo, então precisa ler o texto.
+2. Diga o que acontece depois do ok ("aprovando, eu escrevo o roteiro, gero o avatar no HeyGen e edito, sem parar de novo").
+3. Encerre a vez e espere.
+
+Quando o dono responder:
+- aprovou → `python3 maquina.py aprovar copy`, salve o ponto e volte ao laço até o fim;
+- pediu mudança → `python3 maquina.py reprovar copy --motivo "<o pedido, com as palavras dele>"`, refaça a etapa e traga de novo ao portão;
+- editou o arquivo ele mesmo e disse que está bom → o arquivo dele é a versão aprovada; aprove sem reescrever.
+
+## Salvar o ponto
+
+Depois de cada etapa concluída e de cada aprovação:
+
+```bash
+git add -A && git commit -q -m "producao(<id>): <etapa> <feita|aprovada>" && { git push -q 2>/dev/null || true; }
+```
+
+É isso que deixa outra sessão continuar daqui. Vídeo (`.mp4`, `.mov`, `.wav`) não entra no Git (o `.gitignore` cuida); o avatar é baixado de novo pelo `heygen_video_id` quando faltar.
+
+Um dado que não pode se perder, como o id do vídeo no HeyGen, é anotado e salvo na hora em que nasce, antes de esperar o resultado: se a sessão cair no meio, a próxima consulta o mesmo vídeo em vez de pagar por outro.
+
+## No fim
+
+Com `revisao` concluída a produção fecha sozinha. Entregue ao dono, em poucas linhas:
+- o caminho do `final.mp4`, com duração e resolução;
+- o veredito da revisão e o que ficou de ressalva, se ficou;
+- o que não foi feito (por exemplo: não postei em lugar nenhum).
+
+Postar ou agendar o vídeo não faz parte desta esteira: publicar não tem volta e só acontece com pedido explícito do dono.
