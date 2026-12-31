@@ -317,9 +317,9 @@ async function telaEmpresa() {
     await api('empresa', {versao: p.versao, campos: m}); sujo = false; recado('Perfil salvo.'); await redesenhar(); });
   const nos = p.secoes.map((s, i) => h('section.perfil', {}, h('h2', {}, s.titulo), h('div', {}, s.campos.map((c, j) => {
     const id = `f${i}-${j}`, ta = h('textarea', {id, value: c.valor, placeholder: c.dica, rows: c.nome ? 1 : 4, 'aria-label': c.nome ? null : s.titulo, oninput: () => { sujo = true; }});
-    campos.push({secao: s.titulo, nome: c.nome, dica: c.dica, valor: c.valor, ta});
-    return h('div.campo', {}, c.nome && h('label', {htmlFor: id}, c.nome), ta); }))));
-  const faltam = campos.filter(c => !c.valor).length; cont.textContent = faltam ? plural(faltam, 'campo em branco', 'campos em branco') : 'Tudo respondido';
+    campos.push({secao: s.titulo, nome: c.nome, dica: c.dica, valor: c.valor, pendente: c.pendente, ta});
+    return h('div.campo', {}, c.nome && h('label', {htmlFor: id}, c.nome), ta, c.valor && c.pendente && h('p.dica', {}, 'Falta completar o que está entre < >.')); }))));
+  const faltam = campos.filter(c => c.pendente).length; cont.textContent = faltam ? plural(faltam, 'campo para completar', 'campos para completar') : 'Tudo respondido';
   return {dado: p, nos: [h('div.cabeca', {}, h('div', {}, h('h1', {}, 'Empresa'), h('p.sub', {}, 'Todo agente lê isto antes de trabalhar. Deixe em branco o que não souber: a equipe pergunta em vez de inventar.'))),
     faltam > 8 && h('div.bloco', {}, h('p', {}, 'Prefere responder conversando? O Claude faz a entrevista e preenche para você.'), h('div.acoes.folga', {}, botoesClaude('Fazer a entrevista no Claude', 'instalar')), caixaComando()),
     ...nos, h('div.barra', {}, salvar, cont)]};

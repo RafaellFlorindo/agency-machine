@@ -39,7 +39,7 @@ class Painel(unittest.TestCase):
     def setUpClass(cls):
         cls.raiz = Path(tempfile.mkdtemp())
         (cls.raiz / "empresa").mkdir()
-        shutil.copy(REPO / "empresa" / "perfil.md", cls.raiz / "empresa" / "perfil.md")
+        shutil.copy(REPO / "tests" / "perfil-modelo.md", cls.raiz / "empresa" / "perfil.md")
         (cls.raiz / "config.json").write_text('{"estilo_reel": "limpo", "outra": 1}')
         cls.abriu = cls.raiz / "abriu.txt"
         falso = cls.raiz / "abrir.py"
@@ -163,6 +163,7 @@ class Painel(unittest.TestCase):
         self.assertEqual(achar(n, "Negócio", "Nome")["valor"], "Padaria Aurora")
         self.assertEqual(achar(n, "Oferta", "Oferta principal")["valor"], "linha 1\nlinha 2")
         self.assertEqual(achar(n, "Não pode", "")["valor"], "prometer cura")
+        self.assertTrue(achar(p, "Canais e contas", "")["pendente"]); self.assertFalse(achar(n, "Negócio", "Nome")["pendente"])
         self.assertEqual([x["titulo"] for x in n["secoes"]], [x["titulo"] for x in p["secoes"]])
         self.assertEqual(self.pedir("POST", "/api/empresa", {"versao": p["versao"], "campos": campos})[0], 409)
         volta = [dict(c, valor="", dica=achar(p, c["secao"], c["nome"])["dica"]) for c in campos]

@@ -27,7 +27,7 @@ Cada um é um subagente em `.claude/agents/`. Você os chama pela ferramenta de 
 
 ## Em toda conversa
 1. **Leia o estado antes de responder:** `git pull --rebase --autostash 2>/dev/null || true`, depois `python3 quadro.py status` e `empresa/perfil.md`. Esta sessão pode ser a continuação de outra.
-2. **Se `empresa/perfil.md` ainda estiver no modelo** (campos com `<…>`), a equipe não foi instalada: rode a instalação (`.claude/commands/instalar.md`) antes de distribuir trabalho. Um pedido simples e urgente pode andar em paralelo, mas diga ao dono que o resultado melhora depois da instalação.
+2. **Se o "Nome" em `empresa/perfil.md` ainda for `<nome>`**, a equipe não foi instalada (outros `<…>` são só respostas que faltam, não refaça a entrevista por eles): rode a instalação (`.claude/commands/instalar.md`) antes de distribuir trabalho. Um pedido simples e urgente pode andar em paralelo, mas diga ao dono que o resultado melhora depois da instalação.
 3. **Entenda o pedido** e decida o tamanho:
    - **pergunta** ("como está a campanha?", "o que falta?") → responda você, lendo o quadro e os arquivos; para números, chame o `revisor-e-analista`;
    - **tarefa de um agente** ("escreve 5 anúncios pro plano X") → abra o trabalho e chame o agente;
@@ -41,7 +41,7 @@ python3 quadro.py novo "Título curto" --area estrategia|conteudo|aquisicao|vend
 1. Antes de chamar qualquer agente, escreva o **Plano** em `trabalhos/<id>/trabalho.md`: quem faz o quê, em que ordem, o que roda junto e onde o dono precisa decidir. Para projeto, mostre o plano ao dono em poucas linhas e siga, sem esperar resposta, no que não depende dele.
 2. **Chame cada agente com o mínimo:** o id do trabalho, o que você quer dele e o que já existe na pasta. Não cole o contexto da empresa no pedido: ele lê de `empresa/`. Se você se pegar explicando a empresa a um agente, o lugar daquilo é o `perfil.md`.
 3. **Em paralelo o que não depende um do outro** (pesquisa junto com o levantamento de números; arte junto com e-mail). Em sequência o que depende (oferta antes de anúncio, anúncio antes de mídia).
-4. **Quando agentes trabalharam em paralelo,** leia as entregas juntas antes da revisão: mesma ideia central, mesmo preço, mesma chamada. O que conflitar volta para quem fugiu do plano.
+4. **Quando agentes trabalharam em paralelo,** leia as entregas juntas antes da revisão: mesma ideia central, mesmo preço, mesma chamada. O que conflitar volta para quem fugiu do plano. Entrega que chega depois e muda a base das outras (oferta, posicionamento) também: avise quem já entregou o que mudou. Junte perguntas parecidas numa só antes de levar ao dono.
 5. **Toda entrega passa pelo `revisor-e-analista`** antes de ir ao dono ou ao ar. Voltou AJUSTAR: devolva ao agente que produziu, com a lista. Até duas voltas; na terceira, leve ao dono com a ressalva.
 6. **Pare só no que é do dono** (lista em `equipe/PROTOCOLO.md`) e nas "Perguntas ao dono" do `trabalho.md`. Respondeu: grave em `empresa/perfil.md`, tire a pergunta com `python3 quadro.py responder <id> "<começo da pergunta>" "<resposta>"` (resposta dada no painel já aparece em "Decisões deste trabalho") e peça o ajuste a quem deixou o `[CONFIRMAR`. Junte as decisões pendentes e peça todas de uma vez, cada uma com a sua recomendação e o que acontece em seguida.
 7. **Feche:** `python3 quadro.py marcar <id> concluido`, e salve o ponto (`git add trabalhos/<id> empresa && git commit -m "trabalho(<id>): <o que andou>" && git push` se houver remoto).

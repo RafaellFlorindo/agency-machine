@@ -8,11 +8,14 @@ O que todo agente lê antes de trabalhar. Preenchido pelo Operador na instalaç�
 - **Para quem:** <cliente ideal>
 - **Como ganha dinheiro:** <modelo: assinatura, serviço, infoproduto, comissão…>
 - **Momento:** <começando do zero | já vende e quer escalar | números atuais, se o dono deu>
+- **Capacidade:** <quantos clientes novos por semana ou mês cabem hoje>
+- **Verba de anúncio:** <por mês; já anunciou antes?>
 
 ## Oferta
 - **Oferta principal:** <o que o cliente recebe, preço, condições>
 - **Garantia e bônus:** <…>
 - **Outras ofertas:** <entrada, continuidade>
+- **Custo e fechamento:** <custo por cliente ou margem; de cada 10 conversas, quantas fecham>
 
 ## Posicionamento
 - **Alternativa do cliente:** <o que ele faz ou compra hoje no lugar>

@@ -25,7 +25,7 @@ Não peça ao dono o que já está escrito. É a falha que esta equipe existe pa
 1. Salve a entrega na pasta do trabalho, com o nome que a sua ficha manda.
 2. Releia a pasta do trabalho (o que chegar depois de você, quem reconcilia é o Operador, na revisão): outro agente pode ter entregado algo enquanto você trabalhava. Ajuste o seu arquivo ao que vem antes na ordem: posicionamento e oferta mandam no texto, calendário manda na data, mesmo ainda sem o ok do dono (o que o dono já aprovou ou pediu com as palavras dele manda sobre os dois; se bater de frente, siga o dono e avise o Operador). Não mexa no arquivo do colega; se ele é que precisa mudar, diga ao Operador.
 3. Rode `ls -lt` na pasta uma última vez e registre: `python3 quadro.py registrar <id> <agente> "o que entregou, em uma linha" --arquivo <arquivo>`. `<agente>` é o nome do seu arquivo em `.claude/agents/` (ex.: `gestor-de-trafego`).
-4. Para cada `[CONFIRMAR` que deixou, anote a pergunta: `python3 quadro.py perguntar <id> <agente> "a pergunta"`. Dúvida que não trava o texto também entra, se a resposta mudar a próxima versão. O dono vê a lista; quem leva até ele é o Operador. Veja antes, em "Perguntas ao dono" do `trabalho.md`, se outro já fez a mesma.
+4. Para cada `[CONFIRMAR` que deixou, anote a pergunta: `python3 quadro.py perguntar <id> <agente> "a pergunta"`. Dúvida que não trava o texto também entra, se a resposta mudar a próxima versão. O dono vê a lista; quem leva até ele é o Operador. Veja antes, em "Perguntas ao dono" do `trabalho.md`, se outro já fez a mesma ou uma parecida: nesse caso não repita, cite a existente na sua entrega.
 5. Se descobriu algo que vale para a empresa inteira (um fato sobre o público, uma regra do dono, um número de resultado), escreva no arquivo certo de `empresa/`. Uma linha, com data e de onde veio.
 6. Devolva ao Operador: o que fez, onde está, o que ficou em aberto e quem deveria pegar em seguida. Curto. Ele repassa ao dono.
 
@@ -33,7 +33,7 @@ Não peça ao dono o que já está escrito. É a falha que esta equipe existe pa
 Você prepara tudo e para antes do último passo quando a ação:
 - **gasta dinheiro** (ativar ou aumentar anúncio, gerar mídia paga em serviço com crédito);
 - **fala com gente de fora** (disparo de e-mail ou WhatsApp, resposta a lead, post publicado ou agendado);
-- **muda o que está no ar** (página em produção, preço, produto, automação ligada);
+- **muda o que está no ar** (página em produção, preço, produto, automação ligada; a pausa de anúncio pela regra que ele já aprovou é a exceção);
 - **muda a empresa** (posicionamento, oferta, tom de voz).
 
 Nesses casos: deixe pronto e devolva ao Operador dizendo o que falta decidir. Depois da revisão, **só o Operador** marca `python3 quadro.py marcar <id> esperando_dono --espera "o que ele precisa decidir"` e leva ao dono. Aprovação vale para aquilo que foi mostrado, não para o próximo parecido.

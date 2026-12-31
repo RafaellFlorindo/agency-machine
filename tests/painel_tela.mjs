@@ -6,7 +6,7 @@ const pp = req(fs.existsSync(path.join(process.env.NODE_PATH || 'estudio/.ferram
 const REPO = path.resolve(import.meta.dirname, '..'), FOTOS = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'painel-fotos-'));
 fs.mkdirSync(FOTOS, {recursive: true});
 const RAIZ = fs.mkdtempSync(path.join(os.tmpdir(), 'painel-')), env = {...process.env, AGENCY_RAIZ: RAIZ, AGENCY_ABRIR: `python3 -c "import sys;open('${RAIZ}/abriu','w').write(sys.argv[1])"`};
-fs.cpSync(REPO + '/empresa', RAIZ + '/empresa', {recursive: true}); fs.copyFileSync(REPO + '/config.json', RAIZ + '/config.json');
+fs.cpSync(REPO + '/empresa', RAIZ + '/empresa', {recursive: true}); fs.copyFileSync(REPO + '/tests/perfil-modelo.md', RAIZ + '/empresa/perfil.md'); fs.copyFileSync(REPO + '/config.json', RAIZ + '/config.json');
 const py = (...a) => execFileSync('python3', a, {env, cwd: REPO, encoding: 'utf8'}), M = REPO + '/maquina.py', Q = REPO + '/quadro.py';
 const COPY = `# Copy: Demora
 
@@ -79,7 +79,7 @@ try {
   await clicar('Salvar e aprovar'); ok(await tem('Agora: roteiro'), 'edita e aprova num clique'); ok(JSON.parse(fs.readFileSync(pasta(p1) + 'estado.json')).escolhas.gancho === 2, 'gancho escolhido foi gravado');
 
   await ir('#/video/' + p3); ok(await pg.$eval('.saida video', v => v.duration > 5), 'vídeo final toca na página');
-  await ir('#/equipe/' + tr); await clicar('anuncios.md'); ok(!(await pg.$('main .md img')) && await tem('<img src=x'), 'HTML num arquivo aparece como texto'); await pg.type('.agora textarea', 'Noventa por mês'); await clicar('Responder'); await espera(500);
+  await ir('#/equipe/' + tr); await clicar('anuncios.md'); fs.writeFileSync(`${RAIZ}/trabalhos/${tr}/pagina.html`, '<p>oi</p>'); ok(await pg.waitForFunction(() => [...document.querySelectorAll('main a')].some(a => a.href.endsWith('pagina.html')), {timeout: 6000}).then(() => true, () => false), 'página do trabalho ganha link'); ok(!(await pg.$('main .md img')) && await tem('<img src=x'), 'HTML num arquivo aparece como texto'); await pg.type('.agora textarea', 'Noventa por mês'); await clicar('Responder'); await espera(500);
   ok(fs.readFileSync(`${RAIZ}/trabalhos/${tr}/trabalho.md`, 'utf8').includes('**Dono:** Noventa por mês'), 'resposta vai para o trabalho');
   await ir('#/empresa'); await pg.type('#f0-0', 'Clínica Aurora'); await clicar('Salvar perfil'); await espera(500); ok(fs.readFileSync(RAIZ + '/empresa/perfil.md', 'utf8').includes('**Nome:** Clínica Aurora'), 'perfil salvo no arquivo');
   await ir('#/ajustes'); await pg.select('#a1', 'limpo'); await clicar('Salvar ajustes'); await espera(400); ok(JSON.parse(fs.readFileSync(RAIZ + '/config.json')).estilo_reel === 'limpo', 'ajustes salvos');

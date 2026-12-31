@@ -1,6 +1,6 @@
 # Redação
 
-Vale para todo texto que sai da equipe: copy, roteiro, anúncio, post, e-mail, WhatsApp, página, atendimento. Leia antes de escrever e confira antes de entregar.
+Vale para todo texto que o cliente da empresa vai ler ou ouvir: copy, roteiro, anúncio, post, e-mail, WhatsApp, página, atendimento. Em documento interno (plano, pesquisa, relatório) bastam "Frase por frase" e "O que denuncia texto de robô". Leia antes de escrever e confira antes de entregar.
 
 ## Antes de escrever, responda em uma linha cada
 1. **Quem lê, e em que momento do dia?** ("dona de clínica, no celular, entre dois pacientes", e não "empresários")

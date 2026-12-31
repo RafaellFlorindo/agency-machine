@@ -127,7 +127,7 @@ def tudo() -> dict:
         trabalhos.append(dict(m, id=p.name, perguntas=quadro.perguntas(quadro.ler(p)[1])))
     return {"videos": [resumo_video(p, e) for p, e in maquina.todas()], "trabalhos": trabalhos, "config": maquina.config(),
             "estilos": maquina.estilos(), "heygen": catalogo(), "marcas": marcas(), "equipe": equipe(),
-            "empresa_faltam": sum(1 for s in perfil()["secoes"] for c in s["campos"] if not c["valor"]),
+            "empresa_faltam": sum(1 for s in perfil()["secoes"] for c in s["campos"] if c["pendente"]),
             "abre_claude": bool(comando_abrir())}
 
 
@@ -183,8 +183,7 @@ def perfil() -> dict:
             valor = re.sub(r"\n[ \t]+", "\n", valor).strip()
             vazio = re.fullmatch(r"<[^>]*>", valor, re.S)
             dica = valor[1:-1] if vazio else ""
-            # a tabela de contas só conta como respondida quando alguém trocou os <…>
-            campos.append({"nome": nome, "valor": "" if vazio else valor, "dica": dica, "modelo": not vazio and "<" in valor and nome == ""})
+            campos.append({"nome": nome, "valor": "" if vazio else valor, "dica": dica, "pendente": bool(vazio or not valor or re.search(r"<[^<>\n]+>", valor))})
         saida.append({"titulo": titulo, "campos": campos})
     return {"secoes": saida, "versao": versao(md)}
 
