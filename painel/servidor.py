@@ -23,6 +23,7 @@ import sys
 import threading
 import urllib.request
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace as NS
@@ -40,6 +41,11 @@ FOTOS = REPO / "painel" / "fotos"
 ID = r"\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,60}"
 TRAVA = threading.Lock()  # rodar() desvia a saída padrão do processo inteiro: um pedido por vez
 LIMITE = 1_000_000
+IAS = [
+    {"id": "claude", "nome": "Claude", "bin": "claude", "de": "Anthropic", "login": ["auth", "status"], "aprendizado": "Usa os conectores da sua conta do Claude."},
+    {"id": "chatgpt", "nome": "ChatGPT", "bin": "codex", "de": "OpenAI", "login": ["login", "status"], "aprendizado": "Roda pelo Codex, com a sua conta do ChatGPT."},
+    {"id": "antigravity", "nome": "Antigravity", "bin": "agy", "de": "Google", "login": ["login", "--status"], "aprendizado": "Roda com a sua conta do Google."},
+]
 AREAS = ["Estratégia", "Conteúdo", "Aquisição", "Vendas", "Controle"]
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
        "img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
@@ -59,6 +65,64 @@ def texto(p: Path) -> str:
 
 def versao(t: str) -> str:
     return hashlib.sha256(t.encode()).hexdigest()[:16]
+
+
+def ia_escolhida(c: dict | None = None) -> dict:
+    quer = (c or maquina.config()).get("ia")
+    return next((i for i in IAS if i["id"] == quer), IAS[0])
+
+
+def achar(prog: str) -> str | None:
+    """O painel pode ter aberto antes da instalação: procura também onde os instaladores põem os programas."""
+    lugares = [os.environ.get("PATH", ""), str(Path.home() / ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"]
+    lugares += [str(p) for p in sorted((Path.home() / ".nvm/versions/node").glob("*/bin"), reverse=True)]
+    return shutil.which(prog, path=os.pathsep.join(lugares))
+
+
+def perguntar(prog: str, *args: str) -> tuple[int, str]:
+    try:
+        # o codex do npm é um script de Node: precisa achar o node da mesma pasta
+        amb = dict(os.environ, PATH=os.pathsep.join([str(Path(prog).parent), os.environ.get("PATH", "")]))
+        r = subprocess.run([prog, *args], capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL, cwd=str(REPO), env=amb)
+        return r.returncode, r.stdout
+    except (subprocess.SubprocessError, OSError):
+        return -1, ""
+
+
+def heygen_ligado(ia: str, prog: str):
+    """True, False ou None (o programa não conta)."""
+    if ia == "claude":
+        return any("Connected" in perguntar(prog, "mcp", "get", n)[1] for n in ("claude.ai HeyGen", "heygen"))
+    if ia == "chatgpt":
+        try:
+            s = next((x for x in json.loads(perguntar(prog, "mcp", "list", "--json")[1]) if x["name"] == "heygen"), None)
+        except (ValueError, KeyError, TypeError):
+            return None
+        return bool(s and s.get("enabled", True) and s.get("auth_status") not in (None, "not_logged_in", "unsupported"))
+    # o Antigravity diz que o servidor está configurado, mas não se a conta foi autorizada
+    return None if "heygen" in perguntar(prog, "mcp", "list")[1].lower() else False
+
+
+def situacao_ia(i: dict) -> dict:
+    prog = achar(i["bin"])
+    d = {"id": i["id"], "nome": i["nome"], "de": i["de"], "sobre": i["aprendizado"], "instalada": bool(prog), "conectada": False, "heygen": False}
+    if prog:
+        d["conectada"] = perguntar(prog, *i["login"])[0] == 0
+        if d["conectada"]:
+            d["heygen"] = heygen_ligado(i["id"], prog)
+    return d
+
+
+def situacao_maquina() -> dict:
+    fer = REPO / "estudio" / ".ferramentas"
+    chrome = any(Path(c).exists() for c in ("/Applications/Google Chrome.app", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser")) or bool(os.environ.get("CHROME"))
+    with ThreadPoolExecutor(len(IAS)) as ex:
+        ias = list(ex.map(situacao_ia, IAS))
+    return {"ias": ias, "ferramentas": [
+        {"nome": "FFmpeg", "para": "cortar e juntar vídeo", "ok": bool(achar("ffmpeg"))},
+        {"nome": "Node", "para": "gravar as cenas", "ok": bool(achar("node"))},
+        {"nome": "Chrome", "para": "desenhar as cenas", "ok": chrome},
+        {"nome": "Estúdio de edição", "para": "transcrever, montar e revisar", "ok": (fer / "node_modules" / "puppeteer-core").exists() and (fer / ".venv" / "bin" / "python").exists()}]}
 
 
 def catalogo() -> dict:
@@ -130,6 +194,7 @@ def tudo() -> dict:
             "estilos": maquina.estilos(), "heygen": catalogo(), "marcas": marcas(), "equipe": equipe(),
             "empresa_faltam": sum(1 for s in perfil()["secoes"] for c in s["campos"] if c["pendente"]),
             "problemas": [f"producoes/{i}/estado.json" for i in maquina.com_problema()] + [f"trabalhos/{i}/trabalho.md" for i in quadro.com_problema()],
+            "ia": ia_escolhida()["id"], "ias": [{"id": i["id"], "nome": i["nome"]} for i in IAS],
             "abre_claude": bool(comando_abrir())}
 
 
@@ -360,6 +425,10 @@ def salvar_config(d: dict) -> dict:
         c["formato_padrao"] = d["formato_padrao"]
     if "duracao_padrao_s" in d:
         c["duracao_padrao_s"] = inteiro(d["duracao_padrao_s"], 5, 3600, "Duração")
+    if "ia" in d:
+        if not any(i["id"] == d["ia"] for i in IAS):
+            raise Recusa("Essa IA não está na lista.")
+        c["ia"] = d["ia"]
     if "marca_padrao" in d:
         if d["marca_padrao"] and d["marca_padrao"] not in marcas():
             raise Recusa("Essa marca não existe em estudio/marcas.")
@@ -372,26 +441,33 @@ def comando_abrir():
     """Como abrir um terminal. AGENCY_ABRIR troca o programa (os testes usam isso)."""
     if os.environ.get("AGENCY_ABRIR"):
         return shlex.split(os.environ["AGENCY_ABRIR"])
-    if sys.platform == "darwin" and shutil.which("claude"):
+    if sys.platform == "darwin":
         return ["osascript"]
     return None
 
 
 def abrir(d: dict) -> dict:
-    """Abre o Claude Code num terminal, já com o comando. Só frases montadas aqui: nada do navegador vira comando."""
+    """Abre um terminal já com o comando. Só frases montadas aqui: nada do navegador vira comando."""
     oque, ident = d.get("oque"), str(d.get("id") or "")
+    ia = ia_escolhida({"ia": d["ia"]} if d.get("ia") else None)
+    if d.get("ia") and ia["id"] != d["ia"]:
+        raise Recusa("Essa IA não está na lista.")
+    claude, frase, acao = ia["id"] == "claude", None, None
     if oque == "video":
         maquina.escolher(ident if re.fullmatch(ID, ident) else "-")
-        frase = f"/comecar {ident}"
+        frase = f"/comecar {ident}" if claude else f"Leia AGENTS.md e siga .claude/skills/comecar/SKILL.md para a produção {ident}, até o próximo portão ou até o vídeo pronto."
     elif oque == "trabalho":
         if not re.fullmatch(ID, ident) or not (quadro.TRABALHOS / ident).is_dir():
             raise Recusa("Esse trabalho não existe.", 404)
-        frase = f"Continue o trabalho trabalhos/{ident}"
+        frase = ("" if claude else "Leia AGENTS.md. ") + f"Continue o trabalho trabalhos/{ident}"
     elif oque in ("instalar", "avatares", "relatorio"):
-        frase = f"/{oque}"
+        frase = f"/{oque}" if claude else f"Leia AGENTS.md e siga .claude/commands/{oque}.md."
+    elif oque in ("ia-instalar", "ia-heygen", "ia-tudo", "ia-ferramentas"):
+        acao = oque[3:]
     else:
         raise Recusa("Não sei abrir isso.")
-    linha = f"cd {shlex.quote(str(REPO))} && claude {shlex.quote(frase)}"
+    resto = f"abrir {ia['id']} {shlex.quote(frase)}" if frase else "ferramentas" if acao == "ferramentas" else f"{acao} {ia['id']}"
+    linha = f"cd {shlex.quote(str(REPO))} && bash scripts/ia.sh {resto}"
     prog = comando_abrir()
     if not prog or d.get("so_comando"):
         return {"comando": linha, "aberto": False}
@@ -501,6 +577,8 @@ class Pedido(BaseHTTPRequestHandler):
             return self.json(tudo())
         if c == "/api/empresa":
             return self.json(perfil())
+        if c == "/api/maquina":
+            return self.json(situacao_maquina())
         m = re.fullmatch(rf"/api/(videos|trabalhos)/({ID})", c)
         if m:
             if m[1] == "videos" and not (maquina.PRODUCOES / m[2] / "estado.json").is_file():

@@ -1,0 +1,6 @@
+# Vale quando você confia nesta pasta no Codex. Escreve só aqui dentro, com internet (Git, download do avatar).
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+
+[sandbox_workspace_write]
+network_access = true

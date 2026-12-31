@@ -146,7 +146,10 @@ class Painel(unittest.TestCase):
     def test_abrir_so_comando_conhecido(self):
         i = self.novo("Vídeo para abrir no Claude")
         s, d, _ = self.pedir("POST", "/api/abrir", {"oque": "video", "id": i})
-        self.assertTrue(d["aberto"]); self.assertTrue(self.abriu.read_text().endswith(f"claude '/comecar {i}'"))
+        self.assertTrue(d["aberto"]); self.assertTrue(self.abriu.read_text().endswith(f"bash scripts/ia.sh abrir claude '/comecar {i}'"))
+        self.pedir("POST", "/api/abrir", {"oque": "video", "id": i, "ia": "antigravity"}); self.assertIn(f"ia.sh abrir antigravity 'Leia AGENTS.md", self.abriu.read_text())
+        self.pedir("POST", "/api/abrir", {"oque": "ia-tudo", "ia": "chatgpt"}); self.assertTrue(self.abriu.read_text().endswith("ia.sh tudo chatgpt"))
+        self.assertEqual(self.pedir("POST", "/api/abrir", {"oque": "ia-tudo", "ia": "x; ls"})[0], 400)
         self.abriu.unlink()
         for ruim in ({"oque": "video", "id": "x; rm -rf ~"}, {"oque": "video", "id": "../" + i}, {"oque": "trabalho", "id": "$(id)"}, {"oque": "ls"}):
             self.assertIn(self.pedir("POST", "/api/abrir", ruim)[0], (400, 404), ruim)
@@ -248,6 +251,13 @@ class Painel(unittest.TestCase):
         c = json.loads((self.raiz / "config.json").read_text())
         self.assertEqual((c["duracao_padrao_s"], c["marca_padrao"], c["outra"]), (60, None, 1))
         self.assertEqual(self.pedir("POST", "/api/config", {"estilo_reel": "nada"})[0], 400)
+        self.assertEqual(self.pedir("POST", "/api/config", {"ia": "gemini"})[0], 400)
+        self.pedir("POST", "/api/config", {"ia": "chatgpt"}); self.assertEqual(self.pedir("GET", "/api/tudo")[1]["ia"], "chatgpt")
+        self.pedir("POST", "/api/config", {"ia": "claude"})
+
+    def test_outras_ias_enxergam_a_equipe(self):
+        r = subprocess.run([sys.executable, str(REPO / "scripts" / "agentes.py"), "--conferir"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout)
 
 
 if __name__ == "__main__":

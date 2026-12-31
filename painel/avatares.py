@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Atualiza a lista de avatares e vozes do HeyGen que o painel mostra (painel/avatares.json).
 
-O conector do HeyGen só existe dentro do Claude, então quem busca é o Claude (comando /avatares):
-ele chama list_avatar_looks e list_voices, com ownership/type "private", e roda:
+O HeyGen é ligado na IA, não no painel, então quem busca é ela (comando /avatares):
+chama list_avatar_looks e list_voices, com ownership/type "private", e roda:
 
-  python3 painel/avatares.py --da-sessao         # lê as respostas mais recentes na conversa do Claude Code
+  python3 painel/avatares.py --da-sessao         # lê as respostas mais recentes na conversa do Claude Code ou do Codex
   python3 painel/avatares.py respostas.json      # ou de um arquivo {"avatares": {...}, "vozes": {...}}
 
 As fotos e as amostras de voz vão para painel/fotos/ (fora do Git: são de pessoas reais e os links vencem).
@@ -28,32 +28,43 @@ FOTOS = AQUI / "fotos"
 SAIDA = AQUI / "avatares.json"
 
 
-def da_sessao() -> dict:
-    pasta = Path.home() / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(AQUI.parent))
-    arquivos = sorted(pasta.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)
+def respostas(x):
+    """Todas as listas {"items": [...]} que houver dentro de uma linha de conversa, em qualquer formato."""
+    if isinstance(x, str):
+        if '"items"' in x and x.lstrip()[:1] in "[{":
+            try:
+                yield from respostas(json.loads(x))
+            except ValueError:
+                pass
+    elif isinstance(x, dict):
+        if isinstance(x.get("items"), list) and x["items"] and isinstance(x["items"][0], dict):
+            yield x
+        for v in x.values():
+            yield from respostas(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from respostas(v)
+
+
+def da_sessao(casa: Path = Path.home()) -> dict:
+    """Procura nas conversas do Claude Code desta pasta e nas do Codex (ChatGPT), da mais nova para a mais antiga."""
+    arquivos = list((casa / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(AQUI.parent))).glob("*.jsonl"))
+    arquivos += (casa / ".codex" / "sessions").glob("*/*/*/*.jsonl")
     achado: dict = {}
-    for arq in arquivos[:5]:
+    for arq in sorted(arquivos, key=lambda p: p.stat().st_mtime, reverse=True)[:8]:
         deste: dict = {}  # dentro da conversa vale a resposta mais nova; conversa antiga só completa o que falta
-        for linha in arq.open(encoding="utf-8"):
+        for linha in arq.open(encoding="utf-8", errors="replace"):
             if "preferred_orientation" not in linha and "voice_id" not in linha:
                 continue
             try:
-                conteudo = json.loads(linha)["message"]["content"]
-            except (ValueError, KeyError, TypeError):
+                dado = json.loads(linha)
+            except ValueError:
                 continue
-            for c in conteudo if isinstance(conteudo, list) else []:
-                if not isinstance(c, dict) or c.get("type") != "tool_result" or not isinstance(c.get("content"), list):
-                    continue
-                for bloco in c["content"]:
-                    try:
-                        d = json.loads(bloco.get("text", ""))
-                        item = d["items"][0]
-                    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
-                        continue
-                    if "preferred_orientation" in item:
-                        deste["avatares"] = d
-                    elif "voice_id" in item and "mode" in item:
-                        deste["vozes"] = d
+            for d in respostas(dado):
+                if "preferred_orientation" in d["items"][0]:
+                    deste["avatares"] = d
+                elif "voice_id" in d["items"][0] and "mode" in d["items"][0]:
+                    deste["vozes"] = d
         achado = {**deste, **achado}
         if "avatares" in achado and "vozes" in achado:
             break

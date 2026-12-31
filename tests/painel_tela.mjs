@@ -69,7 +69,7 @@ try {
   await clicar('Criar vídeo'); ok(await tem('Pronto para começar'), 'cria e abre a página do vídeo');
   const id = (await pg.url()).split('/').pop(), est = () => JSON.parse(fs.readFileSync(pasta(id) + 'estado.json'));
   ok(est().escolhas.estilo === 'limpo' && (!temAvatar || !!est().escolhas.avatar_id), 'avatar e edição gravados no estado');
-  await clicar('Começar no Claude'); await espera(400); ok(fs.readFileSync(RAIZ + '/abriu', 'utf8').endsWith(`claude '/comecar ${id}'`), 'botão abre o Claude na produção certa');
+  await clicar('Começar no Claude'); await espera(400); ok(fs.readFileSync(RAIZ + '/abriu', 'utf8').endsWith(`ia.sh abrir claude '/comecar ${id}'`), 'botão abre o Claude na produção certa');
   await clicar('Avatar e edição'); await pg.click('details .estilos .opcao:nth-child(2)'); await clicar('Salvar escolhas'); await espera(500); ok(est().escolhas.estilo === 'painel-editorial', 'troca a edição depois de criado');
   fs.writeFileSync(pasta(id) + '01-briefing.md', '# B\n\ntexto'); py(M, 'concluir', 'briefing', '-p', id); ok(await tem('Agora: copy'), 'a página acompanha sozinha quando o Claude avança');
 
@@ -85,6 +85,8 @@ try {
   await ir('#/video/' + p3); ok(await pg.$eval('.saida video', v => v.duration > 5), 'vídeo final toca na página');
   await ir('#/equipe/' + tr); await clicar('anuncios.md'); fs.writeFileSync(`${RAIZ}/trabalhos/${tr}/pagina.html`, '<p>oi</p>'); ok(await pg.waitForFunction(() => [...document.querySelectorAll('main a')].some(a => a.href.endsWith('pagina.html')), {timeout: 6000}).then(() => true, () => false), 'página do trabalho ganha link'); ok(!(await pg.$('main .md img')) && await tem('<img src=x'), 'HTML num arquivo aparece como texto'); await pg.type('.agora textarea', 'Noventa por mês'); await clicar('Responder'); await espera(500);
   ok(fs.readFileSync(`${RAIZ}/trabalhos/${tr}/trabalho.md`, 'utf8').includes('**Dono:** Noventa por mês'), 'resposta vai para o trabalho');
+  await ir('#/ajustes'); ok(await pg.waitForSelector('.ias', {timeout: 15000}).then(() => true, () => false), 'ajustes mostra as três IAs'); await foto('ias');
+  await pg.select('#ia', 'chatgpt'); await espera(600); ok(JSON.parse(fs.readFileSync(RAIZ + '/config.json')).ia === 'chatgpt', 'troca de IA no topo'); await ir('#/video/' + p1); await clicar('Continuar no ChatGPT'); await espera(400); ok(fs.readFileSync(RAIZ + '/abriu', 'utf8').includes('ia.sh abrir chatgpt'), 'botões passam a abrir a IA escolhida'); await pg.select('#ia', 'claude'); await espera(400);
   await ir('#/empresa'); await pg.type('#f0-0', 'Clínica Aurora'); await clicar('Salvar perfil'); await espera(500); ok(fs.readFileSync(RAIZ + '/empresa/perfil.md', 'utf8').includes('**Nome:** Clínica Aurora'), 'perfil salvo no arquivo');
   await ir('#/novo'); await pg.type('#pedido', 'rascunho guardado'); await pg.click('[data-secao=ajustes]'); await espera(500); await pg.select('#a1', 'limpo'); await clicar('Salvar ajustes'); await espera(400); ok(JSON.parse(fs.readFileSync(RAIZ + '/config.json')).estilo_reel === 'limpo', 'ajustes salvos'); await pg.click('.topo .botao'); await espera(500); ok((await pg.$eval('#pedido', e => e.value)) === 'rascunho guardado', 'rascunho do vídeo novo sobrevive aos ajustes');
   ok(!erros.filter(e => !/status of 40/.test(e)).length, 'sem erro no console ' + erros.filter(e => !/status of 40/.test(e)).join(' | '));
