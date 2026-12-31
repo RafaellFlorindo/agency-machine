@@ -55,6 +55,13 @@ V=.ferramentas/.venv/bin/python
 # av 19 tirou o metadata_errors que o faster-whisper 1.2 passa ao abrir o áudio: fica abaixo do 17 (mesma trava do instalar.sh)
 "$V" -m pip install -q --disable-pip-version-check faster-whisper "av<17" numpy opencv-python-headless pillow && ok "faster-whisper, numpy, opencv, pillow"
 
+echo "Recorte de pessoa (palavra atrás da cabeça):"
+# --no-deps: o mediapipe puxaria outro OpenCV por cima do que já está instalado
+MOD=.ferramentas/modelos/selfie_multiclass_256x256.tflite; mkdir -p .ferramentas/modelos
+if { "$V" -c "import mediapipe" 2>/dev/null || { "$V" -m pip install -q --disable-pip-version-check absl-py flatbuffers matplotlib sounddevice certifi && "$V" -m pip install -q --disable-pip-version-check --no-deps mediapipe; }; } \
+  && { [ -s "$MOD" ] || { curl -sSfL -o "$MOD.parte" https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite && mv "$MOD.parte" "$MOD"; }; }; then ok "mediapipe e modelo"
+else echo "  aviso: não instalei; no Palco 3D use cenas \"sobre\" no lugar de \"atras\" (não trava a edição)"; fi
+
 echo "Limpeza de ruído (DeepFilterNet):"
 DFV=0.5.6; DFB=.ferramentas/deepfilter/deep-filter
 case "$(uname -s)-$(uname -m)" in

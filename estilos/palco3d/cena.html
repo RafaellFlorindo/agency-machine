@@ -1,0 +1,31 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../base/comum.css"><link rel="stylesheet" href="../../base/marca.css"><script src="../../base/marca.js"></script>
+<title>cenas</title></head><body><div id="st" class="v"></div>
+<script src="../../base/comum.js"></script><script src="../../base/movimento.js"></script><script src="../../base/three.min.js"></script><script src="../../base/objeto3d.js"></script><script src="../../base/palco3d.js"></script><script src="palavras.js"></script><script src="cenas.js"></script><script>
+// Uma página para todas as cenas: ?c=S1. O começo e o tipo de cada uma estão em cenas.js (o montar.py lê o mesmo arquivo).
+{ // bloco próprio: os nomes daqui não batem com os do estúdio
+const id = new URLSearchParams(location.search).get('c') || CENAS[0].id, i = CENAS.findIndex(x => x.id === id), C = CENAS[i];
+const ini = Math.round(C.de * 30) / 30, fim = CENAS[i + 1] ? Math.round(CENAS[i + 1].de * 30) / 30 : DURACAO, DUR = fim - ini;
+if (['sobre', 'atras'].includes(C.tipo)) $('st').classList.add('alfa');
+const nn = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+/** Quando a palavra é dita, em segundos desta cena. k = 1 para a segunda vez que ela aparece na cena. */
+const F = (s, k = 0) => { const L = PAL.filter(x => nn(x.w) === nn(s) && x.t >= ini - .05 && x.t < fim); if (!L[k]) throw Error(`a palavra "${s}" não é dita na cena ${id}`); return L[k].t - ini; };
+const P = PALCO(), T = THREE;
+
+const cenas = {
+  // atras: o texto fica entre a parede e a pessoa. Deixe a cabeça cobrir só um pedaço da última linha.
+  S1() { P.texto({x: 540, alin: 'centro', y: 212, cor: 'claro', linhas: [{txt: 'duas', t: .1, tam: 236}, {txt: 'palavras.', t: .4, tam: 200}]}); P.som(.1, 'vento', .2); },
+  // palco: tela cheia. Um objeto e uma frase.
+  S2() {
+    P.fundos([[0, 'claro']]);
+    P.texto({x: 80, y: 290, linhas: [{v: 'voz', txt: 'uma', t: .05, tam: 150}, {txt: 'ideia', t: .3, tam: 230}]});
+    P.poe(P.icone({ico: 'chat', tam: 560}), {x: 540, y: 1120, ry: -16, rx: 6, t: .2, de: 'baixo'});
+    P.camera([[0, {s: 1}], [DUR, {s: 1.03}, 'lin']]);
+  },
+  // sobre: o apresentador em tela cheia, com placa, pílula ou frase por cima.
+  S3() { P.poe(P.pilula({texto: 'Nome', sub: 'o que faz', w: 520, h: 240}), {x: 350, y: 1410, ry: 9, rx: 3, deriva: .4, t: .3, de: 'esq', sai: DUR - .3}); },
+};
+cenas[id](); cena(DUR, t => P.quadro(t));
+}
+</script></body></html>

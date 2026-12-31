@@ -48,7 +48,7 @@ python3 maquina.py status        # a produção de vídeo da vez
 | `entrada/` | Onde o dono solta material (copy do ChatGPT, prints, áudio). Mova para a produção e deixe limpa. |
 | `estudio/` | O Motion Studio, estilo Palco 3D (cópia de `motion-studio-palco3d`; versão em `estudio/ORIGEM.md`). Tem o próprio `CLAUDE.md`, que manda na edição. |
 | `estudio/marcas/<marca>/` | Pacote da marca: `marca.css`, `marca.js`, `evolucao.md`, mais `heygen.json` (avatar e voz) e `copy.md` (voz e oferta). |
-| `estilos/` | As edições que o dono escolhe (`estilos.json`): Palco 3D, Painel Editorial e Limpo, com guia e prévia de cada uma (`previas/gerar.sh` refaz). A escolha de cada vídeo está em `escolhas` do estado; o padrão é `estilo_reel` do `config.json`. |
+| `estilos/` | As edições que o dono escolhe (`estilos.json`): Palco 3D, Painel Editorial e Limpo, com guia, kit de montagem e prévia de cada uma (`previas/gerar.sh` refaz). A escolha de cada vídeo está em `escolhas` do estado; o padrão é `estilo_reel` do `config.json`. |
 | `.claude/skills/` | `comecar` e as skills do estúdio (links para `estudio/skills/`). |
 | `scripts/preparar.sh` | Instala as ferramentas de edição nesta máquina. |
 | `scripts/atualizar-estudio.sh` | Compara o `estudio/` com a origem e traz a versão nova. |
