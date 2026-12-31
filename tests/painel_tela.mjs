@@ -73,6 +73,9 @@ try {
   ok(pg.url().endsWith(p2) && !(await pg.$('dialog')), 'busca acha sem acento e abre com Enter'); ok(await pg.$eval('.trilho', e => e.innerText.includes('Três perguntas')), 'o topo mostra onde a pessoa está');
   await pg.click('.lateral-pe .tema'); ok(await pg.evaluate(() => document.documentElement.dataset.tema === 'escuro' && getComputedStyle(document.body).backgroundColor === 'rgb(11, 12, 16)'), 'botão da barra troca o tema');
   const cfg = () => JSON.parse(fs.readFileSync(RAIZ + '/config.json')), seguir = async () => { await pg.click('.pe .forte'); await espera(450); }, abriu = () => fs.readFileSync(RAIZ + '/abriu', 'utf8');
+  // a hélice fica: a página se atualiza a cada 4 s e não pode levar a luz embora
+  await ir('#/inicio'); await espera(9500); ok(await pg.evaluate(() => { const c = document.querySelector('.entrada-luz canvas'); return !!c && c.clientWidth > 100 && !c.getContext('webgl').isContextLost(); }), 'a hélice do começo continua na tela depois de duas atualizações'); await foto('inicio-parado');
+  await pg.evaluate(() => document.querySelector('.entrada-luz canvas').getContext('webgl').getExtension('WEBGL_lose_context').loseContext()); await espera(1800); ok(await pg.evaluate(() => { const c = document.querySelectorAll('.entrada-luz canvas'); return c.length === 1 && !c[0].getContext('webgl').isContextLost(); }), 'a hélice volta se a placa de vídeo derrubar o desenho');
   // começo guiado
   await ir('#/inicio'); await pg.click('input[name=ia-copy][value=chatgpt]'); ok(!(await pg.$('input[name=ia-avatar],input[name=ia-edicao]')) && (await pg.$$('.parte.fixa')).length === 2, 'HeyGen e edição não trocam de IA');
   await seguir(); ok(cfg().ias.copy === 'chatgpt', 'começo: a IA da copy fica gravada'); if (!(await pg.$('#resp'))) { await foto('inicio-computador'); await seguir(); }

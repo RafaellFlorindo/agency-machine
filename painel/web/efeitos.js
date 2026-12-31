@@ -51,10 +51,14 @@ for(int i=0;i<2;i++){float ang=s*8.5-t*.6+float(i)*3.14159265;float dep=.5+.5*co
 float luz=exp(-pow(d/w,2.))*1.25+exp(-d/(w*7.))*.32;col+=mix(i==0?b1:b2,i==0?a1:a2,dep)*luz*(.3+.7*dep)*fade;}
 col*=.7+.6*hash(gl_FragCoord.xy+fract(t*.37)*311.);gl_FragColor=vec4(vec3(.024,.027,.039)+col,1.);}`;
 let luzPronta = null;
-/** Uma só para a página toda: redesenhar a tela não recomeça a animação. */
+/** Uma só para a página toda: redesenhar a tela não recomeça a animação.
+    Só entra depois que a tela nova está na página: posta antes, iria embora com as telas montadas só para comparar. */
+const acenderHelice = () => { const l = document.querySelector('.entrada-luz'); if (l) l.prepend(helice()); };
 function helice() {
   if (luzPronta) return luzPronta;
   const tela = luzPronta = document.createElement('canvas'); tela.className = 'helice'; tela.setAttribute('aria-hidden', 'true');
+  // a placa de vídeo pode derrubar o desenho (o Mac dormiu, muitas abas): começa outro no lugar
+  tela.addEventListener('webglcontextlost', () => { if (luzPronta === tela) luzPronta = null; setTimeout(() => { tela.remove(); acenderHelice(); }, 1000); }, {once: true});
   const gl = tela.getContext('webgl', {antialias: false, premultipliedAlpha: false}); if (!gl) return tela;
   const p = gl.createProgram();
   for (const [tipo, fonte] of [[gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'], [gl.FRAGMENT_SHADER, LUZ]]) { const s = gl.createShader(tipo); gl.shaderSource(s, fonte); gl.compileShader(s); gl.attachShader(p, s); }

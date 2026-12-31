@@ -361,7 +361,7 @@ async function telaInicio() {
     if (foco === true) { scrollTo(0, 0); (c.passo === 2 ? $('#resp') : $('.pergunta h1')).focus({preventScroll: true}); }
   };
   pinta();
-  return {dado: [D.heygen.atualizado, M, D.partes], nos: [h('div.entrada', {}, h('div.entrada-form', {}, h('p.entrada-marca', {}, marca(), h('b.texto-cromo', {}, 'Agency Machine')), cx), h('aside.entrada-luz.estrutura', {}, helice(), palco))], secao: '', titulo: 'Começo'};
+  return {dado: [D.heygen.atualizado, M, D.partes], nos: [h('div.entrada', {}, h('div.entrada-form', {}, h('p.entrada-marca', {}, marca(), h('b.texto-cromo', {}, 'Agency Machine')), cx), h('aside.entrada-luz.estrutura', {}, palco))], secao: '', titulo: 'Começo'};
 }
 
 function avisosCopy(c) {
@@ -558,6 +558,7 @@ async function desenhar(entrou) {
     ultimo = retrato;
     const abertos = entrou ? [] : [...document.querySelectorAll('main details[open]>summary')].map(s => s.textContent);
     $('main').replaceChildren(...r.nos.flat(3).filter(Boolean));
+    acenderHelice();
     document.querySelectorAll('main details>summary').forEach(s => { if (abertos.includes(s.textContent)) s.parentNode.open = true; });
     document.body.classList.toggle('guiado', r.titulo === 'Começo');
     document.title = r.titulo + ' | Agency Machine';
