@@ -3,7 +3,7 @@
 O que todo agente lê antes de trabalhar. Preenchido pelo Operador na instalação (`/instalar`) e mantido pelos estrategistas. Campo com `<…>` ainda não foi respondido: não preencha com chute.
 
 ## Negócio
-- **Nome:** <nome>
+- **Nome:** Ava
 - **O que vende:** <produto ou serviço, em uma frase>
 - **Para quem:** <cliente ideal>
 - **Como ganha dinheiro:** <modelo: assinatura, serviço, infoproduto, comissão…>
