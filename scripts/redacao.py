@@ -58,8 +58,9 @@ def conferir(texto: str, fala: bool = False, segundos: int | None = None) -> dic
             aviso("travessão", l, "use ponto ou vírgula", n)
         if l.count("!") > 1 or (l.count("!") and limpo.count("!") > 2):
             aviso("exclamação", l, "uma, no máximo", n)
-        texto_l = re.sub(r"[*_`>|]", " ", re.sub(r"\[CONFIRMAR[^\]]*\]", "", l))
-        for fr in re.split(r"(?<=[.!?…])\s+", texto_l):
+        cel = l.replace("|", "\n")  # numa tabela, cada célula é uma frase
+        texto_l = re.sub(r"[*_`>]", " ", re.sub(r"\[CONFIRMAR[^\]]*\]|\]\(\S+?\)", "", cel))
+        for fr in re.split(r"(?<=[.!?…])\s+|\s*\n\s*", texto_l):
             q = len(re.findall(r"\w+", fr))
             if q > (22 if fala else 28):
                 aviso("frase comprida", fr, f"{q} palavras; quebre em duas", n)

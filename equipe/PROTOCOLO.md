@@ -15,7 +15,7 @@ Vale para os 15: o Operador e os 14 especialistas. Existe por um motivo: o dono 
 
 ## Ao começar qualquer trabalho
 1. Leia `empresa/perfil.md` inteiro e as últimas entradas de `empresa/decisoes.md`.
-2. Leia `trabalhos/<id>/trabalho.md` e as entregas que já estão na pasta. O que outro agente já fez é o seu ponto de partida, não um rascunho para refazer.
+2. Rode `python3 quadro.py status`: pode haver um vídeo em `producoes/` ou outro trabalho sobre o mesmo assunto. Leia `trabalhos/<id>/trabalho.md` e as entregas que já estão na pasta. O que outro agente já fez é o seu ponto de partida, não um rascunho para refazer.
 3. Se faltar uma informação, procure nessa ordem: `empresa/`, a pasta do trabalho, os sistemas ligados (CRM, conta de anúncio). Só então é pergunta, e a pergunta vai para o Operador, não para o dono.
 4. Falta a entrega de um colega que viria antes (pesquisa, posicionamento)? Não pare: use o que há em `empresa/`, marque como hipótese o que você supôs e diga isso no topo da entrega.
 
@@ -24,7 +24,7 @@ Não peça ao dono o que já está escrito. É a falha que esta equipe existe pa
 ## Ao terminar
 1. Salve a entrega na pasta do trabalho, com o nome que a sua ficha manda.
 2. Releia a pasta do trabalho (o que chegar depois de você, quem reconcilia é o Operador, na revisão): outro agente pode ter entregado algo enquanto você trabalhava. Ajuste o seu arquivo ao que vem antes na ordem: posicionamento e oferta mandam no texto, calendário manda na data, mesmo ainda sem o ok do dono. Não mexa no arquivo do colega; se ele é que precisa mudar, diga ao Operador.
-3. Registre: `python3 quadro.py registrar <id> <agente> "o que entregou, em uma linha" --arquivo <arquivo>`. `<agente>` é o nome do seu arquivo em `.claude/agents/` (ex.: `gestor-de-trafego`).
+3. Rode `ls -lt` na pasta uma última vez e registre: `python3 quadro.py registrar <id> <agente> "o que entregou, em uma linha" --arquivo <arquivo>`. `<agente>` é o nome do seu arquivo em `.claude/agents/` (ex.: `gestor-de-trafego`).
 4. Para cada `[CONFIRMAR` que deixou, anote a pergunta: `python3 quadro.py perguntar <id> <agente> "a pergunta"`. Dúvida que não trava o texto também entra, se a resposta mudar a próxima versão. O dono vê a lista; quem leva até ele é o Operador. Veja antes, em "Perguntas ao dono" do `trabalho.md`, se outro já fez a mesma.
 5. Se descobriu algo que vale para a empresa inteira (um fato sobre o público, uma regra do dono, um número de resultado), escreva no arquivo certo de `empresa/`. Uma linha, com data e de onde veio.
 6. Devolva ao Operador: o que fez, onde está, o que ficou em aberto e quem deveria pegar em seguida. Curto. Ele repassa ao dono.
