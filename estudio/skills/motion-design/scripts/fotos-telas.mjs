@@ -8,7 +8,7 @@ import path from "node:path";
 const [passosArq, saida] = process.argv.slice(2);
 fs.mkdirSync(saida, { recursive: true });
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "painel-"));
-const ch = spawn(process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${dir}/p`, "--hide-scrollbars", "--window-size=1600,900", "about:blank"], { stdio: "ignore" });
+const ch = spawn(process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", "--use-mock-keychain", "--remote-debugging-port=0", `--user-data-dir=${dir}/p`, "--hide-scrollbars", "--window-size=1600,900", "about:blank"], { stdio: "ignore" });
 let alvo, porta;
 for (let i = 0; i < 60 && !alvo; i++) { await new Promise((r) => setTimeout(r, 200)); try { porta ??= fs.readFileSync(`${dir}/p/DevToolsActivePort`, "utf8").split("\n")[0]; alvo = (await (await fetch(`http://127.0.0.1:${porta}/json`)).json()).find((t) => t.type === "page")?.webSocketDebuggerUrl; } catch {} }
 const ws = new WebSocket(alvo); await new Promise((ok) => (ws.onopen = ok));

@@ -82,7 +82,7 @@ const jsonOut = arg("--json", null);
 // ---------------------------------------------------------------- Chrome (padrão do kit/gravar.mjs: porta 0 + DevToolsActivePort)
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hierarquia-"));
-const ch = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${dir}/perfil`, "--hide-scrollbars", "--force-color-profile=srgb", "--window-size=1920,1920", "about:blank"], { stdio: "ignore" });
+const ch = spawn(CHROME, ["--headless=new", "--use-mock-keychain", "--remote-debugging-port=0", `--user-data-dir=${dir}/perfil`, "--hide-scrollbars", "--force-color-profile=srgb", "--window-size=1920,1920", "about:blank"], { stdio: "ignore" });
 let alvo, porta;
 for (let i = 0; i < 75 && !alvo; i++) { await new Promise((r) => setTimeout(r, 200)); try { porta ??= fs.readFileSync(`${dir}/perfil/DevToolsActivePort`, "utf8").split("\n")[0]; alvo = (await (await fetch(`http://127.0.0.1:${porta}/json`)).json()).find((t) => t.type === "page")?.webSocketDebuggerUrl; } catch {} }
 if (!alvo) { console.error("Chrome não abriu"); ch.kill(); process.exit(2); }

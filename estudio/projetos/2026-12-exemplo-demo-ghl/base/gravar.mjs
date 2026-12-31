@@ -29,7 +29,7 @@ const query = arg("--query", ""), eventos = arg("--eventos", null), trabalhos = 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cena-"));
 const erros = [];
 async function abre(nome) {   // um Chrome com a cena carregada
-const ch = spawn(CHROME, ["--headless=new", ...ANGLE, "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--remote-debugging-port=0", `--user-data-dir=${dir}/${nome}`, "--hide-scrollbars", "--window-size=1920,1920", "about:blank"], { stdio: "ignore" });
+const ch = spawn(CHROME, ["--headless=new", "--use-mock-keychain", ...ANGLE, "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--remote-debugging-port=0", `--user-data-dir=${dir}/${nome}`, "--hide-scrollbars", "--window-size=1920,1920", "about:blank"], { stdio: "ignore" });
 // porta 0: o Chrome escolhe uma livre e anota no DevToolsActivePort (com porta sorteada, dois gravadores ao mesmo tempo podiam cair no mesmo Chrome)
 let alvo, porta;
 for (let i = 0; i < 240 && !alvo; i++) { await new Promise((r) => setTimeout(r, 50)); try { porta ??= fs.readFileSync(`${dir}/${nome}/DevToolsActivePort`, "utf8").split("\n")[0]; alvo = (await (await fetch(`http://127.0.0.1:${porta}/json`)).json()).find((t) => t.type === "page")?.webSocketDebuggerUrl; } catch {} }
