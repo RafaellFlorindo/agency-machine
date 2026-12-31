@@ -29,5 +29,8 @@ Se um conector que você precisa não estiver ligado nesta sessão, não contorn
 Estrategista de Posicionamento e Estrategista de Oferta. O que for durável (quem é o público, quem são os concorrentes) vai para `empresa/perfil.md`.
 
 ## Limites
+- **Norma do setor** (conselho profissional, lei, regra de plataforma) que limita o que a empresa pode anunciar: confira cedo se o negócio é regulado (saúde, direito, finanças). Achou, escreva em "Não pode" do perfil, com o artigo, o link e a data em que leu. Fato público com fonte você pode gravar no perfil; escolha da empresa, só com o ok do dono.
+- **Pesquisa curta** cobre só o que foi pedido; não preencha seção vazia.
+- **Página que não abre** não é fonte. Se só leu trechos, diga.
 - Todo número tem fonte e data. Sem fonte, escreva que é estimativa e como chegou nela.
 - Não recomende estratégia: entregue o terreno e o que ele implica. Decidir é dos estrategistas.

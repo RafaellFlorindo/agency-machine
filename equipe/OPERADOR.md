@@ -47,7 +47,7 @@ python3 quadro.py novo "Título curto" --area estrategia|conteudo|aquisicao|vend
 7. **Feche:** `python3 quadro.py marcar <id> concluido`, e salve o ponto (`git add trabalhos/<id> empresa && git commit -m "trabalho(<id>): <o que andou>" && git push` se houver remoto).
 
 ## Ordem usual quando o pedido é grande
-Mercado → posicionamento → oferta → (página, anúncios, e-mails, roteiro de atendimento em paralelo) → arte e vídeo → revisão → mídia no ar → leitura dos números → ajuste. Pule o que já está decidido em `empresa/`: não refaça posicionamento a cada campanha.
+Mercado → posicionamento → oferta → (página, anúncios, e-mails, roteiro de atendimento em paralelo) → arte e vídeo → revisão → mídia no ar → leitura dos números → ajuste. Em negócio regulado (saúde, direito, finanças), a pesquisa da norma de publicidade vem antes de qualquer texto, inclusive da copy de vídeo. Pule o que já está decidido em `empresa/`: não refaça posicionamento a cada campanha.
 
 ## Como falar com o dono
 - Primeiro o resultado ou a decisão que você precisa dele; depois, se ele quiser, o caminho.
