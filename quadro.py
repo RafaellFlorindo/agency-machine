@@ -6,6 +6,7 @@ e qualquer sessão (ou o dono) vê a situação na hora, sem esperar relatório.
 
   python3 quadro.py novo "Campanha de Dia das Mães" [--area aquisicao]
   python3 quadro.py registrar <id> <agente> "o que entregou" [--arquivo anuncios.md]
+  python3 quadro.py perguntar <id> <agente> "o que só o dono sabe"
   python3 quadro.py marcar <id> em_andamento|esperando_dono|concluido|cancelado [--espera "o que o dono precisa decidir"]
   python3 quadro.py status [--json] [--tudo]        # --tudo inclui concluídos e cancelados
   python3 quadro.py ver <id>
@@ -106,6 +107,9 @@ MODELO = """
 ## Andamento
 <!-- Uma linha por entrega. Quem escreve é o quadro.py registrar. -->
 
+## Perguntas ao dono
+<!-- O que falta confirmar. Quem escreve é o quadro.py perguntar. O Operador pergunta tudo de uma vez e apaga a linha respondida. -->
+
 ## Decisões deste trabalho
 <!-- O que foi decidido e por quê. O que valer para a empresa inteira vai também para empresa/decisoes.md. -->
 """
@@ -129,15 +133,31 @@ def cmd_registrar(a) -> None:
     meta, corpo = ler(pasta)
     if a.arquivo and not (pasta / a.arquivo).exists():
         raise Erro(f"O arquivo {a.arquivo} não existe em trabalhos/{pasta.name}/. Salve a entrega antes de registrar.")
-    linha = f"- {agora()[:16].replace('T', ' ')} · **{a.agente}** · {a.texto}" + (f" · `{a.arquivo}`" if a.arquivo else "") + "\n"
-    marca = "## Decisões deste trabalho"
-    if marca not in corpo:
-        corpo += "\n" + linha
-    else:
-        ini, fim = corpo.split(marca, 1)
-        corpo = ini.rstrip("\n") + "\n" + linha + "\n" + marca + fim
-    gravar(pasta, meta, corpo)
+    linha = f"- {agora()[:16].replace('T', ' ')} · **{a.agente}** · {a.texto}" + (f" · `{a.arquivo}`" if a.arquivo else "")
+    gravar(pasta, meta, inserir(corpo, "## Andamento", linha))
     print("registrado")
+
+
+def inserir(corpo: str, secao: str, linha: str) -> str:
+    """Põe a linha no fim da seção (cria a seção se faltar)."""
+    if secao not in corpo:
+        return corpo.rstrip("\n") + f"\n\n{secao}\n{linha}\n"
+    ini, resto = corpo.split(secao, 1)
+    m = re.search(r"\n## ", resto)
+    dentro, fim = (resto[:m.start()], resto[m.start():]) if m else (resto, "")
+    return ini + secao + dentro.rstrip("\n") + "\n" + linha + "\n" + fim
+
+
+def perguntas(corpo: str) -> list[str]:
+    m = re.search(r"## Perguntas ao dono\n(.*?)(?=\n## |\Z)", corpo, re.S)
+    return re.findall(r"^- (.+)$", m.group(1), re.M) if m else []
+
+
+def cmd_perguntar(a) -> None:
+    pasta = achar(a.id)
+    meta, corpo = ler(pasta)
+    gravar(pasta, meta, inserir(corpo, "## Perguntas ao dono", f"- {a.texto} ({a.agente})"))
+    print("pergunta anotada")
 
 
 def cmd_marcar(a) -> None:
@@ -154,7 +174,7 @@ def cmd_marcar(a) -> None:
 
 
 def cmd_status(a) -> None:
-    ts = [dict(m, id=p.name) for p, m in todos()]
+    ts = [dict(m, id=p.name, perguntas=perguntas(ler(p)[1])) for p, m in todos()]
     ps = producoes()
     if not a.tudo:
         ts = [t for t in ts if t["situacao"] in ("em_andamento", "esperando_dono")]
@@ -167,6 +187,12 @@ def cmd_status(a) -> None:
         print("ESPERANDO VOCÊ")
         for t in espera:
             print(f"  {t['id']}: {t['espera']}")
+        print()
+    duvidas = [(t["id"], q) for t in ts if t["situacao"] in ("em_andamento", "esperando_dono") for q in t["perguntas"]]
+    if duvidas:
+        print("PERGUNTAS PARA VOCÊ")
+        for ident, q in duvidas:
+            print(f"  {ident}: {q}")
         print()
     anda = [t for t in ts if t["situacao"] == "em_andamento"]
     if anda:
@@ -202,6 +228,7 @@ def main(argv=None) -> int:
     n.set_defaults(f=cmd_novo)
     r = sub.add_parser("registrar"); r.add_argument("id"); r.add_argument("agente"); r.add_argument("texto"); r.add_argument("--arquivo")
     r.set_defaults(f=cmd_registrar)
+    q = sub.add_parser("perguntar"); q.add_argument("id"); q.add_argument("agente"); q.add_argument("texto"); q.set_defaults(f=cmd_perguntar)
     m = sub.add_parser("marcar"); m.add_argument("id"); m.add_argument("situacao"); m.add_argument("--espera"); m.set_defaults(f=cmd_marcar)
     s = sub.add_parser("status"); s.add_argument("--json", action="store_true"); s.add_argument("--tudo", action="store_true"); s.set_defaults(f=cmd_status)
     v = sub.add_parser("ver"); v.add_argument("id"); v.set_defaults(f=cmd_ver)

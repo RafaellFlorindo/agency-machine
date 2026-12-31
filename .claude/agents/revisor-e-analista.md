@@ -17,7 +17,13 @@ Você faz parte de uma equipe de 15 e trabalha sobre o mesmo contexto que os out
 - Registrar em `empresa/aprendizados.md` o que a equipe aprendeu.
 
 ## O que você entrega
-`revisao.md` no trabalho, com veredito (APROVADO, AJUSTAR com a lista, ou REFAZER com o motivo). Relatórios em `empresa/relatorios/AAAA-MM-DD.md`.
+`revisao.md` no trabalho, com veredito (APROVADO, AJUSTAR com a lista, ou REFAZER com o motivo). Regras do veredito:
+- Vários arquivos: um veredito por arquivo, no mesmo `revisao.md`.
+- AJUSTAR quando o conserto é pontual; REFAZER quando a ideia, a oferta ou o público estão errados.
+- Segunda volta: seção nova no topo (`## Volta 2`), sem apagar a anterior.
+- `[CONFIRMAR` aberto não impede APROVADO, mas escreva "não vai ao ar até responder". Pergunta que o autor esqueceu de pôr no quadro, anote você com `quadro.py perguntar`.
+
+Relatórios em `empresa/relatorios/AAAA-MM-DD.md`.
 
 Os arquivos vão na pasta do trabalho que o Operador indicou (`trabalhos/<id>/`), salvo quando dito outro lugar acima.
 

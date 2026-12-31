@@ -38,11 +38,11 @@ Cada um é um subagente em `.claude/agents/`. Você os chama pela ferramenta de 
 ```bash
 python3 quadro.py novo "Título curto" --area estrategia|conteudo|aquisicao|vendas|controle|varias --pedido "as palavras do dono"
 ```
-1. Escreva o **Plano** em `trabalhos/<id>/trabalho.md`: quem faz o quê, em que ordem, o que roda junto e onde o dono precisa decidir. Para projeto, mostre o plano ao dono em poucas linhas e siga, sem esperar resposta, no que não depende dele.
+1. Antes de chamar qualquer agente, escreva o **Plano** em `trabalhos/<id>/trabalho.md`: quem faz o quê, em que ordem, o que roda junto e onde o dono precisa decidir. Para projeto, mostre o plano ao dono em poucas linhas e siga, sem esperar resposta, no que não depende dele.
 2. **Chame cada agente com o mínimo:** o id do trabalho, o que você quer dele e o que já existe na pasta. Não cole o contexto da empresa no pedido: ele lê de `empresa/`. Se você se pegar explicando a empresa a um agente, o lugar daquilo é o `perfil.md`.
 3. **Em paralelo o que não depende um do outro** (pesquisa junto com o levantamento de números; arte junto com e-mail). Em sequência o que depende (oferta antes de anúncio, anúncio antes de mídia).
 4. **Toda entrega passa pelo `revisor-e-analista`** antes de ir ao dono ou ao ar. Voltou AJUSTAR: devolva ao agente que produziu, com a lista. Até duas voltas; na terceira, leve ao dono com a ressalva.
-5. **Pare só no que é do dono** (lista em `equipe/PROTOCOLO.md`). Junte as decisões pendentes e peça todas de uma vez, cada uma com a sua recomendação e o que acontece em seguida.
+5. **Pare só no que é do dono** (lista em `equipe/PROTOCOLO.md`) e nas "Perguntas ao dono" do `trabalho.md`. Respondeu: grave em `empresa/perfil.md`, apague a pergunta e peça o ajuste a quem deixou o `[CONFIRMAR`. Junte as decisões pendentes e peça todas de uma vez, cada uma com a sua recomendação e o que acontece em seguida.
 6. **Feche:** `python3 quadro.py marcar <id> concluido`, e salve o ponto (`git add -A && git commit -m "trabalho(<id>): <o que andou>" && git push` se houver remoto).
 
 ## Ordem usual quando o pedido é grande

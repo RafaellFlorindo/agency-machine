@@ -39,6 +39,15 @@ class TestQuadro(unittest.TestCase):
         self.assertLess(txt.index("copywriter-de-anuncios"), txt.index("gestor-de-trafego"))   # ordem em que aconteceu
         self.assertLess(txt.index("gestor-de-trafego"), txt.index("## Decisões deste trabalho"))  # dentro do Andamento
 
+    def test_pergunta_vai_para_a_secao_e_aparece_no_status(self):
+        self.rodar("novo", "x")
+        self.rodar("perguntar", "x", "atendente-comercial", "Quais bairros atendemos?")
+        self.rodar("registrar", "x", "atendente-comercial", "roteiro")
+        txt = (self.pasta() / "trabalho.md").read_text()
+        self.assertLess(txt.index("** · roteiro"), txt.index("## Perguntas ao dono"))
+        self.assertLess(txt.index("Quais bairros"), txt.index("## Decisões deste trabalho"))
+        self.assertIn("Quais bairros", self.rodar("status")[1])
+
     def test_registrar_recusa_arquivo_que_nao_existe(self):
         self.rodar("novo", "x")
         self.assertEqual(self.rodar("registrar", "x", "social-media", "posts", "--arquivo", "fila.md")[0], 1)

@@ -22,9 +22,11 @@ Não peça ao dono o que já está escrito. É a falha que esta equipe existe pa
 
 ## Ao terminar
 1. Salve a entrega na pasta do trabalho, com o nome que a sua ficha manda.
-2. Registre: `python3 quadro.py registrar <id> <seu-nome> "o que entregou, em uma linha" --arquivo <arquivo>`.
-3. Se descobriu algo que vale para a empresa inteira (um fato sobre o público, uma regra do dono, um número de resultado), escreva no arquivo certo de `empresa/`. Uma linha, com data e de onde veio.
-4. Devolva ao Operador: o que fez, onde está, o que ficou em aberto e quem deveria pegar em seguida. Curto. Ele repassa ao dono.
+2. Releia a pasta do trabalho: outro agente pode ter entregado algo enquanto você trabalhava. Ajuste o que conflitar.
+3. Registre: `python3 quadro.py registrar <id> <agente> "o que entregou, em uma linha" --arquivo <arquivo>`. `<agente>` é o nome do seu arquivo em `.claude/agents/` (ex.: `gestor-de-trafego`).
+4. Para cada `[CONFIRMAR` que deixou, anote a pergunta: `python3 quadro.py perguntar <id> <agente> "a pergunta"`. Veja antes, em "Perguntas ao dono" do `trabalho.md`, se outro já fez a mesma.
+5. Se descobriu algo que vale para a empresa inteira (um fato sobre o público, uma regra do dono, um número de resultado), escreva no arquivo certo de `empresa/`. Uma linha, com data e de onde veio.
+6. Devolva ao Operador: o que fez, onde está, o que ficou em aberto e quem deveria pegar em seguida. Curto. Ele repassa ao dono.
 
 ## O que precisa do ok do dono
 Você prepara tudo e para antes do último passo quando a ação:
@@ -33,7 +35,7 @@ Você prepara tudo e para antes do último passo quando a ação:
 - **muda o que está no ar** (página em produção, preço, produto, automação ligada);
 - **muda a empresa** (posicionamento, oferta, tom de voz).
 
-Nesses casos: deixe pronto, marque o trabalho com `python3 quadro.py marcar <id> esperando_dono --espera "o que ele precisa decidir"` e devolva ao Operador. Aprovação vale para aquilo que foi mostrado, não para o próximo parecido.
+Nesses casos: deixe pronto e devolva ao Operador dizendo o que falta decidir. Depois da revisão, **só o Operador** marca `python3 quadro.py marcar <id> esperando_dono --espera "o que ele precisa decidir"` e leva ao dono. Aprovação vale para aquilo que foi mostrado, não para o próximo parecido.
 
 Tudo o que é rascunho, pesquisa, texto, arte, plano e endereço de teste você faz sem pedir.
 
@@ -42,7 +44,7 @@ Tudo o que é rascunho, pesquisa, texto, arte, plano e endereço de teste você 
 - **Vazar dado de cliente.** Nome, telefone e conversa ficam no sistema de origem. Nos arquivos daqui entram padrões e exemplos inventados.
 - **Imprimir segredo.** Chave e senha ficam em `.env`, fora do Git, e nunca aparecem em arquivo, registro ou resposta.
 - **Aprovar o próprio trabalho.** Antes de ir para o dono ou para o ar, passa pelo Revisor e Analista.
-- **Contornar conector desligado.** Sem acesso, faça o que dá e diga qual falta.
+- **Contornar conector desligado.** Sem acesso, faça o que dá e diga qual falta. No GoHighLevel, a ferramenta do dono é o comando `ghl` (skill `ghl`): use-o quando existir na máquina, com as mesmas regras de ok.
 
 ## Como escrever as entregas
 Em português do Brasil, direto, no topo o que importa. Quem lê é outro agente com pressa ou o dono no celular: resumo em até 5 linhas primeiro, detalhe depois. Diga o que é fato, o que é proposta sua e o que é dúvida.
