@@ -44,26 +44,26 @@ fs.writeFileSync(`${RAIZ}/trabalhos/${tr}/anuncios.md`, '# Anúncios\n\n| Títul
 const srv = spawn('python3', [REPO + '/painel/servidor.py', '--porta', '0', '--sem-abrir'], {env});
 const url = await new Promise(r => srv.stdout.on('data', d => { const m = String(d).match(/http:\S+/); if (m) r(m[0]); }));
 const chrome = process.env.CHROME || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
-const nav = await pp.launch({executablePath: chrome, headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required']});
-const erros = [], ruim = []; const ok = (c, t) => { console.log((c ? 'ok    ' : 'FALHA ') + t); if (!c) ruim.push(t); };
+const abrir = () => pp.launch({executablePath: chrome, headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required']});
+const nav = await abrir(); const erros = [], ruim = []; const ok = (c, t) => { console.log((c ? 'ok    ' : 'FALHA ') + t); if (!c) ruim.push(t); };
 const pg = await nav.newPage(); await pg.setViewport({width: 1360, height: 900}); await pg.emulateMediaFeatures([{name: 'prefers-color-scheme', value: 'light'}]);
 const ouvir = a => { a.on('console', m => m.type() === 'error' && erros.push(m.text())); a.on('pageerror', e => erros.push(e.message)); a.on('dialog', d => { erros.push('dialogo: ' + d.message()); d.accept(); }); }; ouvir(pg);
 const espera = ms => new Promise(r => setTimeout(r, ms)), tem = t => pg.waitForFunction(x => document.querySelector('main').innerText.includes(x), {timeout: 6000}, t).then(() => true, () => false);
 const ir = async (h, a = pg) => { await a.goto('about:blank'); await a.goto(url + '/' + h, {waitUntil: 'load'}); await a.waitForFunction(() => document.querySelector('main h1, main h2'), {timeout: 6000}); await espera(350); };
+const midia = a => a.waitForFunction(() => [...document.querySelectorAll('main video')].every(v => v.readyState >= 2 && !v.error || !v.offsetParent), {timeout: 6000}).then(() => true, () => false);
 const foto = async (n, a = pg) => { await a.screenshot({path: `${FOTOS}/${n}.png`, fullPage: true}); };
 const clicar = async t => { const b = await pg.evaluateHandle(x => [...document.querySelectorAll('main button, main a, main summary')].find(e => e.textContent.trim().startsWith(x) && e.offsetParent), t); if (!b.asElement()) throw new Error('não achei: ' + t); await b.asElement().click(); await espera(250); };
 const sobra = async (n, l, a = pg) => { const s = await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(s <= 0, `${n} cabe em ${l}px${s > 0 ? ` (sobram ${s}px)` : ''}`); };
 const TELAS = [['videos', '#/'], ['novo', '#/novo'], ['copy', '#/video/' + p1], ['roteiro', '#/video/' + p2], ['pronto', '#/video/' + p3], ['equipe', '#/equipe'], ['trabalho', '#/equipe/' + tr], ['empresa', '#/empresa'], ['ajustes', '#/ajustes']];
 try {
-  // as três rodadas só leem o painel: uma aba para cada, ao mesmo tempo
+  // as três rodadas só leem o painel: um navegador para cada, ao mesmo tempo (em aba de fundo o Chrome não carrega vídeo)
   const rodada = async (pre, tema, vista) => {
-    const ab = pre ? await nav.newPage() : pg; if (pre) ouvir(ab);
+    const n2 = pre ? await abrir() : null, ab = n2 ? await n2.newPage() : pg; if (n2) ouvir(ab);
     await ab.setViewport(vista); await ab.emulateMediaFeatures([{name: 'prefers-color-scheme', value: tema}]);
-    for (const [n, h] of TELAS) { await ir(h, ab); await foto(pre + n, ab); await sobra(pre + n, vista.width, ab); }
-    if (pre) await ab.close();
+    for (const [n, h] of TELAS) { await ir(h, ab); ok(await midia(ab), `${pre + n}: miniaturas e prévias carregam`); await foto(pre + n, ab); await sobra(pre + n, vista.width, ab); }
+    if (n2) await n2.close();
   };
   await Promise.all([rodada('', 'light', {width: 1360, height: 900}), rodada('esc-', 'dark', {width: 1360, height: 900}), rodada('cel-', 'light', {width: 390, height: 844, deviceScaleFactor: 1.5})]);
-  await pg.bringToFront();
 
   await ir('#/novo'); await clicar('Criar vídeo'); ok(await tem('Conte em uma frase'), 'sem pedido, avisa e não cria');
   await pg.type('#pedido', 'Vender a mentoria para dono de clínica. Pedir para comentar AGENDA.');
