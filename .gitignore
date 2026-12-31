@@ -15,7 +15,7 @@
 !estudio/skills/**/*.wav
 
 # ferramentas instaladas pelo scripts/preparar.sh
-estudio/.ferramentas/
+estudio/.ferramentas
 estudio/.cache/
 node_modules/
 .venv/

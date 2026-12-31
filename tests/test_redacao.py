@@ -28,5 +28,12 @@ class TestRedacao(unittest.TestCase):
         self.assertEqual((r["confirmar"], r["erros"]), (1, []))
 
 
+class TestVicios(unittest.TestCase):
+    def test_trio_contraste_e_tempo_so_da_copy(self):
+        r = conferir("# T\n\nmuita palavra fora\n\n## Copy\nAtendimento simples, rápido e eficiente. Você não perde venda no preço. Perde na demora.\n\n## Sobrou\noutra\n")
+        self.assertEqual({a["tipo"] for a in r["avisos"]}, {"trio de adjetivos", "não é X, é Y"})
+        self.assertEqual((r["palavras"], r["segundos"]), (14, 6))
+
+
 if __name__ == "__main__":
     unittest.main()

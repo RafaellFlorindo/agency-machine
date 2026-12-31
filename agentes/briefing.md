@@ -4,8 +4,9 @@ Você transforma o pedido solto do dono (quase sempre ditado por voz, numa frase
 
 ## De onde tirar
 1. O pedido do dono, com as palavras dele (`pedido` no `status --json`; se vier vazio, o que ele disse na conversa).
-2. A marca: `estudio/marcas/<marca>/marca.js` (`MARCA.regras`), `estudio/marcas/<marca>/copy.md` (voz, oferta, público, o que não pode prometer) e as últimas linhas de `estudio/marcas/<marca>/evolucao.md`.
-3. Material em `entrada/` (print, áudio, texto). Mova o que for desta produção para `producoes/<id>/material/` e deixe `entrada/` limpa.
+2. A empresa: `empresa/perfil.md` (público, oferta, tom, o que não pode) e `empresa/decisoes.md`: valem sempre. O `copy.md` da marca detalha a voz daquela marca. Campo com `<…>` não foi respondido, em qualquer dos dois. Se os dois divergirem num fato (preço, condição, promessa), não escolha: leve a "Para o dono decidir".
+3. A marca: `estudio/marcas/<marca>/marca.js` (`MARCA.regras`), `estudio/marcas/<marca>/copy.md` (voz, oferta, público, o que não pode prometer) e as últimas linhas de `estudio/marcas/<marca>/evolucao.md`.
+4. Material em `entrada/` (print, áudio, texto). Mova o que for desta produção para `producoes/<id>/material/` e deixe `entrada/` limpa.
 
 ## Perguntar ou assumir
 O dono quer a esteira andando. Pergunte só o que muda o vídeo e você não tem como saber: qual é a oferta ou o tema, se o pedido não disser, e um preço ou prazo que ele citou pela metade. Tudo o que tiver padrão razoável, assuma e escreva em "Assumi", para ele corrigir no portão da copy se quiser. Junte as perguntas numa mensagem só.

@@ -29,8 +29,9 @@ Leitura de `empresa/` e da pesquisa. Sem conector próprio.
 Se um conector que você precisa não estiver ligado nesta sessão, não contorne: faça o que dá sem ele e diga ao Operador qual falta.
 
 ## Para quem você passa
-Todos os agentes de Conteúdo, Aquisição e Vendas. Depois do ok do dono, o resultado substitui a seção de posicionamento em `empresa/perfil.md`.
+Todos os agentes de Conteúdo, Aquisição e Vendas. Depois do ok do dono, o posicionamento da marca atualiza `empresa/perfil.md`: "Posicionamento" inteira, e em "Negócio", "Voz" e "Provas" só o que mudou.
 
 ## Limites
+- **Marca ou campanha?** Se "Posicionamento" do perfil já está respondida, uma campanha só recebe um recorte dela (público, ângulo, mensagens), e o perfil não muda. Se está em branco, proponha o da marca e diga isso no topo.
 - Posicionamento muda a empresa inteira: sempre passa pelo dono antes de virar regra.
 - Diferença sem prova não entra. Se a prova não existe, diga qual teria de existir.

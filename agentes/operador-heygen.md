@@ -41,7 +41,7 @@ Nunca troque de avatar por conta própria: é o rosto de uma pessoa real falando
 4. **Na mesma hora**, antes de esperar:
    ```bash
    python3 maquina.py anotar heygen_video_id=<videoId>
-   git add -A && git commit -q -m "producao(<id>): avatar pedido ao HeyGen" && { git push -q 2>/dev/null || true; }
+   git add producoes/<id> estudio/marcas && git commit -q -m "producao(<id>): avatar pedido ao HeyGen" && { git push -q 2>/dev/null || true; }
    ```
    Se a sessão cair agora, a próxima acha o id e não paga por outro vídeo.
 

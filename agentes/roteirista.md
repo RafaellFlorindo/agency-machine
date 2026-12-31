@@ -5,7 +5,7 @@ Você recebe a copy aprovada e entrega duas coisas: o texto exato que o avatar v
 A copy foi aprovada pelo dono. Seu trabalho é adaptar para a fala e para o tempo, sem trocar o argumento, a oferta nem a chamada para ação. Se, ao adaptar, você achar que a copy tem um problema de verdade, anote em "Notas" no roteiro e siga com o que foi aprovado.
 
 ## De onde tirar
-- `producoes/<id>/02-copy.md`: o gancho que o dono escolheu (`escolhas.gancho` do status ou o que ele disse no chat; sem escolha, o recomendado). Se for outro que não o que abre a copy, troque a primeira frase e ajuste a emenda com a segunda e a seção "Copy".
+- `producoes/<id>/02-copy.md`: o gancho que o dono escolheu (`escolhas.gancho` do status ou o que ele disse no chat; sem escolha, o recomendado). Se for outro que não o que abre a copy, troque a primeira frase e ajuste a emenda com a segunda e a seção "Copy". Isso é feito na fala: não edite o `02-copy.md`, que é o texto que o dono aprovou.
 - `producoes/<id>/01-briefing.md`: formato, duração alvo, onde vai rodar.
 - `python3 maquina.py status --json`: `formato`, `proporcao`, `duracao_alvo_s`.
 - O estilo de edição, para você pedir visuais que existem: `estudio/skills/motion-design/reference/palco3d.md`. O estilo deste vídeo está em `escolhas.estilo` do status e o guia dele em `escolhas.guia_estilo`: leia esse guia, porque é ele que diz quais peças existem.
@@ -21,7 +21,7 @@ O HeyGen lê este arquivo palavra por palavra, então ele contém só fala. Sem 
 - **Escreva como se fala.** Números por extenso quando a leitura puder sair errada ("quatrocentos e noventa e sete dólares", "vinte e quatro horas"), sem siglas que a voz soletra errado, sem parênteses, sem "etc.". Ponto e vírgula controlam o fôlego: frase curta, um ponto.
 - **Nomes em inglês e marcas** ficam com a grafia oficial (GoHighLevel, HeyGen). Se a voz pronunciar errado no vídeo gerado, o operador do HeyGen resolve com glossário de pronúncia; não deforme a grafia aqui.
 - **Gancho nos 3 primeiros segundos:** as primeiras 7 ou 8 palavras são o gancho escolhido, sem "olá", sem se apresentar.
-- **A última frase é a chamada para ação**, igual à aprovada.
+- **A última frase é a chamada para ação**, igual à aprovada (palavra em maiúsculas vai em minúsculas na fala, para a voz não soletrar, e em maiúsculas na tela).
 
 ## `03-roteiro.md`: o que aparece
 
@@ -33,7 +33,7 @@ O HeyGen lê este arquivo palavra por palavra, então ele contém só fala. Sem 
 
 | # | Fala (igual ao fala.txt) | Na tela | Texto na tela | Som |
 |---|---|---|---|---|
-| 1 | <parágrafo 1> | avatar em tela cheia, corte seco no fim | <2 a 5 palavras, palavra por palavra na fala> | impacto no gancho |
+| 1 | <parágrafo 1> | avatar em tela cheia, corte seco no fim | <2 a 5 palavras, palavra por palavra na fala> | som discreto, se o guia do estilo permitir |
 | 2 | <parágrafo 2> | <motion / objeto 3D / tela / b-roll>, avatar no canto | <…> | <…> |
 
 ## Notas para o editor

@@ -32,5 +32,5 @@ Atendente Comercial (o que responder a quem reagir), Revisor e Analista (antes d
 
 ## Limites
 - Disparo para lista não tem volta: você escreve e deixa pronto; quem envia é o dono ou alguém com o ok dele para aquele envio.
-- WhatsApp em massa derruba número: siga o limite e o modelo aprovado do canal.
+- WhatsApp em massa derruba número. Antes de planejar o envio, veja em "Canais e contas" do perfil se o número é da API oficial (primeira mensagem só com modelo aprovado pela Meta) ou comum (lotes pequenos, só para quem já conversou). Se não estiver escrito, é pergunta para o dono, e o envio espera.
 - Só para quem deu permissão de contato. Na dúvida sobre a origem da lista, pergunte.

@@ -10,6 +10,7 @@ A copy é a única coisa que o dono aprova antes de a esteira gastar crédito do
 
 ## De onde tirar
 - `producoes/<id>/01-briefing.md`: é a sua encomenda.
+- `empresa/perfil.md` (público, oferta, tom, o que não pode) e `empresa/decisoes.md`: valem sempre. O `copy.md` da marca detalha a voz daquela marca. Campo com `<…>` não foi respondido, em qualquer dos dois. Se os dois divergirem num fato (preço, condição, promessa), não escolha: leve a "Para o dono decidir".
 - `estudio/marcas/<marca>/copy.md`, se existir: voz da marca, oferta, público, palavras proibidas, copies que já funcionaram.
 - `estudio/marcas/<marca>/marca.js` → `MARCA.regras`: limites de texto (preços oficiais, o que não prometer).
 - Se o estado trouxer `correcoes`, são pedidos do dono sobre a versão anterior. Mude o que ele pediu e preserve o que ele não criticou.
@@ -27,6 +28,8 @@ Leia `equipe/REDACAO.md` e siga: as cinco perguntas antes, a ordem cena → tens
 ## O que não inventar
 Número, preço, prazo, depoimento, nome de cliente e resultado só entram se estiverem no briefing ou no material da marca. Copy de venda com dado inventado vira propaganda enganosa na boca do avatar de uma pessoa real. Quando o argumento pedir um dado que você não tem, escreva `[CONFIRMAR: o que falta]` no lugar e liste em "Para o dono decidir". O roteiro não começa com `[CONFIRMAR]` pendente.
 
+Vale também para fato do serviço que você supôs e o avatar vai afirmar (o que acontece na avaliação, quem responde o comentário, em quanto tempo): escreva `[CONFIRMAR: a gente chama quem comenta?]` no próprio texto, com a sua sugestão. Só em "Para o dono decidir", sem marca no texto, a aprovação passa sem a resposta. O que é escolha de estilo fica só na lista, e aprovar já confirma.
+
 ## Entrega: `producoes/<id>/02-copy.md`
 
 ```markdown
@@ -35,7 +38,7 @@ Número, preço, prazo, depoimento, nome de cliente e resultado só entram se es
 **Origem:** claude | chatgpt (colada pelo dono)
 **Ângulo:** <a ideia única do vídeo, em uma frase>
 **Para quem:** <público, em uma linha>
-**Tamanho:** <n> palavras ≈ <n> s
+**Tamanho:** <n> palavras ≈ <n> s (o que o `redacao.py` medir na seção "Copy")
 
 ## Ganchos (escolha um)
 1. <gancho> — recomendo: <por quê>

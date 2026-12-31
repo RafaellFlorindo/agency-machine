@@ -9,7 +9,7 @@ Vale para todo texto que sai da equipe: copy, roteiro, anúncio, post, e-mail, W
 4. **Por que acreditaria?** Um fato, um mecanismo ou uma demonstração. Se não existe, o texto promete menos.
 5. **O que ela faz em seguida?** Uma ação só.
 
-Se a resposta 2 ou 4 não está em `empresa/` nem no briefing, é pergunta para o dono, não espaço para inventar.
+Se a resposta 2 ou 4 não está em `empresa/` nem no briefing, é pergunta para o dono, não espaço para inventar. Não pare por isso: escreva com o que há, deixe a suposição visível e anote a pergunta (no vídeo, em "Para o dono decidir"; num trabalho, com `quadro.py perguntar`).
 
 ## A ordem que convence
 **Cena → tensão → virada → como funciona → prova → ação.**
@@ -30,7 +30,7 @@ O gancho promete algo que o texto cumpre. Mecânicas que funcionam, para variar 
 |---|---|
 | Cena | "Seu melhor lead escreveu às onze da noite e você viu às nove da manhã." |
 | Contradição | "Quanto mais rápido você responde, menos precisa dar desconto." |
-| Erro nomeado | "Você não perde venda no preço. Perde no segundo dia sem retorno." |
+| Erro nomeado | "Mandar o preço e esperar o cliente voltar é o jeito mais caro de vender." |
 | Demonstração | "Vou mandar uma mensagem agora e contar quanto demora a resposta." |
 | Pergunta que já tem resposta | "Quantos orçamentos você mandou este mês e nunca mais falou?" |
 
@@ -58,7 +58,7 @@ Reescreva quando aparecer:
 ```bash
 python3 scripts/redacao.py <arquivo> [--fala --segundos 45]
 ```
-O script acha os vícios acima, frase comprida, `[CONFIRMAR` aberto e, com `--fala`, o tempo do texto falado. Ele aponta; quem decide é você: se uma marca é intencional, deixe. Depois do script, leia em voz alta: onde você tropeçar ou sentir vergonha de dizer a um cliente, reescreva.
+O script acha a maior parte dos vícios acima, frase comprida, `[CONFIRMAR` aberto e, com `--fala`, o tempo do texto falado. Num arquivo com a seção "Copy", o tempo é o dela. Ele aponta; quem decide é você: se uma marca é intencional, deixe. Depois do script, leia em voz alta: onde você tropeçar ou sentir vergonha de dizer a um cliente, reescreva.
 
 ## Antes e depois
 > **Antes:** "Descubra como nossa solução inteligente transforma o atendimento da sua clínica, tornando tudo mais simples, rápido e eficiente!"

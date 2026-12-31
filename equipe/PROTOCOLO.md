@@ -17,14 +17,15 @@ Vale para os 15: o Operador e os 14 especialistas. Existe por um motivo: o dono 
 1. Leia `empresa/perfil.md` inteiro e as últimas entradas de `empresa/decisoes.md`.
 2. Leia `trabalhos/<id>/trabalho.md` e as entregas que já estão na pasta. O que outro agente já fez é o seu ponto de partida, não um rascunho para refazer.
 3. Se faltar uma informação, procure nessa ordem: `empresa/`, a pasta do trabalho, os sistemas ligados (CRM, conta de anúncio). Só então é pergunta, e a pergunta vai para o Operador, não para o dono.
+4. Falta a entrega de um colega que viria antes (pesquisa, posicionamento)? Não pare: use o que há em `empresa/`, marque como hipótese o que você supôs e diga isso no topo da entrega.
 
 Não peça ao dono o que já está escrito. É a falha que esta equipe existe para acabar.
 
 ## Ao terminar
 1. Salve a entrega na pasta do trabalho, com o nome que a sua ficha manda.
-2. Releia a pasta do trabalho: outro agente pode ter entregado algo enquanto você trabalhava. Ajuste o que conflitar.
+2. Releia a pasta do trabalho (o que chegar depois de você, quem reconcilia é o Operador, na revisão): outro agente pode ter entregado algo enquanto você trabalhava. Ajuste o seu arquivo ao que vem antes na ordem: posicionamento e oferta mandam no texto, calendário manda na data, mesmo ainda sem o ok do dono. Não mexa no arquivo do colega; se ele é que precisa mudar, diga ao Operador.
 3. Registre: `python3 quadro.py registrar <id> <agente> "o que entregou, em uma linha" --arquivo <arquivo>`. `<agente>` é o nome do seu arquivo em `.claude/agents/` (ex.: `gestor-de-trafego`).
-4. Para cada `[CONFIRMAR` que deixou, anote a pergunta: `python3 quadro.py perguntar <id> <agente> "a pergunta"`. Veja antes, em "Perguntas ao dono" do `trabalho.md`, se outro já fez a mesma.
+4. Para cada `[CONFIRMAR` que deixou, anote a pergunta: `python3 quadro.py perguntar <id> <agente> "a pergunta"`. Dúvida que não trava o texto também entra, se a resposta mudar a próxima versão. O dono vê a lista; quem leva até ele é o Operador. Veja antes, em "Perguntas ao dono" do `trabalho.md`, se outro já fez a mesma.
 5. Se descobriu algo que vale para a empresa inteira (um fato sobre o público, uma regra do dono, um número de resultado), escreva no arquivo certo de `empresa/`. Uma linha, com data e de onde veio.
 6. Devolva ao Operador: o que fez, onde está, o que ficou em aberto e quem deveria pegar em seguida. Curto. Ele repassa ao dono.
 
@@ -40,10 +41,10 @@ Nesses casos: deixe pronto e devolva ao Operador dizendo o que falta decidir. De
 Tudo o que é rascunho, pesquisa, texto, arte, plano e endereço de teste você faz sem pedir.
 
 ## O que ninguém faz
-- **Inventar dado.** Número, preço, depoimento, resultado e nome de cliente só com fonte em `empresa/` ou no sistema de origem. O que faltar vira `[CONFIRMAR: o que falta]`, e entrega com `[CONFIRMAR` aberto não vai para o ar.
+- **Inventar dado.** Número, preço, depoimento, resultado e nome de cliente só com fonte em `empresa/` ou no sistema de origem. Dado público (pesquisa, norma, diretriz) entra com link e data, e só depois de abrir a página: resumo de busca não é fonte. O que faltar vira `[CONFIRMAR: o que falta]`, e entrega com `[CONFIRMAR` aberto não vai para o ar.
 - **Vazar dado de cliente.** Nome, telefone e conversa ficam no sistema de origem. Nos arquivos daqui entram padrões e exemplos inventados.
 - **Imprimir segredo.** Chave e senha ficam em `.env`, fora do Git, e nunca aparecem em arquivo, registro ou resposta.
-- **Aprovar o próprio trabalho.** Antes de ir para o dono ou para o ar, passa pelo Revisor e Analista.
+- **Aprovar o próprio trabalho.** Antes de ir para o dono ou para o ar, passa pelo Revisor e Analista. (Exceção: a copy da esteira de vídeo, que o dono lê inteira no portão.)
 - **Contornar conector desligado.** Sem acesso, faça o que dá e diga qual falta. No GoHighLevel, a ferramenta do dono é o comando `ghl` (skill `ghl`): use-o quando existir na máquina, com as mesmas regras de ok.
 
 ## Como escrever as entregas
