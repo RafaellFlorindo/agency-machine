@@ -13,7 +13,7 @@ Veio inteiro, inclusive o projeto de exemplo `projetos/2026-12-exemplo-demo-ghl`
 - Os atalhos `skill`, `skill-edicao`, `skill-arte` etc. (links para `skills/…`), que na origem são criados pelo `instalar.sh`.
 - Por marca: `marcas/<marca>/heygen.json` (avatar e voz) e `marcas/<marca>/copy.md` (voz e oferta para a copy; modelo em `marcas/exemplo/copy.md`).
 - Projetos novos em `projetos/`, um por produção.
-- `--use-mock-keychain` em todo Chrome aberto pelos scripts (`gravar.mjs`, `fotos-telas.mjs`, `fotografar-cena.mjs`, `conferir_hierarquia.mjs`): sem isso o Mac pode abrir a janela "Chaves Não Encontradas" durante a gravação. Ao trazer versão nova da origem, confira se continua.
+- `--use-mock-keychain` em todo Chrome aberto pelos scripts (`gravar.mjs`, `fotos-telas.mjs`, `fotografar-cena.mjs`, `conferir_hierarquia.mjs`): sem isso o Mac pode abrir a janela "Chaves Não Encontradas" durante a gravação. Os mesmos scripts (e o `simular_queda.mjs`) também devolvem a HOME verdadeira antes de abrir o Chrome. Ao trazer versão nova da origem, confira se continua.
 - `skills/motion-design/kit/recortar.py` procura o modelo em `.ferramentas/modelos/` desta pasta antes do `~/motion-studio`.
 
 ## Conferir e atualizar

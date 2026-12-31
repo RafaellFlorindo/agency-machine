@@ -38,6 +38,7 @@ if (semMedida.length) {
   if (!C.fonte) { console.error('corpos com "texto" e sem w/h precisam de "fonte" (ex.: "900 150px Archivo")'); process.exit(1); }
   let pw; for (const p of [null, ...tentar]) { try { pw = p ? req(path.join(p, "playwright-core")) : req("playwright-core"); break; } catch {} }
   const chrome = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome"].find((x) => fs.existsSync(x));
+  process.env.HOME = (await import("node:os")).userInfo().homedir; // com HOME trocada o Mac abre "Chaves Não Encontradas" na tela do dono
   const nav = await pw.chromium.launch({ executablePath: chrome, headless: true });
   const pg = await nav.newPage();
   const fam = (C.fonte.match(/\d+px\s+(.+)$/) || [])[1]?.replace(/['"]/g, "");

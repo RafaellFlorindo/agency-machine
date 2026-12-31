@@ -44,6 +44,7 @@ fs.writeFileSync(`${RAIZ}/trabalhos/${tr}/anuncios.md`, '# Anúncios\n\n| Títul
 const srv = spawn('python3', [REPO + '/painel/servidor.py', '--porta', '0', '--sem-abrir'], {env});
 const url = await new Promise(r => srv.stdout.on('data', d => { const m = String(d).match(/http:\S+/); if (m) r(m[0]); }));
 const chrome = process.env.CHROME || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
+process.env.HOME = os.userInfo().homedir; // com HOME trocada o Mac abre "Chaves Não Encontradas"
 const abrir = () => pp.launch({executablePath: chrome, headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required']});
 const nav = await abrir(); const erros = [], ruim = []; const ok = (c, t) => { console.log((c ? 'ok    ' : 'FALHA ') + t); if (!c) ruim.push(t); };
 const pg = await nav.newPage(); await pg.setViewport({width: 1360, height: 900}); await pg.emulateMediaFeatures([{name: 'prefers-color-scheme', value: 'light'}]);

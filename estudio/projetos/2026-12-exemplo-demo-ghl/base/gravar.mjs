@@ -29,6 +29,7 @@ const query = arg("--query", ""), eventos = arg("--eventos", null), trabalhos = 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cena-"));
 const erros = [];
 async function abre(nome) {   // um Chrome com a cena carregada
+process.env.HOME = (await import("node:os")).userInfo().homedir; // com HOME trocada o Mac abre "Chaves Não Encontradas" na tela do dono
 const ch = spawn(CHROME, ["--headless=new", "--use-mock-keychain", ...ANGLE, "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--remote-debugging-port=0", `--user-data-dir=${dir}/${nome}`, "--hide-scrollbars", "--window-size=1920,1920", "about:blank"], { stdio: "ignore" });
 // porta 0: o Chrome escolhe uma livre e anota no DevToolsActivePort (com porta sorteada, dois gravadores ao mesmo tempo podiam cair no mesmo Chrome)
 let alvo, porta;
