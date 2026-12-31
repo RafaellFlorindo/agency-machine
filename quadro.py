@@ -50,7 +50,7 @@ def slug(texto: str) -> str:
 
 def ler(pasta: Path) -> tuple[dict, str]:
     txt = (pasta / "trabalho.md").read_text(encoding="utf-8")
-    m = re.match(r"---\n(.*?)\n---\n(.*)", txt, re.S)
+    m = re.match(r"\s*---\n(.*?)\n---[ \t]*\n(.*)", txt, re.S)
     if not m:
         raise Erro(f"{pasta.name}/trabalho.md está sem cabeçalho")
     meta = {}
@@ -84,15 +84,31 @@ def achar(ident: str) -> Path:
 def todos() -> list[tuple[Path, dict]]:
     if not TRABALHOS.exists():
         return []
-    lista = [(p.parent, ler(p.parent)[0]) for p in TRABALHOS.glob("*/trabalho.md")]
+    lista = []
+    for p in TRABALHOS.glob("*/trabalho.md"):
+        try:
+            m = ler(p.parent)[0]
+            m["titulo"], m["situacao"]
+            lista.append((p.parent, m))
+        except (Erro, ValueError, KeyError):
+            continue  # cabeçalho quebrado não derruba o quadro; com_problema() conta
     return sorted(lista, key=lambda x: x[1].get("atualizado", ""), reverse=True)
+
+
+def com_problema() -> list[str]:
+    bons = {p for p, _ in todos()}
+    return [p.parent.name for p in sorted(TRABALHOS.glob("*/trabalho.md")) if p.parent not in bons]
 
 
 def producoes() -> list[dict]:
     """Produções da esteira de vídeo (maquina.py), para o quadro mostrar tudo num lugar só."""
     saida = []
     for p in sorted((RAIZ / "producoes").glob("*/estado.json")):
-        e = json.loads(p.read_text(encoding="utf-8"))
+        try:
+            e = json.loads(p.read_text(encoding="utf-8"))
+            e["id"], e["titulo"], e["situacao"], e["etapas"]
+        except (ValueError, KeyError, TypeError):
+            continue
         etapa = next((n for n, i in e["etapas"].items() if i["status"] != "feito"), None)
         espera = etapa if etapa and e["etapas"][etapa]["status"] == "aguardando_aprovacao" else ""
         saida.append({"id": e["id"], "titulo": e["titulo"], "situacao": e["situacao"], "etapa": etapa or "pronta",
@@ -136,7 +152,7 @@ def cmd_registrar(a) -> None:
     meta, corpo = ler(pasta)
     if a.arquivo and not (pasta / a.arquivo).exists():
         raise Erro(f"O arquivo {a.arquivo} não existe em trabalhos/{pasta.name}/. Salve a entrega antes de registrar.")
-    linha = f"- {agora()[:16].replace('T', ' ')} · **{a.agente}** · {a.texto}" + (f" · `{a.arquivo}`" if a.arquivo else "")
+    linha = f"- {agora()[:16].replace('T', ' ')} · **{a.agente}** · {' '.join(a.texto.split())}" + (f" · `{a.arquivo}`" if a.arquivo else "")
     gravar(pasta, meta, inserir(corpo, "## Andamento", linha))
     print("registrado")
 
@@ -159,7 +175,7 @@ def perguntas(corpo: str) -> list[str]:
 def cmd_perguntar(a) -> None:
     pasta = achar(a.id)
     meta, corpo = ler(pasta)
-    gravar(pasta, meta, inserir(corpo, "## Perguntas ao dono", f"- {a.texto} ({a.agente})"))
+    gravar(pasta, meta, inserir(corpo, "## Perguntas ao dono", f"- {' '.join(a.texto.split())} ({a.agente})"))
     print("pergunta anotada")
 
 
@@ -193,6 +209,8 @@ def cmd_marcar(a) -> None:
 
 
 def cmd_status(a) -> None:
+    for i in com_problema():
+        print(f"aviso: trabalhos/{i}/trabalho.md está com o cabeçalho quebrado", file=sys.stderr)
     ts = [dict(m, id=p.name, perguntas=perguntas(ler(p)[1])) for p, m in todos()]
     ps = producoes()
     if not a.tudo:

@@ -71,17 +71,16 @@ Peças do `painel.js` (todas recebem `t`, o segundo em que entram, e `ate`, o se
 
 ## Como montar um reel neste estilo
 
-Dentro do projeto do estúdio (`estudio/projetos/<projeto>/v1/fonte/`), com o avatar já baixado:
+Tudo roda da raiz do repositório, com o projeto do estúdio já criado, o avatar em `v1/bruto.mp4` e a fala em `v1/fonte/roteiro.txt` (`agentes/editor.md`).
 
-1. **Copie o kit** para a pasta `fonte/`: `painel.js`, `painel.css` e o `exemplo/cena.html` como ponto de partida. Troque os caminhos do `<head>` para `../../base/comum.js`, `../../base/comum.css`, `../../base/marca.css` e `../../base/marca.js`.
-2. **Transcreva o avatar** com tempo por palavra (passo 2 da `edicao-video`: `ouvir.py`), para ter o `palavras.json`.
-3. **Escreva o `modos.json`** a partir da coluna "Na tela" do roteiro: `{"modos": [[0, "cheio"], [9.0, "painel"], ...], "corBorda": "#rrggbb"}`. Cada troca cai no começo de uma frase, uns 0,1 s antes da primeira palavra. `corBorda` é a cor de destaque da marca.
-4. **Gere o plano:** `python plano.py fonte/palavras.json fonte/modos.json fonte/plano.js`.
-   Para desenhar antes de o avatar existir: `python plano.py --texto fala.txt modos.json plano.js` (tempos estimados; refaça com os reais depois).
-5. **Escreva a cena** (`cena.html`): uma peça por ideia, com o tempo tirado da fala por `T('palavra', ocorrência)`, nunca chutado.
-6. **Fotografe antes de gravar:** `node base/gravar.mjs foto.mov --html fonte/cena.html --so 12.5` em uns 10 instantes; olhe todas.
-7. **Grave a camada** com fundo transparente: `node base/gravar.mjs v1/camada.mov --html fonte/cena.html --fps 30 --prores --trabalhos 4` (com `NODE_PATH=estudio/.ferramentas/node_modules`).
-8. **Componha:** `estudio/.ferramentas/.venv/bin/python compor.py v1/bruto.mp4 v1/camada.mov fonte/plano.js v1/final.mp4`.
+1. **Prepare:** `bash estilos/painel-editorial/iniciar.sh estudio/projetos/<projeto> painel-editorial` (ou `limpo`). Copia o kit para `v1/fonte/`, transcreve o avatar com as palavras do texto aprovado e o tempo da voz, e deixa `cena.html`, `modos.json`, `plano.js` e `exportar.sh` prontos.
+2. **Escreva o `modos.json`** a partir da coluna "Na tela" do roteiro: `{"modos": [[0, "cheio"], [9.0, "painel"], ...], "corBorda": "#rrggbb"}`. Cada troca cai no começo de uma frase, uns 0,1 s antes da primeira palavra. `corBorda` é a cor de destaque da marca. No Limpo, deixe como está.
+3. **Escreva a cena** (`v1/fonte/cena.html`): uma peça por ideia, com o tempo tirado da fala por `T('palavra', ocorrência)`, nunca chutado. Um reel inteiro montado está em `exemplo/cena.html`.
+4. **Fotografe antes de gravar,** já com o apresentador atrás: `bash estudio/projetos/<projeto>/v1/fonte/exportar.sh foto 0 3 7.5 12 …` grava em `v1/fotos/`. Uns 10 instantes; olhe todas.
+5. **Exporte:** `bash estudio/projetos/<projeto>/v1/fonte/exportar.sh` grava `v1/final.mp4`. Com outro render na máquina, `TRABALHOS=3` antes do comando.
+6. **Confira:** `python3 scripts/conferir_reel.py <id da produção>` depois de copiar o final para a produção.
+
+Para desenhar antes de o avatar existir: `plano.py --texto fala.txt modos.json plano.js` (tempos estimados; refaça com os reais).
 
 ## Regras do estilo
 

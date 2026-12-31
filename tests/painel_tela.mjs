@@ -74,15 +74,19 @@ try {
   fs.writeFileSync(pasta(id) + '01-briefing.md', '# B\n\ntexto'); py(M, 'concluir', 'briefing', '-p', id); ok(await tem('Agora: copy'), 'a página acompanha sozinha quando o Claude avança');
 
   await ir('#/video/' + p1); await clicar('Aprovar copy'); await espera(400); ok(await pg.$eval('#recado', e => e.textContent.includes('preço do plano')), 'dado em aberto trava a aprovação e diz qual');
+  await clicar('Avatar e edição'); await pg.click('details .estilos .opcao:nth-child(3)'); await clicar('Aprovar copy'); ok(await pg.$eval('#recado', e => e.textContent.includes('o avatar e a edição')), 'escolha não salva barra a aprovação');
+  await pg.$eval('#cp', e => { e.value += ' MEU TEXTO'; e.dispatchEvent(new Event('input')); }); await clicar('Salvar escolhas'); await espera(500); ok((await pg.$eval('#cp', e => e.value)).includes('MEU TEXTO'), 'salvar as escolhas não apaga o texto da copy');
+  await pg.click('#g3'); await clicar('Salvar texto'); await espera(600); ok(await pg.$eval('#g3', e => e.checked), 'o começo escolhido continua marcado depois de salvar');
+  await pg.$eval('#cp', e => { e.value += ' DE NOVO'; e.dispatchEvent(new Event('input')); }); fs.appendFileSync(pasta(p1) + '02-copy.md', '\n- ideia nova\n'); await clicar('Salvar texto'); await clicar('Ver a versão nova'); ok(await tem('O que você tinha escrito'), 'copy trocada por baixo: mostra a nova e guarda o que foi escrito');
   await pg.$eval('#cp', e => { e.value = e.value.replace(/\[CONFIRMAR[^\]]*\]/, 'noventa reais'); e.dispatchEvent(new Event('input')); });
-  await pg.click('.gancho:nth-child(2)'); await espera(4500); ok((await pg.$eval('#cp', e => e.value)).includes('noventa'), 'o texto digitado não some com a atualização automática');
+  await pg.click('#g2'); await espera(4500); ok((await pg.$eval('#cp', e => e.value)).includes('noventa'), 'o texto digitado não some com a atualização automática');
   await clicar('Salvar e aprovar'); ok(await tem('Agora: roteiro'), 'edita e aprova num clique'); ok(JSON.parse(fs.readFileSync(pasta(p1) + 'estado.json')).escolhas.gancho === 2, 'gancho escolhido foi gravado');
 
   await ir('#/video/' + p3); ok(await pg.$eval('.saida video', v => v.duration > 5), 'vídeo final toca na página');
   await ir('#/equipe/' + tr); await clicar('anuncios.md'); fs.writeFileSync(`${RAIZ}/trabalhos/${tr}/pagina.html`, '<p>oi</p>'); ok(await pg.waitForFunction(() => [...document.querySelectorAll('main a')].some(a => a.href.endsWith('pagina.html')), {timeout: 6000}).then(() => true, () => false), 'página do trabalho ganha link'); ok(!(await pg.$('main .md img')) && await tem('<img src=x'), 'HTML num arquivo aparece como texto'); await pg.type('.agora textarea', 'Noventa por mês'); await clicar('Responder'); await espera(500);
   ok(fs.readFileSync(`${RAIZ}/trabalhos/${tr}/trabalho.md`, 'utf8').includes('**Dono:** Noventa por mês'), 'resposta vai para o trabalho');
   await ir('#/empresa'); await pg.type('#f0-0', 'Clínica Aurora'); await clicar('Salvar perfil'); await espera(500); ok(fs.readFileSync(RAIZ + '/empresa/perfil.md', 'utf8').includes('**Nome:** Clínica Aurora'), 'perfil salvo no arquivo');
-  await ir('#/ajustes'); await pg.select('#a1', 'limpo'); await clicar('Salvar ajustes'); await espera(400); ok(JSON.parse(fs.readFileSync(RAIZ + '/config.json')).estilo_reel === 'limpo', 'ajustes salvos');
+  await ir('#/novo'); await pg.type('#pedido', 'rascunho guardado'); await pg.click('[data-secao=ajustes]'); await espera(500); await pg.select('#a1', 'limpo'); await clicar('Salvar ajustes'); await espera(400); ok(JSON.parse(fs.readFileSync(RAIZ + '/config.json')).estilo_reel === 'limpo', 'ajustes salvos'); await pg.click('.topo .botao'); await espera(500); ok((await pg.$eval('#pedido', e => e.value)) === 'rascunho guardado', 'rascunho do vídeo novo sobrevive aos ajustes');
   ok(!erros.filter(e => !/status of 40/.test(e)).length, 'sem erro no console ' + erros.filter(e => !/status of 40/.test(e)).join(' | '));
 } catch (e) { ok(false, 'o roteiro parou: ' + e.message); await foto('falha'); }
 finally { await nav.close(); srv.kill(); fs.rmSync(RAIZ, {recursive: true, force: true}); }

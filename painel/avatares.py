@@ -33,6 +33,7 @@ def da_sessao() -> dict:
     arquivos = sorted(pasta.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)
     achado: dict = {}
     for arq in arquivos[:5]:
+        deste: dict = {}  # dentro da conversa vale a resposta mais nova; conversa antiga só completa o que falta
         for linha in arq.open(encoding="utf-8"):
             if "preferred_orientation" not in linha and "voice_id" not in linha:
                 continue
@@ -50,9 +51,10 @@ def da_sessao() -> dict:
                     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
                         continue
                     if "preferred_orientation" in item:
-                        achado["avatares"] = d
+                        deste["avatares"] = d
                     elif "voice_id" in item and "mode" in item:
-                        achado["vozes"] = d
+                        deste["vozes"] = d
+        achado = {**deste, **achado}
         if "avatares" in achado and "vozes" in achado:
             break
     return achado

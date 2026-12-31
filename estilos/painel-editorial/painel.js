@@ -9,7 +9,8 @@
 // no 'painel' ela desenha o fundo e o compor.py encolhe o apresentador para o cartão do canto.
 // Cada peça recebe t (entra) e ate (sai). Posição: x, y, w em pixels de 1080×1920 (cada peça tem um padrão).
 function PAINEL(o = {}) {
-  const st = $('st'); st.classList.add('v', 'pe');
+  const st = $('st'); st.classList.add('v', 'pe'); if (o.estilo) st.classList.add(o.estilo);   // estilo: 'limpo' usa as letras maiores
+  const Y0 = o.estilo === 'limpo' ? 222 : null;
   const TRANS = o.trans ?? .42;                     // duração da troca cheio <-> painel (igual no compor.py)
   const modos = o.modos || [[0, 'cheio']];
   const pecas = [];
@@ -33,20 +34,25 @@ function PAINEL(o = {}) {
   // palavras: [[texto, inicio, fim], ...]
   const W = (o.palavras || []).map(([w, a, b]) => ({ w, a, b }));
   const trechos = []; { let cur = [];
-    const fecha = () => { if (cur.length) trechos.push(cur), cur = []; };
-    W.forEach((x, i) => { const ant = W[i - 1]; if (cur.length && (x.a - ant.b > .45 || cur.length >= (o.porTrecho || 3) || cur.map(c => c.w).join(' ').length + x.w.length > 22)) fecha();
-      cur.push(x); if (/[.!?…:,;]$/.test(x.w)) fecha(); }); fecha(); }
-  const leg = novo('pe-leg', '', { top: px(o.legendaY ?? 1600) });
+    // a quebra não separa a palavrinha do que ela puxa ("e eu | vejo", nunca "dói e | eu vejo")
+    const LIGA = new Set('e o a os as um uma de do da dos das no na nos nas em com sem por para pra que se eu você seu sua meu minha ao à às ou mas não'.split(' '));
+    const fecha = corte => { let resto = []; if (corte) while (cur.length > 1 && LIGA.has(cur[cur.length - 1].w.toLowerCase())) resto.unshift(cur.pop()); if (cur.length) trechos.push(cur); cur = resto; };
+    W.forEach((x, i) => { const ant = W[i - 1]; if (cur.length && x.a - ant.b > .45) fecha(); else if (cur.length >= (o.porTrecho || 3) || (cur.length && cur.map(c => c.w).join(' ').length + x.w.length > 22)) fecha(true);
+      cur.push(x); if (/[.!?…:,;]$/.test(x.w)) fecha(); }); fecha();
+    if (o.trechos) { let i = 0; trechos.length = 0; o.trechos.forEach(n => { trechos.push(W.slice(i, i + n)); i += n; }); if (i !== W.length) throw new Error('trechos somam ' + i + ', a fala tem ' + W.length); } }   // trechos: [3, 2, ...] fixa a quebra à mão
+  // zona segura do Reels: até 1540. No painel a legenda fica embaixo do cartão do apresentador.
+  const LEG = o.legendaY != null ? [o.legendaY, o.legendaY] : [1425, 1525];
+  const leg = novo('pe-leg', '');
   let legAtual = -1;
   const legenda = t => { let i = trechos.findIndex((tr, k) => t >= tr[0].a - .04 && t < (trechos[k + 1] ? Math.min(trechos[k + 1][0].a - .04, tr[tr.length - 1].b + .9) : tr[tr.length - 1].b + .5));
     if (i < 0) { leg.style.visibility = 'hidden'; legAtual = -1; return; }
     const tr = trechos[i]; let at = 0; tr.forEach((x, k) => { if (t >= x.a - .04) at = k; });
     const chave = i * 100 + at; if (chave !== legAtual) { legAtual = chave; leg.innerHTML = tr.map((x, k) => k === at ? `<b>${x.w.replace(/[.,!?…:]+$/, '')}</b>` : x.w.replace(/[.,!?…:]+$/, '')).join(' '); }
-    leg.style.visibility = 'visible'; };
+    leg.style.top = px(Math.round(LEG[0] + (LEG[1] - LEG[0]) * kPainel(t))); leg.style.visibility = 'visible'; };
 
   // ---- modo cheio -----------------------------------------------------------------------------------------
   // título serifado no alto, linha por linha; risco: segundo em que um traço vermelho corta a 1ª linha
-  E.titulo = c => reg(null, (() => { const e = novo('pe-tit', (c.sobre ? `<div class="s">${c.sobre}</div>` : '') + c.linhas.map((l, i) => `<span class="l${i ? ' m' : ''}">${l}</span>`).join(''), { top: px(c.y ?? 150) });
+  E.titulo = c => reg(null, (() => { const e = novo('pe-tit', (c.sobre ? `<div class="s">${c.sobre}</div>` : '') + c.linhas.map((l, i) => `<span class="l${i ? ' m' : ''}">${l}</span>`).join(''), { top: px(c.y ?? Y0 ?? 190) });
     const ls = [...e.querySelectorAll('.l')]; let risco, cabe = false;
     const ajusta = () => { cabe = true; ls.forEach(l => { l.style.display = 'inline-block'; const w = l.offsetWidth; if (w > (c.larg ?? 960)) l.style.fontSize = (parseFloat(getComputedStyle(l).fontSize) * (c.larg ?? 960) / w).toFixed(1) + 'px'; l.style.display = 'block'; }); };
     if (c.risco != null) { risco = document.createElement('div'); risco.className = 'pe-risco'; e.appendChild(risco); }
@@ -55,7 +61,7 @@ function PAINEL(o = {}) {
       if (risco) { const l0 = ls[0], w = l0.offsetWidth * .86; Object.assign(risco.style, { left: px((1080 - w) / 2), top: px(l0.offsetTop + l0.offsetHeight * .52), width: px(w), transform: `scaleX(${eo(p(t, c.risco, c.risco + .28)).toFixed(3)})` }); } }; })());
 
   // pílulas empilhadas no alto: itens [{txt, t, ok}] (ok = bolinha com ✓)
-  E.chips = c => reg(null, (() => { const e = novo('pe-pilha', c.itens.map(i => `<div class="pe-chip">${i.ok ? '<i>✓</i>' : (c.icone ? `<i>${c.icone}</i>` : '')}${i.txt}</div>`).join(''), { top: px(c.y ?? 70) });
+  E.chips = c => reg(null, (() => { const e = novo('pe-pilha', c.itens.map(i => `<div class="pe-chip">${i.ok ? '<i>✓</i>' : (c.icone ? `<i>${c.icone}</i>` : '')}${i.txt}</div>`).join(''), { top: px(c.y ?? Y0 ?? 110) });
     const cs = [...e.children];
     return t => { vis(e, pres(t, c.t, c.ate)); cs.forEach((el, i) => { const a = c.itens[i].t ?? c.t; el.style.opacity = eo(p(t, a, a + .25)).toFixed(3); el.style.transform = `translateY(${((1 - eo(p(t, a, a + .25))) * -14).toFixed(1)}px)`; }); }; })());
   E.chip = c => E.chips({ ...c, itens: [{ txt: c.txt, t: c.t, ok: c.ok }] });
@@ -71,13 +77,14 @@ function PAINEL(o = {}) {
     return t => { entra(e, t, c.t, c.ate, { y: -18 }); ls.forEach((l, i) => { const it = c.itens[i]; const k = eo(p(t, it.t, it.t + .22)); l.style.opacity = k.toFixed(3); l.style.transform = `translateX(${((1 - k) * -14).toFixed(1)}px)`;
       const s = l.querySelector('s'); if (s) { const r = eo(p(t, it.risco, it.risco + .2)); s.style.transform = `scaleX(${r.toFixed(3)})`; l.classList.toggle('x', r > .5); l.style.opacity = (k * (1 - .35 * r)).toFixed(3); } }); }; })());
 
-  // número grande que conta: sobre, de -> a entre conta[0] e conta[1], depois vira o texto 'fim'; sub embaixo
-  E.contador = c => reg(null, (() => { const e = novo('pe-cont', `<div class="s">${c.sobre || ''}</div><div class="n"></div><div class="b">${c.sub || ''}</div>`, { top: px(c.y ?? 130) }); const n = e.querySelector('.n');
-    return t => { vis(e, pres(t, c.t, c.ate, .4, .3)); n.textContent = t >= c.conta[1] && c.fim ? c.fim : num(conta(t, c.conta[0], c.conta[1], c.de || 0, c.a)); }; })());
+  // número grande que conta: sobre, de -> a entre conta[0] e conta[1], depois vira o texto 'fim'; sub embaixo.
+  // PREÇO não conta: use de = a, senão a tela mostra preços errados no caminho
+  E.contador = c => reg(null, (() => { const e = novo('pe-cont', `<div class="s">${c.sobre || ''}</div><div class="n"></div><div class="b">${c.sub || ''}</div>`, { top: px(c.y ?? Y0 ?? 190) }); const n = e.querySelector('.n');
+    return t => { vis(e, pres(t, c.t, c.ate, .4, .3)); n.textContent = t >= (c.conta || [c.t, c.t])[1] && c.fim ? c.fim : num(conta(t, (c.conta || [c.t, c.t])[0], (c.conta || [c.t, c.t])[1], c.de || 0, c.a)); }; })());
 
   // botão de chamada e campo de comentário sendo digitado
-  E.botao = c => reg(null, (() => { const e = novo('pe-btn', `<span>${c.txt}</span>`, { top: px(c.y ?? 1330) }); return t => { const k = pres(t, c.t, c.ate); vis(e, k, 0, .86 + .14 * back(p(t, c.t, c.t + .4))); }; })());
-  E.comentario = c => reg(null, (() => { const e = novo('pe-com', `<i></i><div><small>${c.sobre || 'COMENTÁRIO'}</small><b></b></div>`, { left: px(c.x ?? 60), top: px(c.y ?? 1410) }); const b = e.querySelector('b');
+  E.botao = c => reg(null, (() => { const e = novo('pe-btn', `<span>${c.txt}</span>`, { top: px(c.y ?? 1240) }); return t => { const k = pres(t, c.t, c.ate); vis(e, k, 0, .86 + .14 * back(p(t, c.t, c.t + .4))); }; })());
+  E.comentario = c => reg(null, (() => { const e = novo('pe-com', `<i></i><div><small>${c.sobre || 'COMENTÁRIO'}</small><b></b></div>`, { left: px(c.x ?? 160), top: px(c.y ?? 1225) }); const b = e.querySelector('b');
     return t => { entra(e, t, c.t, c.ate); b.textContent = c.txt.slice(0, Math.round(c.txt.length * p(t, c.digita[0], c.digita[1]))); }; })());
 
   // ---- modo painel ----------------------------------------------------------------------------------------

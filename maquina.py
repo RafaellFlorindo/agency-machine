@@ -119,8 +119,20 @@ def gravar(pasta: Path, estado: dict, evento: str) -> None:
 def todas() -> list[tuple[Path, dict]]:
     if not PRODUCOES.exists():
         return []
-    achadas = [(p.parent, ler(p.parent)) for p in sorted(PRODUCOES.glob("*/estado.json"))]
+    achadas = []
+    for p in sorted(PRODUCOES.glob("*/estado.json")):
+        try:
+            e = ler(p.parent)
+            escolhas(e), etapa_atual(e), e["id"], e["titulo"], e["situacao"], e["marca"], e["duracao_alvo_s"]
+            achadas.append((p.parent, e))
+        except (ValueError, KeyError, TypeError):
+            continue  # um arquivo quebrado (conflito de merge) não derruba os outros; com_problema() conta
     return sorted(achadas, key=lambda x: x[1].get("atualizado_em", ""), reverse=True)
+
+
+def com_problema() -> list[str]:
+    boas = {p for p, _ in todas()}
+    return [p.parent.name for p in sorted(PRODUCOES.glob("*/estado.json")) if p.parent not in boas]
 
 
 def abertas() -> list[tuple[Path, dict]]:
@@ -150,9 +162,16 @@ def video_ok(caminho: Path) -> bool:
     return caminho.is_file() and caminho.stat().st_size >= MIN_VIDEO
 
 
-def em_aberto(copy: str) -> list[str]:
-    """Os [CONFIRMAR: ...] que estão no texto que vai ser dito (copy, ganchos e chamada), sem as notas do fim."""
+GANCHO = re.compile(r"^\s*(?:[-*]\s+)?\**([1-3])[.)]\**\s+(.+)$", re.M)
+
+
+def em_aberto(copy: str, gancho: int | None = None) -> list[str]:
+    """Os [CONFIRMAR: ...] que estão no texto que vai ser dito (copy, ganchos e chamada), sem as notas do fim. Dos ganchos, só conta o escolhido (ou o recomendado)."""
     dito = re.split(r"^## (?:Para o dono decidir|Sobrou)", copy, flags=re.M)[0]
+    linhas = GANCHO.findall(dito)
+    if linhas:
+        fica = str(gancho or next((n for n, t in linhas if re.search("recomend", t, re.I)), linhas[0][0]))
+        dito = GANCHO.sub(lambda m: m[0] if m[1] == fica else "", dito)
     return list(dict.fromkeys(m.strip(" :") for m in re.findall(r"\[CONFIRMAR([^\]]*)\]?", dito)))
 
 
@@ -207,7 +226,7 @@ def proxima(pasta: Path, estado: dict) -> dict:
 
 def cmd_nova(a) -> None:
     c = config()
-    marca = a.marca or c["marca_padrao"]
+    marca = c["marca_padrao"] if a.marca is None else (a.marca or None)
     formato = a.formato or c["formato_padrao"]
     if formato not in ("reel", "longo"):
         raise Erro("formato é 'reel' (9:16) ou 'longo' (16:9)")
@@ -238,6 +257,8 @@ def cmd_nova(a) -> None:
 
 
 def cmd_status(a) -> None:
+    for i in com_problema():
+        print(f"aviso: producoes/{i}/estado.json está ilegível (conflito de merge?)", file=sys.stderr)
     if a.producao is None and not abertas():
         resumo = {"producao": None, "abertas": [], "proxima": {"acao": "criar", "motivo": "nenhuma produção em andamento"}}
         print(json.dumps(resumo, ensure_ascii=False, indent=2) if a.json else "Nenhuma produção em andamento.")
@@ -326,7 +347,7 @@ def cmd_aprovar(a) -> None:
     if info["status"] != "aguardando_aprovacao":
         raise Erro(f"'{a.etapa}' não está esperando aprovação (status: {info['status']}).")
     if a.etapa == "copy":
-        abertos = em_aberto((pasta / "02-copy.md").read_text(encoding="utf-8"))
+        abertos = em_aberto((pasta / "02-copy.md").read_text(encoding="utf-8"), escolhas(estado).get("gancho"))
         if abertos:
             raise Erro("A copy ainda tem dado em aberto: " + "; ".join(abertos) + ". Responda ou tire do texto antes de aprovar.")
     info["status"] = "feito"

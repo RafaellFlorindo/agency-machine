@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -195,6 +196,51 @@ class Painel(unittest.TestCase):
         self.assertNotIn("same-origin", r.getheader("Content-Security-Policy"))
         self.assertEqual(self.pedir("GET", "/api/tudo", Origin="null")[0], 403)
         self.assertEqual(self.pedir("GET", f"/midia/trabalho/{i}/trabalho.md")[0], 404)
+
+    def test_outro_site_nao_esconde_pedido_no_corpo(self):
+        escondido = b'{"pedido": "trabalho criado por outro site"}'
+        dentro = (f"POST /api/trabalhos HTTP/1.1\r\nHost: localhost:{self.porta}\r\nX-Painel: 1\r\nContent-Length: {len(escondido)}\r\n\r\n").encode() + escondido
+        for cab in ("Origin: http://site-ruim.com\r\n", ""):
+            for metodo in ("POST", "GET", "PUT"):
+                s = socket.create_connection(("127.0.0.1", self.porta), 5)
+                s.sendall(f"{metodo} / HTTP/1.1\r\nHost: localhost:{self.porta}\r\n{cab}Content-Length: {len(dentro)}\r\n\r\n".encode() + dentro)
+                resposta = b""
+                try:
+                    while True:
+                        b = s.recv(65536)
+                        if not b:
+                            break
+                        resposta += b
+                except ConnectionResetError:
+                    pass
+                s.close()
+                self.assertEqual(resposta.count(b"HTTP/1."), 1, (metodo, cab))
+        self.assertFalse(list((self.raiz / "trabalhos").glob("*outro-site*")) if (self.raiz / "trabalhos").exists() else [])
+
+    def test_arquivo_quebrado_nao_derruba_o_painel(self):
+        i = self.novo("Vídeo que fica legível no painel")
+        p = self.raiz / "producoes" / "2026-01-01-quebrado"; p.mkdir(); (p / "estado.json").write_text("<<<<<<< HEAD")
+        t = self.raiz / "trabalhos" / "2026-01-01-quebrado"; t.mkdir(parents=True); (t / "trabalho.md").write_text("sem cabeçalho")
+        try:
+            s, d, _ = self.pedir("GET", "/api/tudo")
+            self.assertEqual(s, 200); self.assertIn(i, [v["id"] for v in d["videos"]]); self.assertEqual(len(d["problemas"]), 2)
+            self.assertEqual(self.maquina("status").returncode, 0)
+        finally:
+            shutil.rmtree(p); shutil.rmtree(t)
+
+    def test_copy_fora_do_formato_e_gancho_em_aberto(self):
+        i = self.novo("Vídeo com título diferente na copy", marca="")
+        self.ate_copy(i, COPY.replace("## Copy\n", "## Copy (45 s)\n").replace("2. Quanto custa responder amanhã?", "**2.** Custa [CONFIRMAR: preço]?"))
+        _, v, _ = self.pedir("GET", f"/api/videos/{i}")
+        self.assertTrue(v["copy"]["texto"].startswith("O cliente")); self.assertEqual(len(v["copy"]["ganchos"]), 3); self.assertEqual(v["copy"]["abertos"], [])
+        url = f"/api/videos/{i}/aprovar"
+        self.assertEqual(self.pedir("POST", url, {"versao": v["copy"]["versao"], "gancho": 2})[0], 400)
+        s, v, _ = self.pedir("POST", f"/api/videos/{i}/copy", {"versao": v["copy"]["versao"], "texto": "Texto #marca\n#tag", "gancho": 2, "ganchos": [{"n": 2, "texto": "Custa noventa?"}]})
+        self.assertEqual((s, v["copy"]["ganchos"][1]["texto"], v["escolhas"]["gancho"], v["copy"]["texto"]), (200, "Custa noventa?", 2, "Texto #marca\n#tag"))
+        self.assertEqual(self.pedir("POST", url, {"versao": v["copy"]["versao"], "gancho": 2})[0], 200)
+        j = self.novo("Vídeo com copy sem a seção certa"); self.ate_copy(j, "# Só um texto solto\n\noi")
+        _, v, _ = self.pedir("GET", f"/api/videos/{j}"); self.assertIn("texto solto", v["copy"]["bruto"])
+        self.assertEqual(self.pedir("POST", f"/api/videos/{j}/aprovar", {"versao": v["copy"]["versao"]})[0], 400)
 
     def test_config_preserva_o_resto(self):
         s, _, _ = self.pedir("POST", "/api/config", {"duracao_padrao_s": "60", "marca_padrao": ""})

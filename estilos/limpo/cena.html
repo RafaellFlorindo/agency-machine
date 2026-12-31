@@ -1,0 +1,18 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Cormorant+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../base/comum.css"><link rel="stylesheet" href="../../base/marca.css"><script src="../../base/marca.js"></script>
+<link rel="stylesheet" href="painel.css"><title>01 cena</title></head><body><div id="st"></div>
+<script src="../../base/comum.js"></script><script src="plano.js"></script><script src="painel.js"></script><script>
+const PL = PE_PLANO, nrm = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+// T('palavra', ocorrência): o segundo em que ela é dita. Todo tempo sai daqui, nenhum é chutado.
+const T = (w, k = 0) => { const a = PL.palavras.filter(x => nrm(x[0]) === nrm(w))[k]; if (!a) throw new Error('palavra não achada: ' + w); return a[1]; };
+const E = PAINEL({ palavras: PL.palavras, modos: PL.modos, trans: PL.trans, estilo: 'limpo', escureceTopo: .5 });
+
+// 1. gancho: já na tela no quadro 0 (t negativo), para a abertura não ser só o rosto
+E.titulo({ t: -.8, ate: 3.4, sobre: 'TROQUE: apoio', linhas: ['TROQUE', 'o gancho'] });
+// 2. quem fala, quando se apresenta:   E.chip({ t: T('nome') - .1, ate: T('nome') + 2, y: 1255, txt: 'Nome, profissão' });
+// 3. um momento forte da fala:         E.titulo({ t: T('palavra'), ate: T('outra'), sobre: 'apoio', linhas: ['frase'] });
+// 4. preço (não conta: de = a):        E.contador({ t: T('custa'), ate: T('comente'), sobre: 'Avaliação', de: 120, a: 120, fim: 'R$ 120' });
+// 5. chamada:                          E.comentario({ t: T('comente'), ate: 99, sobre: 'Comente', txt: 'PALAVRA', digita: [T('palavra'), T('palavra') + .45] });
+cena(PL.dur, t => E.quadro(t));
+</script></body></html>

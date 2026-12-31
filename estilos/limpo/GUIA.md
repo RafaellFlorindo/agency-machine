@@ -7,7 +7,9 @@ Usa o kit do Painel Editorial (`estilos/painel-editorial/`), sempre no modo chei
 
 - `modos.json` é sempre `{"modos": [[0, "cheio"]]}`.
 - Peças permitidas: `titulo`, `chip`, `contador` e `comentario`. Nenhuma do modo painel.
-- `escureceTopo: .5` no `PAINEL({...})`, para o rosto ficar claro.
+- `cena.html` já vem com `estilo: 'limpo'` (letra maior, com sombra, na zona segura) e um modelo comentado de cada peça.
+- Preço no `contador` não conta: `de` igual a `a`.
+- Roteiro escrito para outro estilo: aproveite a fala e troque cada cena por título, pílula ou nada. Anote no `ENTREGA.txt`.
 
 ## Regras
 - **Título no gancho** (0 a 3 s) e em mais 1 ou 2 momentos por 30 s. Entre eles, só rosto e legenda.

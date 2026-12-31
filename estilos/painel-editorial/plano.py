@@ -5,7 +5,7 @@
   python plano.py --texto fala.txt modos.json plano.js    # rascunho: tempos estimados (2,6 palavras/s), para desenhar antes do avatar
 
 palavras.json: a transcrição com tempo por palavra do estúdio. Aceita lista de [palavra, inicio, fim],
-lista de {"w"|"word"|"palavra", "start"|"inicio"|"a", "end"|"fim"|"b"} ou {"palavras"|"words": [...]}.
+lista de {"w"|"word"|"palavra", "start"|"inicio"|"a", "end"|"fim"|"e"|"b"} ou {"palavras"|"words": [...]}.
 modos.json:    {"modos": [[0, "cheio"], [9.0, "painel"], ...], "cartao": {...opcional}, "corBorda": "#rrggbb"}
 """
 import json, re, sys
@@ -22,7 +22,7 @@ def normaliza(dado):
         else:
             w = x.get("w") or x.get("word") or x.get("palavra") or x.get("texto")
             a = float(next(x[k] for k in ("start", "inicio", "a", "t") if k in x))
-            b = float(next((x[k] for k in ("end", "fim", "b") if k in x), a + .3))
+            b = float(next((x[k] for k in ("end", "fim", "e", "b") if k in x), a + .3))
         saida.append([str(w).strip(), round(a, 3), round(b, 3)])
     return [p for p in saida if p[0]]
 

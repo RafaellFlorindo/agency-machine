@@ -113,9 +113,10 @@ textarea.fala{font-size:1.1rem;line-height:1.62;min-height:300px}
 .agora>.campo,.agora>div:not(.saida),.agora>details{max-width:860px}
 .agora .acoes{margin-top:20px}
 .ganchos{display:grid;gap:8px;margin:8px 0 26px}
-.gancho{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:12px 14px;border:1.5px solid var(--linha);border-radius:5px;cursor:pointer}
+.gancho{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:12px 14px;border:1.5px solid var(--linha);border-radius:5px}
 .gancho:hover{border-color:#9AA4B4}
 .gancho:has(:checked){border-color:var(--acao);background:#EDF6F5}
+.gancho textarea{min-height:0;field-sizing:content;border:0;background:transparent;padding:2px 4px;resize:none}
 .gancho input{margin:5px 0 0;accent-color:var(--acao);width:17px;height:17px}
 .gancho small{grid-column:2;color:var(--tinta2);font-size:.9rem}
 .medida{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--tinta2);font-size:.93rem;margin:8px 0}

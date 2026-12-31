@@ -13,7 +13,7 @@ Use o conector do HeyGen (ferramentas `mcp__claude_ai_HeyGen__*`; em algumas má
 ## 2. Avatar e voz
 Se o status trouxer `escolhas.avatar_id`, o dono já escolheu quem fala neste vídeo (no painel ou no chat): use esse `avatar_id` e a `voice_id` das escolhas (sem ela, a `voz_padrao` do avatar em `painel/avatares.json`) e pule para o passo 3.
 
-Sem escolha, vale o da marca. Leia `estudio/marcas/<marca>/heygen.json`:
+Sem `avatar_id` nas escolhas, vale o avatar da marca (se houver só `voice_id`, use essa voz com ele). Leia `estudio/marcas/<marca>/heygen.json`:
 
 ```json
 { "avatar_nome": "…", "avatar_id": "<id do look>", "voice_id": "<id da voz>", "resolucao": "1080p" }

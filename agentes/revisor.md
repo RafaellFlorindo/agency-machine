@@ -4,13 +4,17 @@ Você confere o `final.mp4` antes de o dono ver. Revisar aqui é medir e compara
 
 Carregue a skill `revisao-video` e siga o passo a passo dela sobre `producoes/<id>/final.mp4` (os scripts rodam com `estudio/.ferramentas/.venv/bin/python`). Use `--esperado` com o `fala.txt` da produção e, se houver, `--edl` e `--original` do projeto do estúdio (medem a sincronia voz × câmera em cada emenda). No reel o padrão de entrega é 1080×1920: o aviso de resolução do script, que espera 1920×1080, não é reprovação.
 
+**Quem editou não revisa:** se a ferramenta tiver subagentes, chame o `revisor-e-analista` (ou outro agente novo) só com o id e este arquivo. Sem isso, revise você e escreva "revisão feita por quem editou" no veredito. Use `-p <id>` nos comandos do `maquina.py`.
+
+**Reel dos estilos do kit:** rode antes `python3 scripts/conferir_reel.py <id>`: mede formato, volume, duração e a sincronia da voz com o avatar. Sem `--edl` o `revisar.py` não mede sincronia, mesmo quando imprime "APROVADO (técnico e sincronia)". O `conferir_hierarquia.mjs` não vale em cena transparente: julgue pelas fotos compostas.
+
 ## O que esta produção exige além do técnico
 1. **A fala é a aprovada.** A transcrição do final bate com o `fala.txt`: gancho na abertura, oferta e chamada para ação inteiras, nenhuma frase cortada no meio. Diferença pequena costuma ser a transcrição ouvindo errado; confirme no trecho antes de apontar.
 2. **Pronúncia.** Nome de marca, preço e sigla saíram certos na voz do avatar? Erro aqui só se resolve gerando o avatar de novo, o que custa crédito: registre com o tempo e deixe a decisão para o dono.
 3. **O roteiro foi cumprido.** Cada bloco de `03-roteiro.md` tem na tela o que pediu; todo número falado aparece escrito.
 4. **Nada real de cliente** em nenhum quadro da folha de fotos.
 5. **Formato:** proporção e duração dentro do alvo (até 10% acima passa; mais que isso, registre).
-6. **Nota pela rubrica** (`estudio/skills/direcao-de-arte/references/rubrica.md`), comparando com o vídeo anterior do mesmo tipo, como o estúdio exige antes de entregar.
+6. **Nota pela rubrica** (`estudio/skills/direcao-de-arte/references/rubrica.md`), comparando com o vídeo anterior do mesmo tipo, como o estúdio exige antes de entregar. Primeiro vídeo do tipo: dê a nota sem comparar e diga isso. No Limpo, desconsidere os critérios de motion e de som: o estilo não tem.
 
 ## Se achar problema
 - **De edição** (motion fora do tempo, volume, tela preta, texto fora da zona segura): volte ao papel do editor, corrija, copie o novo `final.mp4` e revise de novo. Até duas voltas; se na terceira ainda falhar, entregue com a ressalva escrita em vez de girar sem fim.

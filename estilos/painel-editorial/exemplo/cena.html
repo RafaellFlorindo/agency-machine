@@ -12,8 +12,8 @@ const M1 = PL.modos[1][0], M2 = PL.modos[2][0], M3 = PL.modos[3][0];
 const E = PAINEL({ palavras: PL.palavras, modos: PL.modos, trans: PL.trans });
 
 // 1. gancho (cheio): título grande, risco na palavra "acabou", pílula com a virada
-E.titulo({ t: .1, ate: M1, sobre: 'Se você ainda grava', linhas: ['Todo vídeo', 'na mão'], risco: T('acabou') });
-E.chip({ t: T('esteira'), ate: M1, txt: 'a esteira acabou com isso', icone: '→' });
+E.titulo({ t: .1, ate: M1, sobre: 'Se você ainda grava', y: 215, linhas: ['Todo vídeo', 'na mão'], risco: T('acabou') });
+E.chip({ t: T('esteira'), ate: M1, txt: 'a esteira acabou com isso', icone: '→', y: 120 });
 
 // 2. painel: o que é (número que conta + grade), depois como se liga (árvore + frase)
 const A = T('todos') - .3;

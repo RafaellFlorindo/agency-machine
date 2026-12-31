@@ -12,12 +12,14 @@
 No modo cheio o apresentador ocupa a tela e a camada vai por cima. No modo painel a camada cobre a tela
 e o apresentador encolhe para o cartão do canto, com borda na cor de destaque (--cor).
 --zoom N: no modo cheio, aproxima o apresentador até N% ao longo de cada frase e volta no começo da seguinte.
+--foto S: em vez do vídeo, grava em final (.jpg) o quadro do segundo S já composto; a camada pode ser "-".
 O áudio é o do avatar, normalizado para -14 LUFS. Precisa de ffmpeg, numpy e opencv (estudio/.ferramentas/.venv).
 """
 import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import cv2
@@ -98,6 +100,15 @@ def mascara(w, h, r):
     return m
 
 
+def camada_foto(plano_arq, s):
+    """Fotografa a cena no segundo s, com fundo transparente, e devolve um vídeo de 1 quadro."""
+    fonte = Path(plano_arq).resolve().parent
+    base = fonte.parent.parent / "base" / "gravar.mjs"
+    alvo = Path(tempfile.mkdtemp()) / "f.mov"
+    subprocess.run(["node", str(base), str(alvo), "--html", str(fonte / "cena.html"), "--prores", "--so", str(s)], check=True, stdout=subprocess.DEVNULL)
+    return str(next(alvo.parent.glob("*")))
+
+
 def main():
     a = sys.argv[1:]
     if len(a) < 4:
@@ -110,18 +121,22 @@ def main():
     cor_hex = opcao(a, "--cor", plano.get("corBorda", "#d8c79a")).lstrip("#")
     cor = np.array([int(cor_hex[i:i + 2], 16) for i in (0, 2, 4)], np.float32)
     mbps = opcao(a, "--mbps", "16")
-    dur = min(duracao(avatar), duracao(camada), float(opcao(a, "--ate", "1e9")))
+    foto = float(opcao(a, "--foto", "-1"))
+    if foto >= 0:
+        camada = camada_foto(plano_arq, foto)
+    dur = 1 / FPS if foto >= 0 else min(duracao(avatar), duracao(camada), float(opcao(a, "--ate", "1e9")))
     total = int(dur * FPS)
 
     cobre = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1"
-    pa, prox_a = leitor(avatar, cobre, "rgb24", 3)
+    pa, prox_a = leitor(avatar, (f"trim=start={foto},setpts=PTS-STARTPTS," if foto >= 0 else "") + cobre, "rgb24", 3)
     pc, prox_c = leitor(camada, f"scale={W}:{H},setsar=1", "rgba", 4)
-    enc = subprocess.Popen(
+    enc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-i", "-", "-frames:v", "1", "-q:v", "3", saida]
+                           if foto >= 0 else
         ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
          "-i", avatar, "-map", "0:v", "-map", "1:a?", "-t", f"{total / FPS:.3f}",
          "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p", "-b:v", f"{mbps}M", "-maxrate", f"{float(mbps) * 1.25}M",
          "-bufsize", f"{float(mbps) * 2}M", "-preset", "medium", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-         "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-movflags", "+faststart", saida],
+         "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "320k", "-ac", "2", "-ar", "48000", "-movflags", "+faststart", saida],
         stdin=subprocess.PIPE)
 
     zoom = float(opcao(a, "--zoom", "0")) / 100
@@ -131,8 +146,8 @@ def main():
         fa, fc = prox_a(), prox_c()
         if fa is None or fc is None:
             break
-        if zoom and k_painel(n / FPS, modos, trans) < 0.001:
-            t = n / FPS
+        t = max(foto, 0) + n / FPS
+        if zoom and k_painel(t, modos, trans) < 0.001:
             ini, fim = next(((i, f) for i, f in blocos if i <= t < f), (t, t + 1))
             s = 1 + zoom * min(1.0, (t - ini) / max(fim - ini, 0.1))
             # âncora no rosto (38% da altura), com subpixel para não tremer

@@ -5,6 +5,8 @@ Você pega o vídeo do avatar e o roteiro e entrega o `final.mp4` editado, usand
 Para o estúdio, o vídeo do avatar é uma **gravação de câmera falada** (talking head): quem conduz é a skill `edicao-video`, com os motions do Palco 3D por cima.
 
 ## Antes
+Pode haver mais de um vídeo em produção: use `-p <id>` no fim de todo comando do `maquina.py` (`python3 maquina.py concluir edicao -p <id>`).
+
 1. **Ferramentas:** se `estudio/.ferramentas/` não existir nesta máquina, rode `bash scripts/preparar.sh` (leva alguns minutos na primeira vez). Precisa de Chrome ou Chromium, Node 18+, ffmpeg e Python 3. Se algo faltar e o script não conseguir instalar, pare e diga ao dono o que falta: sem isso não há como gravar cena.
 2. **Avatar nesta máquina:** se `producoes/<id>/avatar/avatar.mp4` não existir (o `status` avisa), baixe de novo pelo `heygen_video_id` seguindo o passo 4 de `agentes/operador-heygen.md`. Não gere outro.
 3. **Leia** `estudio/CLAUDE.md` inteiro e carregue as skills, nesta ordem: `edicao-video` (o passo a passo), `direcao-de-arte` (cartão de direção), `motion-design` (cenas) e `hierarquia-visual` (números). A direção padrão é o Palco 3D: `estudio/skills/motion-design/reference/palco3d.md`, na cor `--m-cor` do `marca.css` da marca.
@@ -34,6 +36,8 @@ Siga a `edicao-video` do passo 2 em diante. O que muda por ser avatar, e não ge
 - **Sincronia pela palavra.** Texto e motion entram no instante da palavra falada, com o tempo tirado de `palavras-final.json`, nunca chutado.
 - **Sem portão no meio.** A skill manda mostrar o mapa e a direção de arte ao dono antes de gravar; nesta esteira ele já delegou isso. Decida dentro da marca e do Palco 3D e siga. Só pare se `portoes` do estado incluir `edicao` (a máquina segura sozinha ao concluir).
 - **Formato.** `longo`: o padrão do estúdio, 1920×1080 a 30 fps, em Palco 3D. `reel`: 1080×1920 a 30 fps, no estilo de `escolhas.estilo` do status, com o guia de `escolhas.guia_estilo` lido antes de começar. `palco3d`: cenas verticais pela `motion-design`, seguindo `estudio/skills/motion-design/reference/licoes-refs-reels.md`; os scripts de render da `edicao-video` assumem 16:9. `painel-editorial` e `limpo`: o "Como montar um reel neste estilo" de `estilos/painel-editorial/REFERENCIA.md`. `escolhas.legenda` diz se há legenda corrida, em qualquer estilo, e vale mais que o padrão do estúdio. Confira as dimensões com `ffprobe` antes de devolver.
+- **Roteiro e estilo não combinam?** Vale o estilo de `escolhas`: mantenha a fala, faça o equivalente mais próximo na tela e anote no `ENTREGA.txt`.
+- **Aprendizado do estúdio:** onde uma skill citar `~/motion-studio/…`, aqui é `estudio/…`.
 - **Sem dado real de cliente** em nenhum quadro. Ilustração usa dado inventado, e o `ENTREGA.txt` diz o que é real e o que é ilustração.
 - **Música** só com licença anotada, e só no gancho e no fim (regra do estúdio). Sem faixa licenciada, sai sem música. Volume final em -14 LUFS.
 

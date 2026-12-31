@@ -70,7 +70,7 @@ def conferir(texto: str, fala: bool = False, segundos: int | None = None) -> dic
             if q > (22 if fala else 28):
                 aviso("frase comprida", fr, f"{q} palavras; quebre em duas", n)
 
-    secao = re.search(r"^## Copy[ \t]*\n(.*?)(?=^## |\Z)", limpo, re.M | re.S)
+    secao = re.search(r"^## Copy\b[^\n]*\n(.*?)(?=^## |\Z)", limpo, re.M | re.S)
     medido = secao.group(1) if secao and not fala else limpo
     palavras = len(re.findall(r"[\wÀ-ú]+(?:[-'][\wÀ-ú]+)*", re.sub(r"\[CONFIRMAR[^\]]*\]", "", medido)))
     r = {"palavras": palavras, "confirmar": len(re.findall(r"\[CONFIRMAR", limpo))}

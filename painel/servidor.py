@@ -89,26 +89,27 @@ def secoes(md: str) -> list[list[str]]:
     return [["", partes[0]]] + [[partes[i].strip(), partes[i + 1]] for i in range(1, len(partes), 2)]
 
 
-def ler_copy(md: str) -> dict:
+def ler_copy(md: str, escolhido=None) -> dict:
     s = {t.lower(): c for t, c in secoes(md)}
     ganchos = []
     bloco = next((c for t, c in s.items() if t.startswith("gancho")), "")
-    for m in re.finditer(r"^\s*([1-3])[.)]\s+(.+)$", bloco, re.M):
+    for m in maquina.GANCHO.finditer(bloco):
         partes = re.split(r"\s+[—–-]\s+(?=\**recomend)|\s+(?=\(recomend)", m.group(2), maxsplit=1, flags=re.I)
         motivo = re.sub(r"^\W*recomend\w*\W*", "", partes[1], flags=re.I).strip("*) ") if len(partes) > 1 else ""
         ganchos.append({"n": int(m.group(1)), "texto": partes[0].strip(' "“”*'), "recomendado": len(partes) > 1, "motivo": motivo})
-    return {"ganchos": ganchos, "texto": s.get("copy", "").strip(), "chamada": s.get("chamada para ação", "").strip(),
+    parte = lambda ini: next((c for t, c in s.items() if t.startswith(ini)), "").strip()
+    return {"ganchos": ganchos, "texto": parte("copy"), "chamada": parte("chamada"), "bruto": "" if parte("copy") else md,
             "decidir": s.get("para o dono decidir", "").strip(), "sobrou": s.get("sobrou", "").strip(),
-            "cabecalho": s.get("", "").strip(), "versao": versao(md), "abertos": maquina.em_aberto(md)}
+            "cabecalho": s.get("", "").strip(), "versao": versao(md), "abertos": maquina.em_aberto(md, escolhido)}
 
 
 def trocar_secao(md: str, titulo: str, corpo: str) -> str:
     partes = secoes(md)
     # um "## " no meio do texto do dono criaria uma seção nova e quebraria a leitura
-    corpo = re.sub(r"^#+\s*", "", corpo.replace("\r\n", "\n").strip(), flags=re.M)
+    corpo = re.sub(r"^#+[ \t]+", "", corpo.replace("\r\n", "\n").strip(), flags=re.M)
     achou = False
     for p in partes:
-        if p[0].lower() == titulo.lower():
+        if p[0].lower().startswith(titulo.lower().split()[0]):
             p[1], achou = f"\n{corpo}\n\n", True
     if not achou:
         partes.append([titulo, f"\n{corpo}\n"])
@@ -128,6 +129,7 @@ def tudo() -> dict:
     return {"videos": [resumo_video(p, e) for p, e in maquina.todas()], "trabalhos": trabalhos, "config": maquina.config(),
             "estilos": maquina.estilos(), "heygen": catalogo(), "marcas": marcas(), "equipe": equipe(),
             "empresa_faltam": sum(1 for s in perfil()["secoes"] for c in s["campos"] if c["pendente"]),
+            "problemas": [f"producoes/{i}/estado.json" for i in maquina.com_problema()] + [f"trabalhos/{i}/trabalho.md" for i in quadro.com_problema()],
             "abre_claude": bool(comando_abrir())}
 
 
@@ -140,7 +142,7 @@ def video(ident: str) -> dict:
              historico=e.get("historico", [])[-30:], portoes=e["portoes"],
              correcoes=e["etapas"]["copy"].get("correcoes", []),
              textos={"briefing": texto(pasta / "01-briefing.md"), "roteiro": texto(pasta / "03-roteiro.md"), "fala": fala, "revisao": texto(pasta / "06-revisao.md")},
-             copy=ler_copy(copy) if copy.strip() else None,
+             copy=ler_copy(copy, d["escolhas"].get("gancho")) if copy.strip() else None,
              tem_avatar=maquina.video_ok(pasta / maquina.AVATAR), tem_final=maquina.video_ok(pasta / maquina.FINAL))
     if d["copy"]:
         d["copy"]["conferencia"] = conferir_copy(d["copy"]["texto"], e["duracao_alvo_s"])
@@ -201,7 +203,7 @@ def salvar_perfil(d: dict) -> None:
         sec = next((p for p in partes[1:] if p[0] == m.get("secao")), None)
         if not sec:
             raise Recusa(f"A seção '{m.get('secao')}' não existe no perfil.")
-        valor = re.sub(r"^#+\s*", "", str(m.get("valor", "")).replace("\r\n", "\n").strip(), flags=re.M)
+        valor = re.sub(r"^#+[ \t]+", "", str(m.get("valor", "")).replace("\r\n", "\n").strip(), flags=re.M)
         if m.get("nome"):
             linhas = [x.strip() for x in valor.split("\n") if x.strip()]
             novo = "\n  ".join(linhas) or f"<{m.get('dica') or m['nome'].lower()}>"
@@ -239,7 +241,7 @@ def limpar_escolhas(d: dict, formato: str) -> list[str]:
             raise Recusa("Esse avatar não está na lista. Atualize os avatares e escolha de novo.")
         voz = d.get("voice_id") or a.get("voz_padrao") or ""
         pares += [f"avatar_id={a['id']}", f"avatar_nome={a['nome']}", f"voice_id={voz}"]
-    elif d.get("voice_id"):
+    elif "voice_id" in d:
         pares.append(f"voice_id={d['voice_id']}")
     if d.get("voice_id") and not any(v["id"] == d["voice_id"] for v in cat["vozes"]):
         raise Recusa("Essa voz não está na lista.")
@@ -271,7 +273,7 @@ def criar_video(d: dict) -> dict:
         raise Recusa("Conte em uma frase o que o vídeo precisa dizer.")
     titulo = " ".join(str(d.get("titulo") or "").split()) or titulo_de(pedido)
     formato = d.get("formato") if d.get("formato") in ("reel", "longo") else maquina.config()["formato_padrao"]
-    marca = d.get("marca") or None
+    marca = d.get("marca")  # "" é "decidir com o Claude"; ausente é o padrão
     if marca and marca not in marcas():
         raise Recusa("Essa marca não existe em estudio/marcas.")
     dur = inteiro(d.get("duracao") or maquina.config()["duracao_padrao_s"], 5, 3600, "Duração")
@@ -304,7 +306,10 @@ def acao_video(ident: str, acao: str, d: dict) -> dict:
             raise Recusa("A copy mudou desde que você abriu a página. Leia a versão nova antes de aprovar.", 409)
         if maquina.etapa_atual(e) != "copy" or e["etapas"]["copy"]["status"] != "aguardando_aprovacao":
             raise Recusa("Esta copy não está esperando aprovação.", 409)
-        abertos = maquina.em_aberto(texto(pasta / "02-copy.md"))
+        lida = ler_copy(texto(pasta / "02-copy.md"))
+        if not lida["texto"]:
+            raise Recusa("Não achei o texto do vídeo na copy. Peça a mudança para o Claude reescrever no formato certo.")
+        abertos = maquina.em_aberto(texto(pasta / "02-copy.md"), d.get("gancho") or maquina.escolhas(e).get("gancho"))
         if abertos:
             raise Recusa("Falta preencher: " + "; ".join(abertos) + ".")
         if d.get("gancho"):
@@ -326,6 +331,14 @@ def acao_video(ident: str, acao: str, d: dict) -> dict:
         md = trocar_secao(md, "Copy", str(d["texto"]))
         if "chamada" in d:
             md = trocar_secao(md, "Chamada para ação", str(d["chamada"]))
+        for g in d.get("ganchos") or []:
+            novo_g, n = " ".join(str(g.get("texto") or "").split()), str(g.get("n"))
+            antigo = next((x["texto"] for x in ler_copy(md)["ganchos"] if str(x["n"]) == n), None)
+            if novo_g and antigo and novo_g != antigo:
+                md = maquina.GANCHO.sub(lambda m: m[0].replace(antigo, novo_g, 1) if m[1] == n else m[0], md)
+        if d.get("gancho"):
+            rodar(maquina.cmd_escolher, producao=ident, pares=[f"gancho={d['gancho']}"])
+            e = maquina.ler(pasta)
         gravar_texto(pasta / "02-copy.md", md)
         maquina.gravar(pasta, e, "copy: editada pelo dono no painel")
     elif acao == "cancelar":
@@ -429,6 +442,8 @@ class Pedido(BaseHTTPRequestHandler):
         cab = {"Content-Type": tipo, "Content-Length": str(len(corpo)), "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
                "Referrer-Policy": "no-referrer", "Content-Security-Policy": CSP, "Cross-Origin-Resource-Policy": "same-origin"}
         cab.update(extra or {})
+        if self.close_connection:
+            cab["Connection"] = "close"
         for k, v in cab.items():
             self.send_header(k, v)
         self.end_headers()
@@ -463,6 +478,14 @@ class Pedido(BaseHTTPRequestHandler):
     def do_HEAD(self):
         self.do_GET()
 
+    def parse_request(self):
+        """Pedido com corpo usa a conexão uma vez só: sem isso, o corpo de um pedido recusado seria lido
+        como se fosse o pedido seguinte, com o Host e o cabeçalho que o outro site quisesse."""
+        ok = super().parse_request()
+        if ok and (self.command not in ("GET", "HEAD") or self.headers.get("Content-Length") or self.headers.get("Transfer-Encoding")):
+            self.close_connection = True
+        return ok
+
     def do_GET(self):
         self.tratar(self.get)
 
@@ -495,13 +518,14 @@ class Pedido(BaseHTTPRequestHandler):
             if p.is_symlink():
                 raise Recusa("Arquivo não encontrado.", 404)
             # página feita por agente abre isolada: sem acesso ao painel nem às ações dele
-            return self.arquivo(p, "sandbox allow-scripts allow-popups" if p.suffix != ".pdf" else CSP)
+            # (por estar isolada, ela só carrega as imagens da própria pasta com o "cross-origin")
+            return self.arquivo(p, "sandbox allow-scripts allow-popups" if p.suffix != ".pdf" else CSP, "cross-origin" if p.suffix != ".html" else "same-origin")
         m = re.fullmatch(rf"/midia/video/({ID})/(final|avatar)\.mp4", c)
         if m:
             return self.arquivo(maquina.PRODUCOES / m[1] / (maquina.FINAL if m[2] == "final" else maquina.AVATAR))
         raise Recusa("Não achei essa página.", 404)
 
-    def arquivo(self, p: Path, csp: str = CSP) -> None:
+    def arquivo(self, p: Path, csp: str = CSP, corp: str = "same-origin") -> None:
         if not p.is_file():
             raise Recusa("Arquivo não encontrado.", 404)
         tipo = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
@@ -522,7 +546,7 @@ class Pedido(BaseHTTPRequestHandler):
         self.send_response(codigo)
         for k, v in {"Content-Type": tipo, "Content-Length": str(fim - ini + 1), "Accept-Ranges": "bytes", "Cache-Control": "no-cache",
                      "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Content-Security-Policy": csp,
-                     "Cross-Origin-Resource-Policy": "same-origin"}.items():
+                     "Cross-Origin-Resource-Policy": corp}.items():
             self.send_header(k, v)
         if codigo == 206:
             self.send_header("Content-Range", f"bytes {ini}-{fim}/{tam}")
@@ -544,6 +568,8 @@ class Pedido(BaseHTTPRequestHandler):
         self.tratar(self.post)
 
     def post(self) -> None:
+        if self.headers.get("Transfer-Encoding"):
+            raise Recusa("Pedido recusado.", 400)
         try:
             tam = int(self.headers.get("Content-Length") or 0)
         except ValueError:

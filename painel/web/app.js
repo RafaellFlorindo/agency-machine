@@ -3,7 +3,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const NOMES = {briefing: 'Briefing', copy: 'Copy', roteiro: 'Roteiro', avatar: 'Avatar', edicao: 'Edição', revisao: 'Revisão'};
 const ORDEM = Object.keys(NOMES);
 let D = null;            // o que veio de /api/tudo
-let sujo = false;        // há texto digitado e não salvo na tela
+const pend = new Map();  // partes da tela com coisa não salva: nome -> como dizer
+let guardado = '';       // texto da pessoa que ficou de fora quando a copy mudou por baixo
+let caiu = false;        // a última atualização automática falhou
 let ultimo = '';         // retrato dos dados da tela atual, para só redesenhar quando algo muda
 let vez = 0;             // descarta resposta que chega depois de trocar de tela
 let novo = null;         // o rascunho do vídeo novo sobrevive a uma troca de aba
@@ -28,7 +30,7 @@ async function api(caminho, corpo) {
     r = await fetch('/api/' + caminho, corpo === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Painel': '1'}, body: JSON.stringify(corpo)});
   } catch { throw new Error('O painel não respondeu. Veja se a janela em que ele roda continua aberta.'); }
   const d = await r.json().catch(() => ({erro: 'Resposta estranha do painel.'}));
-  if (!r.ok) throw new Error(d.erro || 'Não deu certo.');
+  if (!r.ok) throw Object.assign(new Error(d.erro || 'Não deu certo.'), {codigo: r.status});
   return d;
 }
 let relogio;
@@ -43,6 +45,16 @@ function botao(txt, cls, f) {
     try { await f(); } catch (e) { recado(e.message, true); } finally { b.disabled = false; }
   }}, txt);
   return b;
+}
+/** Uma parte foi salva. Só redesenha se nada mais estiver pendente; senão, as outras partes sumiriam. */
+async function salvou(parte, txt) {
+  pend.delete(parte);
+  if (pend.size) return recado(`${txt} Ainda falta salvar: ${[...pend.values()].join(' e ')}.`);
+  recado(txt); await redesenhar();
+}
+function barrar(menos) {
+  const outras = [...pend].filter(([k]) => !menos.includes(k)).map(([, v]) => v);
+  if (outras.length) throw new Error(`Antes, salve ou desfaça: ${outras.join(' e ')}.`);
 }
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 function quando(iso) {
@@ -118,6 +130,7 @@ function telaVideos() {
   const sua = abertos.filter(pedeCopy), resto = abertos.filter(v => !pedeCopy(v));
   const grupo = (t, l) => l.length ? h('section', {}, h('h2', {}, t), h('div.trilhas', {}, l.map(trilha))) : null;
   return [h('div.cabeca', {}, h('h1', {}, 'Vídeos')),
+    D.problemas.length ? h('div.aviso.grave', {}, 'Não consegui ler estes arquivos, então eles não aparecem aqui. Peça para o Claude consertar:', h('ul', {}, D.problemas.map(p => h('li', {}, p)))) : null,
     D.empresa_faltam > 8 && h('div.aviso', {}, 'A equipe ainda não conhece a sua empresa, então a copy sai genérica. ', h('a', {href: '#/empresa'}, 'Preencha o perfil'), '.'),
     !D.videos.length && h('div.agora', {}, h('h2', {}, 'Nenhum vídeo ainda'), h('p', {}, 'Conte o que o vídeo precisa dizer, escolha quem fala e como ele é editado. A copy volta para você aprovar antes de gastar crédito do HeyGen.'),
       h('div.acoes', {}, h('a.botao.forte', {href: '#/novo'}, 'Criar o primeiro vídeo'))),
@@ -211,29 +224,34 @@ function avisosCopy(c) {
 }
 
 function blocoCopy(v) {
-  const c = v.copy; let gancho = v.escolhas.gancho || (c.ganchos.find(g => g.recomendado) || c.ganchos[0] || {}).n;
-  const versao = c.versao, ta = h('textarea.fala', {id: 'cp', value: c.texto, oninput: () => mexeu()}), ch = h('textarea', {id: 'ch', value: c.chamada, rows: 2, oninput: () => mexeu()});
-  const motivo = h('textarea', {id: 'mot', rows: 3, placeholder: 'Ex.: o gancho está fraco, começa pela cena do cliente esperando resposta'});
-  motivo.addEventListener('input', () => { sujo = !!motivo.value || editou; });
-  let editou = false;
-  const mexeu = () => { editou = sujo = true; salvar.hidden = false; aprovar.textContent = 'Salvar e aprovar'; };
-  const gravar = async () => { const r = await api(`videos/${v.id}/copy`, {texto: ta.value, chamada: ch.value, versao}); editou = sujo = false; return r; };
-  const salvar = botao('Salvar texto', '', async () => { await gravar(); recado('Texto salvo.'); await redesenhar(); }); salvar.hidden = true;
-  const aprovar = botao('Aprovar copy', 'forte', async () => {
-    const ver = editou ? (await gravar()).copy.versao : versao;
-    try { await api(`videos/${v.id}/aprovar`, {versao: ver, gancho}); sujo = false; recado('Copy aprovada.'); } finally { if (!sujo) await redesenhar(); }
-  });
+  const c = v.copy; let gancho = v.escolhas.gancho || (c.ganchos.find(g => g.recomendado) || c.ganchos[0] || {}).n, versao = c.versao, editou = false;
+  const motivo = h('textarea', {id: 'mot', rows: 3, placeholder: 'Ex.: o gancho está fraco, começa pela cena do cliente esperando resposta', oninput: () => motivo.value.trim() ? pend.set('motivo', 'o pedido de mudança') : pend.delete('motivo')});
   const pedir = h('div', {hidden: true}, h('div.campo', {}, h('label', {htmlFor: 'mot'}, 'O que precisa mudar'), motivo), botao('Enviar pedido', 'forte', async () => {
-    if (editou) throw new Error('Você também mexeu no texto. Salve o texto antes de pedir a mudança.');
-    await api(`videos/${v.id}/reprovar`, {motivo: motivo.value}); sujo = false; recado('Pedido anotado.'); await redesenhar(); }));
-  return h('section.agora', {}, h('h2', {}, 'Leia a copy e aprove'), h('p.sub', {}, 'Depois do seu ok, o Claude escreve o roteiro, gera o avatar no HeyGen (aí gasta crédito) e edita, sem parar de novo.'),
-    c.abertos.length ? h('div.aviso.grave', {}, 'Falta um dado seu para aprovar. Troque o [CONFIRMAR] no texto abaixo:', h('ul', {}, c.abertos.map(a => h('li', {}, a || 'dado sem descrição')))) : null,
-    c.ganchos.length ? h('div', {}, h('h3', {style: null}, 'Como o vídeo começa'), h('div.ganchos', {role: 'radiogroup', 'aria-label': 'Gancho'}, c.ganchos.map(g => h('label.gancho', {}, h('input', {type: 'radio', name: 'gancho', checked: g.n === gancho, onchange: () => { gancho = g.n; sujo = true; }}), h('span', {}, g.texto), g.recomendado && h('small', {}, 'Recomendado' + (g.motivo ? ': ' + g.motivo : '')))))) : null,
+    barrar(['motivo']); await api(`videos/${v.id}/reprovar`, {motivo: motivo.value}); await salvou('motivo', 'Pedido anotado.'); }));
+  const abrePedir = botao('Pedir mudança', '', async () => { pedir.hidden = !pedir.hidden; if (!pedir.hidden) motivo.focus(); });
+  if (!c.texto) return h('section.agora', {}, h('h2', {}, 'A copy veio num formato que não reconheço'), h('p', {}, 'Leia abaixo o arquivo como está. Para aprovar por aqui, peça para o Claude reescrever no formato certo.'), md(c.bruto), h('div.acoes', {}, abrePedir), pedir);
+
+  const mudou = h('div.aviso.grave', {hidden: true, role: 'alert'}, h('p', {}, 'O Claude reescreveu a copy enquanto esta página estava aberta.'), h('div.acoes.folga', {}, botao('Ver a versão nova', '', async () => { if (editou) guardado = ta.value; pend.delete('copy'); await redesenhar(); })));
+  const mexeu = () => { editou = true; pend.set('copy', 'o texto da copy'); salvar.hidden = false; aprovar.textContent = 'Salvar e aprovar'; };
+  const ta = h('textarea.fala', {id: 'cp', value: c.texto, oninput: mexeu}), ch = h('textarea', {id: 'ch', value: c.chamada, rows: 2, oninput: mexeu});
+  const ganchos = c.ganchos.map(g => ({n: g.n, campo: h('textarea', {value: g.texto, rows: 1, 'aria-label': `Texto do começo ${g.n}`, oninput: mexeu}), g}));
+  const tentar = async f => { try { return await f(); } catch (e) { if (e.codigo === 409) { mudou.hidden = false; mudou.scrollIntoView({block: 'center'}); } throw e; } };
+  const gravar = () => tentar(async () => { const r = await api(`videos/${v.id}/copy`, {texto: ta.value, chamada: ch.value, versao, gancho, ganchos: ganchos.map(x => ({n: x.n, texto: x.campo.value}))}); versao = r.copy.versao; editou = false; });
+  const salvar = botao('Salvar texto', '', async () => { await gravar(); salvar.hidden = true; aprovar.textContent = 'Aprovar copy'; await salvou('copy', 'Texto salvo.'); }); salvar.hidden = true;
+  const aprovar = botao('Aprovar copy', 'forte', async () => {
+    barrar(['copy']); if (editou) await gravar();
+    await tentar(() => api(`videos/${v.id}/aprovar`, {versao, gancho})); await salvou('copy', 'Copy aprovada.');
+  });
+  const meu = guardado; guardado = '';
+  return h('section.agora', {}, h('h2', {}, 'Leia a copy e aprove'), h('p.sub', {}, 'Depois do seu ok, o Claude escreve o roteiro, gera o avatar no HeyGen (aí gasta crédito) e edita, sem parar de novo.'), mudou,
+    meu && h('details', {open: true}, h('summary', {}, 'O que você tinha escrito na versão anterior'), h('textarea', {value: meu, rows: 8, readOnly: true, 'aria-label': 'Seu texto anterior'})),
+    c.abertos.length ? h('div.aviso.grave', {}, 'Falta um dado seu para aprovar. Troque o [CONFIRMAR] no começo escolhido ou no texto:', h('ul', {}, c.abertos.map(a => h('li', {}, a || 'dado sem descrição')))) : null,
+    ganchos.length ? h('div', {}, h('h3', {}, 'Como o vídeo começa'), h('div.ganchos', {role: 'radiogroup', 'aria-label': 'Gancho'}, ganchos.map(({n, campo, g}) => h('div.gancho', {}, h('input', {type: 'radio', name: 'gancho', id: 'g' + n, 'aria-label': g.texto, checked: n === gancho, onchange: () => { gancho = n; pend.set('copy', 'o começo do vídeo'); }}), campo, g.recomendado && h('small', {}, 'Recomendado' + (g.motivo ? ': ' + g.motivo : '')))))) : null,
     h('div.campo', {}, h('label', {htmlFor: 'cp'}, 'Texto do vídeo'), h('p.dica', {}, 'Pode mexer direto. Se escolher outro começo, o roteirista troca a abertura.'), ta, avisosCopy(c.conferencia)),
     h('div.campo', {}, h('label', {htmlFor: 'ch'}, 'Chamada para ação'), ch),
     c.decidir && !/^-?\s*nada\.?$/i.test(c.decidir) ? h('details', {open: true}, h('summary', {}, 'Para você decidir'), md(c.decidir)) : null,
     c.sobrou ? h('details', {}, h('summary', {}, 'Ideias que sobraram para outros vídeos'), md(c.sobrou)) : null,
-    h('div.acoes', {}, aprovar, salvar, botao('Pedir mudança', '', async () => { pedir.hidden = !pedir.hidden; if (!pedir.hidden) motivo.focus(); })), pedir);
+    h('div.acoes', {}, aprovar, salvar, abrePedir), pedir);
 }
 
 function blocoAgora(v) {
@@ -264,9 +282,9 @@ function blocoEscolhas(v) {
   const corpo = h('div'), det = h('details', {ontoggle: () => {
     if (!det.open || corpo.firstChild) return;
     const salvar = botao('Salvar escolhas', 'forte', async () => {
-      const d = {}; if (!trava.avatar && e.avatar_id) { d.avatar_id = e.avatar_id; d.voice_id = e.voice_id || ''; } if (!trava.edicao) { d.estilo = e.estilo; d.legenda = e.legenda; }
-      await api(`videos/${v.id}/escolher`, d); sujo = false; recado('Escolhas salvas.'); await redesenhar(); });
-    corpo.append(...[h('br'), trava.avatar && h('div.aviso', {}, 'O avatar já foi gerado no HeyGen. Para trocar quem fala, crie outro vídeo.'), ...escolhasForm(e, v.formato, () => { sujo = true; }, trava), salvar].filter(Boolean));
+      const d = {}; if (!trava.avatar) { if (e.avatar_id) d.avatar_id = e.avatar_id; d.voice_id = e.voice_id || ''; } if (!trava.edicao) { d.estilo = e.estilo; d.legenda = e.legenda; }
+      await api(`videos/${v.id}/escolher`, d); await salvou('escolhas', 'Escolhas salvas.'); });
+    corpo.append(...[h('br'), trava.avatar && h('div.aviso', {}, 'O avatar já foi gerado no HeyGen. Para trocar quem fala, crie outro vídeo.'), ...escolhasForm(e, v.formato, () => pend.set('escolhas', 'o avatar e a edição'), trava), salvar].filter(Boolean));
   }}, h('summary', {}, 'Avatar e edição: ' + resumo), corpo);
   return det;
 }
@@ -274,7 +292,7 @@ function blocoEscolhas(v) {
 async function telaVideo(id) {
   const v = await api('videos/' + id), t = v.textos;
   const doc = (nome, txt, extra) => txt && txt.trim() ? h('details', {}, h('summary', {}, nome), extra, md(txt)) : null;
-  const cancela = h('div.acoes', {hidden: true}, h('span', {}, 'Cancelar para a produção. Os arquivos ficam.'), botao('Sim, cancelar', '', async () => { await api(`videos/${id}/cancelar`, {}); sujo = false; recado('Vídeo cancelado.'); await redesenhar(); }));
+  const cancela = h('div.acoes', {hidden: true}, h('span', {}, 'Cancelar para a produção. Os arquivos ficam.'), botao('Sim, cancelar', '', async () => { await api(`videos/${id}/cancelar`, {}); pend.clear(); recado('Vídeo cancelado.'); await redesenhar(); }));
   return {dado: v, nos: [h('div.cabeca', {}, h('div', {}, h('h1', {}, v.titulo), h('p.sub', {}, ficha(v)))), faixa(v, true), blocoAgora(v), blocoEscolhas(v),
     doc('O seu pedido', v.pedido), doc('Briefing', t.briefing),
     v.copy && !pedeCopy(v) ? h('details', {}, h('summary', {}, 'Copy' + (v.etapas.copy === 'feito' ? ' aprovada' : ', versão anterior')), md(v.copy.texto), v.copy.chamada && md('**Chamada:** ' + v.copy.chamada)) : null,
@@ -286,12 +304,12 @@ async function telaVideo(id) {
 
 const SIT = {em_andamento: 'em andamento', esperando_dono: 'esperando você', concluido: 'concluído', cancelado: 'cancelado'};
 function telaEquipe() {
-  const ta = h('textarea', {id: 'ped', rows: 3, placeholder: 'Ex.: preparar a campanha de lançamento da mentoria, do posicionamento aos anúncios', oninput: () => { sujo = !!ta.value; }});
+  const ta = h('textarea', {id: 'ped', rows: 3, placeholder: 'Ex.: preparar a campanha de lançamento da mentoria, do posicionamento aos anúncios', oninput: () => { ta.value.trim() ? pend.set('tela', 'o pedido') : pend.delete('tela'); }});
   const areas = [...new Set(D.equipe.map(a => a.area))];
   const vivos = D.trabalhos.filter(t => ['em_andamento', 'esperando_dono'].includes(t.situacao)), fim = D.trabalhos.filter(t => !vivos.includes(t));
   const item = t => h('li', {}, h('div.linha', {}, h('h3', {}, h('a', {href: '#/equipe/' + t.id}, t.titulo)), h('span.sub', {}, `${SIT[t.situacao]}, mexido ${quando(t.atualizado)}`)), t.espera && h('p', {}, t.espera), t.perguntas.length ? h('p', {}, plural(t.perguntas.length, 'pergunta para você', 'perguntas para você')) : null);
   return [h('div.cabeca', {}, h('h1', {}, 'Equipe')),
-    h('div.estreita.bloco', {}, h('label', {htmlFor: 'ped'}, h('h2', {}, 'Pedir um trabalho')), h('p.dica', {}, 'Peça o resultado. O Operador decide quem da equipe faz cada parte.'), ta, h('div.acoes.folga', {}, botao('Abrir trabalho', 'forte', async () => { const r = await api('trabalhos', {pedido: ta.value}); sujo = false; location.hash = '#/equipe/' + r.id; }))),
+    h('div.estreita.bloco', {}, h('label', {htmlFor: 'ped'}, h('h2', {}, 'Pedir um trabalho')), h('p.dica', {}, 'Peça o resultado. O Operador decide quem da equipe faz cada parte.'), ta, h('div.acoes.folga', {}, botao('Abrir trabalho', 'forte', async () => { const r = await api('trabalhos', {pedido: ta.value}); pend.clear(); location.hash = '#/equipe/' + r.id; }))),
     h('section.bloco', {}, h('h2', {}, 'Trabalhos abertos'), vivos.length ? h('ul.lista', {}, vivos.map(item)) : h('p.vazio', {}, 'Nenhum trabalho aberto.')),
     fim.length ? h('details.bloco', {}, h('summary', {}, `Encerrados (${fim.length})`), h('ul.lista', {}, fim.map(item))) : null,
     h('section', {}, h('h2', {}, 'Quem faz o quê'), h('p.dica', {}, 'Você fala com o Operador. Ele distribui para estes 14.'), h('div.areas', {}, areas.map(ar => h('div', {}, h('h3', {}, ar), h('dl', {}, D.equipe.filter(a => a.area === ar).map(a => [h('dt', {}, a.nome), h('dd', {}, resumoAgente(a.quando))]))))))];
@@ -303,8 +321,8 @@ async function telaTrabalho(id) {
   const marcar = (s, txt) => botao(txt, 'leve', async () => { await api(`trabalhos/${id}/marcar`, {situacao: s}); recado('Trabalho ' + SIT[s] + '.'); await redesenhar(); });
   return {dado: t, nos: [h('div.cabeca', {}, h('div', {}, h('p', {}, h('a', {href: '#/equipe'}, 'Equipe')), h('h1', {}, t.titulo), h('p.sub', {}, SIT[t.situacao]))),
     t.espera && h('div.aviso', {}, t.espera),
-    t.perguntas.length ? h('section.agora', {}, h('h2', {}, 'A equipe precisa saber'), t.perguntas.map((p, i) => { const ta = h('textarea', {id: 'r' + i, rows: 2, oninput: () => { sujo = true; }});
-      return h('div.campo', {}, h('label', {htmlFor: 'r' + i}, p), ta, h('div.acoes.folga', {}, botao('Responder', '', async () => { if ([...document.querySelectorAll('.agora textarea')].some(x => x !== ta && x.value.trim())) { await api(`trabalhos/${id}/responder`, {pergunta: p, resposta: ta.value}); recado('Resposta anotada. As outras continuam na tela.'); ta.closest('.campo').remove(); return; } await api(`trabalhos/${id}/responder`, {pergunta: p, resposta: ta.value}); sujo = false; recado('Resposta anotada.'); await redesenhar(); }))); })) : null,
+    t.perguntas.length ? h('section.agora', {}, h('h2', {}, 'A equipe precisa saber'), t.perguntas.map((p, i) => { const ta = h('textarea', {id: 'r' + i, rows: 2, oninput: () => { pend.set('tela', 'o que você escreveu'); }});
+      return h('div.campo', {}, h('label', {htmlFor: 'r' + i}, p), ta, h('div.acoes.folga', {}, botao('Responder', '', async () => { if ([...document.querySelectorAll('.agora textarea')].some(x => x !== ta && x.value.trim())) { await api(`trabalhos/${id}/responder`, {pergunta: p, resposta: ta.value}); recado('Resposta anotada. As outras continuam na tela.'); ta.closest('.campo').remove(); return; } await api(`trabalhos/${id}/responder`, {pergunta: p, resposta: ta.value}); pend.clear(); recado('Resposta anotada.'); await redesenhar(); }))); })) : null,
     vivo && h('div.acoes', {}, botoesClaude('Continuar no Claude', 'trabalho', id, true), marcar('concluido', 'Marcar como concluído'), marcar('cancelado', 'Cancelar trabalho')), !vivo && h('div.acoes', {}, marcar('em_andamento', 'Reabrir trabalho')), caixaComando(), h('br'),
     t.arquivos.map(a => h('details', {}, h('summary', {}, a.nome), a.texto != null ? md(a.texto) : /\.(png|jpe?g|webp)$/.test(a.nome) ? h('img.arte', {src: `/midia/trabalho/${id}/${encodeURIComponent(a.nome)}`, alt: a.nome, loading: 'lazy'}) : /\.(html|pdf|mp4)$/.test(a.nome) ? h('p', {}, h('a', {href: `/midia/trabalho/${id}/${encodeURIComponent(a.nome)}`, target: '_blank', rel: 'noopener'}, 'Abrir em outra aba')) : h('p.sub', {}, `Está em trabalhos/${id}/${a.nome}`))), h('details', {open: !t.arquivos.length}, h('summary', {}, 'Pedido, plano e andamento'), md(t.corpo))]};
 }
@@ -314,9 +332,9 @@ async function telaEmpresa() {
   const cont = h('span.sub'), salvar = botao('Salvar perfil', 'forte', async () => {
     const m = campos.filter(c => c.ta.value.trim() !== c.valor).map(c => ({secao: c.secao, nome: c.nome, dica: c.dica, valor: c.ta.value}));
     if (!m.length) return recado('Nada mudou.');
-    await api('empresa', {versao: p.versao, campos: m}); sujo = false; recado('Perfil salvo.'); await redesenhar(); });
+    await api('empresa', {versao: p.versao, campos: m}); pend.clear(); recado('Perfil salvo.'); await redesenhar(); });
   const nos = p.secoes.map((s, i) => h('section.perfil', {}, h('h2', {}, s.titulo), h('div', {}, s.campos.map((c, j) => {
-    const id = `f${i}-${j}`, ta = h('textarea', {id, value: c.valor, placeholder: c.dica, rows: c.nome ? 1 : 4, 'aria-label': c.nome ? null : s.titulo, oninput: () => { sujo = true; }});
+    const id = `f${i}-${j}`, ta = h('textarea', {id, value: c.valor, placeholder: c.dica, rows: c.nome ? 1 : 4, 'aria-label': c.nome ? null : s.titulo, oninput: () => { pend.set('tela', 'o que você escreveu'); }});
     campos.push({secao: s.titulo, nome: c.nome, dica: c.dica, valor: c.valor, pendente: c.pendente, ta});
     return h('div.campo', {}, c.nome && h('label', {htmlFor: id}, c.nome), ta, c.valor && c.pendente && h('p.dica', {}, 'Falta completar o que está entre < >.')); }))));
   const faltam = campos.filter(c => c.pendente).length; cont.textContent = faltam ? plural(faltam, 'campo para completar', 'campos para completar') : 'Tudo respondido';
@@ -327,13 +345,13 @@ async function telaEmpresa() {
 
 function telaAjustes() {
   const c = D.config, m = {};
-  const sel = (id, rot, val, ops, chave, num) => { const s = h('select', {id, onchange: () => { m[chave] = s.value; sujo = true; }}, ops.map(([v, t]) => h('option', {value: v}, t))); s.value = val || ''; return h('div.campo', {}, h('label', {htmlFor: id}, rot), s); };
+  const sel = (id, rot, val, ops, chave, num) => { const s = h('select', {id, onchange: () => { m[chave] = s.value; pend.set('tela', 'o que você escreveu'); }}, ops.map(([v, t]) => h('option', {value: v}, t))); s.value = val || ''; return h('div.campo', {}, h('label', {htmlFor: id}, rot), s); };
   return [h('div.cabeca', {}, h('div', {}, h('h1', {}, 'Ajustes'), h('p.sub', {}, 'O que já vem marcado num vídeo novo. Dá para trocar em cada vídeo.'))),
     h('div.estreita', {}, sel('a1', 'Edição do vídeo vertical', c.estilo_reel, D.estilos.filter(e => e.formatos.includes('reel')).map(e => [e.id, e.nome]), 'estilo_reel'),
       sel('a2', 'Formato', c.formato_padrao, [['reel', 'Vertical 9:16'], ['longo', 'Horizontal 16:9']], 'formato_padrao'),
-      h('div.campo', {}, h('label', {htmlFor: 'a3'}, 'Duração em segundos'), h('input', {id: 'a3', type: 'number', min: 5, max: 3600, value: c.duracao_padrao_s, oninput: e => { m.duracao_padrao_s = e.target.value; sujo = true; }})),
+      h('div.campo', {}, h('label', {htmlFor: 'a3'}, 'Duração em segundos'), h('input', {id: 'a3', type: 'number', min: 5, max: 3600, value: c.duracao_padrao_s, oninput: e => { m.duracao_padrao_s = e.target.value; pend.set('tela', 'o que você escreveu'); }})),
       sel('a4', 'Marca', c.marca_padrao, [['', 'Decidir em cada vídeo'], ...D.marcas.map(x => [x, x])], 'marca_padrao'),
-      botao('Salvar ajustes', 'forte', async () => { await api('config', m); novo = null; sujo = false; recado('Ajustes salvos.'); await redesenhar(); }),
+      botao('Salvar ajustes', 'forte', async () => { await api('config', m); if (novo && !novo.pedido.trim()) novo = null; pend.clear(); recado('Ajustes salvos.'); await redesenhar(); }),
       h('br'), h('br'), h('h2', {}, 'Avatares do HeyGen'), h('p.dica', {}, D.heygen.atualizado ? `${plural(D.heygen.avatares.length, 'avatar', 'avatares')} e ${plural(D.heygen.vozes.length, 'voz', 'vozes')}, buscados ${quando(D.heygen.atualizado)}. Criou um avatar novo no HeyGen? Atualize a lista.` : 'A lista ainda não foi buscada.'),
       h('div.acoes', {}, botoesClaude('Atualizar lista no Claude', 'avatares')), caixaComando())];
 }
@@ -348,15 +366,16 @@ async function montar() {
   if (nome === 'equipe') { if (ok) { const r = await telaTrabalho(id); return {...r, secao: 'equipe', titulo: r.dado.titulo}; } return {dado: [D.trabalhos, D.equipe], nos: telaEquipe(), secao: 'equipe', titulo: 'Equipe'}; }
   if (nome === 'empresa') return {...await telaEmpresa(), secao: 'empresa', titulo: 'Empresa'};
   if (nome === 'ajustes') return {dado: [D.config, D.heygen], nos: telaAjustes(), secao: 'ajustes', titulo: 'Ajustes'};
-  return {dado: [D.videos, D.empresa_faltam], nos: telaVideos(), secao: 'videos', titulo: 'Vídeos'};
+  return {dado: [D.videos, D.empresa_faltam, D.problemas], nos: telaVideos(), secao: 'videos', titulo: 'Vídeos'};
 }
 async function desenhar(entrou) {
   const minha = ++vez;
   try {
     await buscar();
     const r = await montar(); if (minha !== vez) return;
+    if (caiu) { caiu = false; recado('O painel voltou.'); }
     const retrato = JSON.stringify(r.dado); if (!entrou && retrato === ultimo) return;
-    if (!entrou && sujo) return;
+    if (!entrou && pend.size) return;
     ultimo = retrato;
     const abertos = entrou ? [] : [...document.querySelectorAll('main details[open]>summary')].map(s => s.textContent);
     $('main').replaceChildren(...r.nos.flat(3).filter(Boolean));
@@ -366,6 +385,7 @@ async function desenhar(entrou) {
     if (entrou === 'navegou') { scrollTo(0, 0); $('main').focus({preventScroll: true}); }
   } catch (e) {
     if (minha !== vez) return;
+    if (!entrou && !caiu) { caiu = true; recado('Parei de atualizar: ' + e.message, true); }
     if (entrou) $('main').replaceChildren(h('div.agora', {}, h('h2', {}, 'Não consegui abrir'), h('p', {}, e.message), h('div.acoes', {}, botao('Tentar de novo', '', () => desenhar('navegou')), h('a', {href: '#/'}, 'Voltar para os vídeos'))));
   }
 }
@@ -374,9 +394,9 @@ let voltando = false, onde = location.hash;
 addEventListener('hashchange', () => {
   if (location.hash === '#conteudo') { history.replaceState(null, '', onde || '#/'); $('main').focus(); return; }
   if (voltando) { voltando = false; return; }
-  if (sujo && !confirm('Sair sem salvar o que você escreveu?')) { voltando = true; location.hash = onde; return; }
-  sujo = false; onde = location.hash; if (tocando) { tocando.pause(); tocando = null; } desenhar('navegou');
+  if (pend.size && !confirm('Sair sem salvar o que você escreveu?')) { voltando = true; location.hash = onde; return; }
+  pend.clear(); onde = location.hash; if (tocando) { tocando.pause(); tocando = null; } desenhar('navegou');
 });
-addEventListener('beforeunload', e => { if (sujo) e.preventDefault(); });
+addEventListener('beforeunload', e => { if (pend.size || (novo && novo.pedido.trim())) e.preventDefault(); });
 setInterval(() => { if (!document.hidden) desenhar(); }, 4000);
 desenhar('primeira');
