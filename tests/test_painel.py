@@ -186,6 +186,15 @@ class Painel(unittest.TestCase):
         corpo = self.pedir("GET", f"/api/trabalhos/{i}")[1]["corpo"]
         self.assertEqual([n for n in range(12) if f"entrega {n}." not in corpo], [])
 
+    def test_pagina_do_trabalho_abre_isolada(self):
+        i = self.pedir("POST", "/api/trabalhos", {"pedido": "Página para abrir no painel"})[1]["id"]
+        (self.raiz / "trabalhos" / i / "pagina.html").write_text("<p>oi</p>")
+        s, corpo, r = self.pedir("GET", f"/midia/trabalho/{i}/pagina.html")
+        self.assertEqual((s, corpo), (200, b"<p>oi</p>")); self.assertTrue(r.getheader("Content-Security-Policy").startswith("sandbox"))
+        self.assertNotIn("same-origin", r.getheader("Content-Security-Policy"))
+        self.assertEqual(self.pedir("GET", "/api/tudo", Origin="null")[0], 403)
+        self.assertEqual(self.pedir("GET", f"/midia/trabalho/{i}/trabalho.md")[0], 404)
+
     def test_config_preserva_o_resto(self):
         s, _, _ = self.pedir("POST", "/api/config", {"duracao_padrao_s": "60", "marca_padrao": ""})
         self.assertEqual(s, 200)

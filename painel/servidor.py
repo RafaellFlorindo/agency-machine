@@ -490,12 +490,19 @@ class Pedido(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/midia/foto/(\w+\.(?:jpg|mp3))", c)
         if m:
             return self.arquivo(FOTOS / m[1])
+        m = re.fullmatch(rf"/midia/trabalho/({ID})/([\w][\w .-]*\.(?:html|png|jpe?g|webp|pdf|mp4))", c)
+        if m:
+            p = quadro.TRABALHOS / m[1] / m[2]
+            if p.is_symlink():
+                raise Recusa("Arquivo não encontrado.", 404)
+            # página feita por agente abre isolada: sem acesso ao painel nem às ações dele
+            return self.arquivo(p, "sandbox allow-scripts allow-popups" if p.suffix != ".pdf" else CSP)
         m = re.fullmatch(rf"/midia/video/({ID})/(final|avatar)\.mp4", c)
         if m:
             return self.arquivo(maquina.PRODUCOES / m[1] / (maquina.FINAL if m[2] == "final" else maquina.AVATAR))
         raise Recusa("Não achei essa página.", 404)
 
-    def arquivo(self, p: Path) -> None:
+    def arquivo(self, p: Path, csp: str = CSP) -> None:
         if not p.is_file():
             raise Recusa("Arquivo não encontrado.", 404)
         tipo = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
@@ -515,7 +522,7 @@ class Pedido(BaseHTTPRequestHandler):
             codigo = 206
         self.send_response(codigo)
         for k, v in {"Content-Type": tipo, "Content-Length": str(fim - ini + 1), "Accept-Ranges": "bytes", "Cache-Control": "no-cache",
-                     "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Content-Security-Policy": CSP,
+                     "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Content-Security-Policy": csp,
                      "Cross-Origin-Resource-Policy": "same-origin"}.items():
             self.send_header(k, v)
         if codigo == 206:

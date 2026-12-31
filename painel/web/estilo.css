@@ -139,6 +139,7 @@ summary{cursor:pointer;font-weight:600}
 .perfil{display:grid;grid-template-columns:220px minmax(0,1fr);gap:10px 40px;padding:28px 0;border-top:1px solid var(--linha)}
 .perfil textarea{min-height:48px;field-sizing:content}
 .barra{position:sticky;bottom:0;background:var(--mesa);padding:14px 0;border-top:1px solid var(--linha);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.arte{max-width:min(100%,560px);margin-top:12px;display:block}
 .vazio{color:var(--tinta2);padding:18px 0}
 .estreita{max-width:760px}
 #recado{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:12px 20px;border-radius:6px;max-width:min(90vw,560px);z-index:9}

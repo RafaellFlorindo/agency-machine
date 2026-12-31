@@ -10,6 +10,7 @@ em texto de fala ou fala mais longa que o alvo (+15%). O resto é aviso.
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import sys
@@ -30,6 +31,10 @@ def conferir(texto: str, fala: bool = False, segundos: int | None = None) -> dic
     avisos, erros = [], []
     # em .md, título, linha separadora de tabela e comentário não são texto de venda (o que está nas células é)
     limpo = re.sub(r"<!--.*?-->", "", texto, flags=re.S)
+    if re.match(r"\s*(?:<!doctype html|<html)", limpo, re.I):
+        limpo = re.sub(r"<(script|style|svg|head)\b.*?</\1>", "", limpo, flags=re.S | re.I)
+        limpo = re.sub(r"</?(?:p|h\d|li|div|section|button|label|td|th|br|summary|option|legend|figcaption|a)\b[^>]*>", "\n", limpo, flags=re.I)
+        limpo = html.unescape(re.sub(r"<[^>]+>", "", limpo))
     linhas = limpo.splitlines()
 
     def aviso(tipo, trecho, dica, linha=None):
