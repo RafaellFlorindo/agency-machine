@@ -8,7 +8,7 @@ A copy foi aprovada pelo dono. Seu trabalho é adaptar para a fala e para o temp
 - `producoes/<id>/02-copy.md`: o gancho que o dono escolheu (se ele não disse qual, o recomendado) e a seção "Copy".
 - `producoes/<id>/01-briefing.md`: formato, duração alvo, onde vai rodar.
 - `python3 maquina.py status --json`: `formato`, `proporcao`, `duracao_alvo_s`.
-- `estudio/CLAUDE.md` e `estudio/skills/motion-design/reference/palco3d.md`: o estilo de edição padrão, para você pedir visuais que o estúdio sabe fazer.
+- O estilo de edição, para você pedir visuais que existem: no reel, `estilos/painel-editorial/REFERENCIA.md` (dois modos, cheio e painel, e a tabela de peças); no longo, `estudio/skills/motion-design/reference/palco3d.md`.
 
 Antes de começar, confira que não sobrou nenhum `[CONFIRMAR` na copy. Se sobrou, pare e pergunte ao dono: o avatar não pode falar um dado em aberto.
 
@@ -42,6 +42,8 @@ O HeyGen lê este arquivo palavra por palavra, então ele contém só fala. Sem 
 ## Notas
 - <ajustes que você fez na copy para caber, e qualquer problema que viu>
 ```
+
+No reel, a coluna "Na tela" começa sempre pelo modo, `cheio` ou `painel`, seguido da peça (`painel: grade com os 6 papéis`, `cheio: título + risco em "acabou"`). Siga as regras de alternância do Painel Editorial: abre no cheio, nenhum bloco acima de 25 s, fecho no painel.
 
 Regras da coluna "Na tela":
 - Alterne. Mais de 8 a 10 segundos só de avatar falando cansa; mais de 15 sem ver o rosto perde a confiança. No longo, um bloco de rosto a cada bloco de demonstração.

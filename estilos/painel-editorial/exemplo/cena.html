@@ -1,0 +1,45 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Cormorant+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../estudio/skills/motion-design/kit/comum.css">
+<link rel="stylesheet" href="../../../estudio/marcas/exemplo/marca.css"><script src="../../../estudio/marcas/exemplo/marca.js"></script>
+<link rel="stylesheet" href="../painel.css">
+<title>01 exemplo painel editorial</title></head><body><div id="st"></div>
+<script src="../../../estudio/skills/motion-design/kit/comum.js"></script><script src="plano.js"></script><script src="../painel.js"></script><script>
+// Exemplo do Painel Editorial. Os tempos saem das palavras da fala: T('palavra', ocorrência).
+const PL = PE_PLANO, nrm = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+const T = (w, k = 0) => { const a = PL.palavras.filter(x => nrm(x[0]) === nrm(w))[k]; if (!a) throw new Error('palavra não achada: ' + w); return a[1]; };
+const M1 = PL.modos[1][0], M2 = PL.modos[2][0], M3 = PL.modos[3][0];
+const E = PAINEL({ palavras: PL.palavras, modos: PL.modos, trans: PL.trans });
+
+// 1. gancho (cheio): título grande, risco na palavra "acabou", pílula com a virada
+E.titulo({ t: .1, ate: M1, sobre: 'Se você ainda grava', linhas: ['Todo vídeo', 'na mão'], risco: T('acabou') });
+E.chip({ t: T('esteira'), ate: M1, txt: 'a esteira acabou com isso', icone: '→' });
+
+// 2. painel: o que é (número que conta + grade), depois como se liga (árvore + frase)
+const A = T('todos') - .3;
+E.cabeca({ t: M1 + .3, ate: A, sobre: 'A esteira reúne', txt: '{n} papéis', n: [1, 6], conta: [T('seis'), T('seis') + .7] });
+E.grade({ t: T('papéis'), ate: A, cols: 3, passo: .2, itens: [
+  { txt: 'Diretor', sub: 'você fala com ele', p: true }, { txt: 'Copywriter', sub: 'copy' }, { txt: 'Roteirista', sub: 'roteiro' },
+  { txt: 'Operador do avatar', sub: 'HeyGen' }, { txt: 'Editor', sub: 'edição' }, { txt: 'Revisor', sub: 'revisão' }] });
+E.anel({ t: T('roteiro') - .2, ate: A, conta: [T('roteiro'), T('revisão.')], a: 100, txt: 'do roteiro<br>à revisão' });
+E.cabeca({ t: A + .2, ate: M2, sobre: 'Trabalham de maneira', txt: 'integrada', tTxt: T('integrada') });
+E.arvore({ t: A + .3, ate: M2, y: 450, raiz: 'Diretor', brilho: T('diretor'), topo: { txt: 'Você', t: T('você', 2) },
+  ramos: [{ txt: 'Texto', folhas: ['Briefing', 'Copy', 'Roteiro'] }, { txt: 'Avatar', folhas: ['HeyGen'] }, { txt: 'Vídeo', folhas: ['Edição', 'Revisão'] }] });
+E.frase({ t: T('só'), ate: M2, linhas: ['1 conversa.', '<em>6</em> especialistas.'] });
+
+// 3. dor (cheio): a lista do "antes", riscada item por item
+const R = T('um');
+E.lista({ t: M2 + .3, ate: T('agora') - .1, sobre: 'Antes', itens: [
+  { txt: 'Roteiro', t: T('roteiro,'), risco: R }, { txt: 'Gravação', t: T('gravação'), risco: R + .15 },
+  { txt: 'Edição', t: T('edição'), risco: R + .3 }, { txt: 'Revisão', t: T('revisão', 1), risco: R + .45 }] });
+
+// 4. virada e prova (cheio)
+E.titulo({ t: T('agora'), ate: T('uma') - .1, sobre: 'agora', linhas: ['Sai pronto'] });
+E.chips({ t: T('uma'), ate: T('comenta') - .1, itens: [{ txt: 'Uma aprovação', t: T('uma'), ok: true }, { txt: 'Um vídeo', t: T('um', 2), ok: true }] });
+
+// 5. chamada (cheio) e fecho (painel)
+E.comentario({ t: T('comenta'), ate: M3 + .1, txt: 'ESTEIRA', digita: [T('esteira', 1), T('esteira', 1) + .5] });
+E.fecho({ t: M3 + .3, nome: 'Agency Machine', sub: 'Comente <b>ESTEIRA</b> e receba o passo a passo' });
+
+cena(PL.dur, t => E.quadro(t));
+</script></body></html>

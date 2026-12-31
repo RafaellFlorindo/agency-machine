@@ -22,6 +22,7 @@ python3 maquina.py lista         # todas as produções
 | `entrada/` | Onde o dono solta material (copy do ChatGPT, prints, áudio). Mova para a produção e deixe limpa. |
 | `estudio/` | O Motion Studio, estilo Palco 3D (cópia de `motion-studio-palco3d`; versão em `estudio/ORIGEM.md`). Tem o próprio `CLAUDE.md`, que manda na edição. |
 | `estudio/marcas/<marca>/` | Pacote da marca: `marca.css`, `marca.js`, `evolucao.md`, mais `heygen.json` (avatar e voz) e `copy.md` (voz e oferta). |
+| `estilos/painel-editorial/` | Estilo padrão dos reels: apresentador em tela cheia alternando com painéis. `REFERENCIA.md` explica; `exemplo/` é um reel montado com o kit. |
 | `.claude/skills/` | `comecar` e as skills do estúdio (links para `estudio/skills/`). |
 | `scripts/preparar.sh` | Instala as ferramentas de edição nesta máquina. |
 | `scripts/atualizar-estudio.sh` | Compara o `estudio/` com a origem e traz a versão nova. |

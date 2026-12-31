@@ -24,6 +24,7 @@ O Claude escreve a copy e para para você aprovar. Com o seu ok, ele escreve o r
 ## Ajustar
 - `config.json`: marca, formato e duração padrão; `portoes` são as etapas que param para você aprovar (`["copy"]`; acrescente `"roteiro"` ou `"edicao"` se quiser ver antes de seguir).
 - `agentes/`: as instruções de cada papel.
+- `estilos/painel-editorial/`: o estilo dos reels (apresentador + painéis). Veja `exemplo/exemplo-final.mp4` depois de montar, ou leia `REFERENCIA.md`.
 - `estudio/`: o Motion Studio. Versão e origem em `estudio/ORIGEM.md`; `bash scripts/atualizar-estudio.sh` compara com a origem.
 
 Regras e mapa completo: `CLAUDE.md`.
