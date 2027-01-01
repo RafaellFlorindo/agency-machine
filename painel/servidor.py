@@ -210,7 +210,7 @@ def vivo(pid) -> bool:
 def resumo_pesquisa(d: dict) -> dict:
     if d["situacao"] == "coletando" and not vivo(d.get("pid")):
         d = dict(d, situacao="parou", erro="A leitura parou no meio. Tente de novo.")
-    return dict(d, modo=concorrentes.modo(d), falta_vidiq=concorrentes.falta_vidiq(d), falta_google=clientes.falta_google(d), contagem=clientes.contagem(d))
+    return dict(d, modo=concorrentes.modo(d), falta_vidiq=concorrentes.falta_vidiq(d), contagem=clientes.contagem(d))
 
 
 def pesquisa(ident: str) -> dict:
@@ -243,7 +243,7 @@ def tudo() -> dict:
             "estilos": maquina.estilos(), "heygen": catalogo(), "marcas": marcas(), "equipe": equipe(),
             "empresa_faltam": sum(1 for s in perfil()["secoes"] for c in s["campos"] if c["pendente"]),
             "problemas": [f"producoes/{i}/estado.json" for i in maquina.com_problema()] + [f"trabalhos/{i}/trabalho.md" for i in quadro.com_problema()],
-            "pesquisas": [{k: d.get(k) for k in ("id", "nome", "formato", "quantos", "situacao", "atualizado", "modo", "falta_vidiq", "falta_google", "contagem", "negocio")} | {"videos": len(d["videos"]), "ideias": len(d["ideias"])} for d in map(resumo_pesquisa, concorrentes.todas())],
+            "pesquisas": [{k: d.get(k) for k in ("id", "nome", "formato", "quantos", "situacao", "atualizado", "modo", "falta_vidiq", "contagem")} | {"videos": len(d["videos"]), "ideias": len(d["ideias"])} for d in map(resumo_pesquisa, concorrentes.todas())],
             "partes": partes(), "ias": [{"id": i["id"], "nome": i["nome"]} for i in IAS],
             "abre_claude": bool(comando_abrir())}
 
@@ -527,9 +527,9 @@ def abrir(d: dict) -> dict:
         e = maquina.escolher(ident if re.fullmatch(ID, ident) else "-")[1]
         quem = maquina.ia_da_etapa(e, maquina.etapa_atual(e))
     elif oque == "pesquisa":
-        # Instagram, TikTok e as avaliações do Google são lidos por conectores, que estão ligados no Claude
+        # Instagram e TikTok são lidos pelo vidIQ, que está ligado no Claude
         p = concorrentes.ler(ident)
-        quem = "claude" if concorrentes.falta_vidiq(p) or clientes.falta_google(p) else maquina.ia_da_parte("pesquisa")
+        quem = "claude" if concorrentes.falta_vidiq(p) else maquina.ia_da_parte("pesquisa")
     elif oque in ("trabalho", "instalar", "relatorio"):
         quem = maquina.ia_da_parte("equipe")
     else:
@@ -589,7 +589,7 @@ def nova_pesquisa(d: dict) -> dict:
 
 
 def nova_leitura(d: dict) -> dict:
-    return {"id": clientes.criar(str(d.get("negocio") or ""), str(d.get("arquivo") or ""), d.get("formato") or "reel")["id"]}
+    return {"id": clientes.criar(str(d.get("arquivo") or ""), d.get("formato") or "reel")["id"]}
 
 
 def acao_pesquisa(ident: str, acao: str, d: dict) -> dict:

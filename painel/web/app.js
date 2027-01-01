@@ -530,39 +530,37 @@ async function telaPesquisa(id) {
 }
 
 // ---------- clientes no Google
-const seloG = p => { const [c, n] = p.falta_google ? ['espera', 'Falta ler as avaliações'] : SITP(p); return h('span.selo.' + c, {}, n); };
-const lidosG = p => [p.contagem.avaliacoes && plural(p.contagem.avaliacoes, 'avaliação', 'avaliações'), p.contagem.contatos && plural(p.contagem.contatos, 'mensagem', 'mensagens'), p.contagem.servicos && plural(p.contagem.servicos, 'serviço', 'serviços')].filter(Boolean).join(', ') || 'nada lido ainda';
+const lidosG = p => [p.contagem.contatos && plural(p.contagem.contatos, 'mensagem', 'mensagens'), p.contagem.servicos && plural(p.contagem.servicos, 'serviço', 'serviços')].filter(Boolean).join(', ') || 'nada lido ainda';
 const leArquivo = async f => { if (f.size > 1800000) throw Error('Arquivo grande demais. Baixe um período menor.'); const b = new Uint8Array(await f.arrayBuffer());
   if (b[0] === 0x50 && b[1] === 0x4b) throw Error('Esse é um arquivo do Excel. Baixe em CSV.');
   if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(b); if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(b);
   try { return new TextDecoder('utf-8', {fatal: true}).decode(b); } catch { return new TextDecoder('windows-1252').decode(b); } };
 let leitura = null;
 function telaClientes() {
-  const feitas = D.pesquisas.filter(p => p.modo === 'google'), b = leitura = leitura || {negocio: (feitas.find(p => p.negocio) || {}).negocio || '', arquivo: '', texto: '', nomeArq: '', formato: D.config.formato_padrao};
+  const feitas = D.pesquisas.filter(p => p.modo === 'google'), b = leitura = leitura || {arquivo: '', texto: '', nomeArq: '', formato: D.config.formato_padrao};
   const erro = h('p.erro', {role: 'alert'}), qual = h('span.sub', {role: 'status'}), tira = botao('Tirar', 'leve', () => { b.arquivo = b.nomeArq = ''; diz(); });
   const diz = () => { qual.textContent = b.nomeArq || 'Nenhum arquivo escolhido'; tira.hidden = !b.nomeArq; }; diz();
   const arq = h('input', {type: 'file', id: 'contatos', hidden: true, accept: '.csv,.tsv,.txt,.json', onchange: async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; erro.textContent = ''; try { b.arquivo = await leArquivo(f); b.nomeArq = f.name; } catch (x) { erro.textContent = x.message; } diz(); }});
-  return [h('div.cabeca', {}, h('div', {}, h('h1', {}, 'Clientes no Google'), h('p.sub', {}, 'O que seus clientes perguntam, elogiam e reclamam vira ideia de vídeo.'))),
-    h('section.cartao.iris', {}, h('div.campo', {}, h('label', {htmlFor: 'negocio'}, 'Google Meu Negócio'), h('input', {type: 'text', id: 'negocio', maxLength: 600, value: b.negocio, autocomplete: 'off', placeholder: 'Nome da empresa e cidade, ou o link do Google Maps', oninput: e => { b.negocio = e.target.value; }}), h('p.dica', {}, 'O Claude lê as avaliações públicas dela. Não precisa de senha.')),
-      h('div.campo', {}, h('label', {htmlFor: 'falas'}, 'Google Local Services'), h('p.dica', {}, 'Traga a lista de contatos em CSV, ou cole as mensagens, uma por linha. Nome, telefone, e-mail e endereço saem antes de gravar.'),
+  return [h('div.cabeca', {}, h('div', {}, h('h1', {}, 'Clientes no Google'), h('p.sub', {}, 'O que as pessoas perguntam antes de contratar vira ideia de vídeo.'))),
+    h('section.cartao.iris', {}, h('div.campo', {}, h('label', {htmlFor: 'falas'}, 'Google Local Services'), h('p.dica', {}, 'Traga a lista de contatos em CSV, ou cole as mensagens, uma por linha. Nome, telefone, e-mail e endereço saem antes de gravar.'),
         h('div.acoes', {}, botao('Escolher arquivo', '', () => arq.click()), qual, tira, arq), h('textarea', {id: 'falas', rows: 3, value: b.texto, placeholder: 'Ex.: Vocês atendem no sábado?', oninput: e => { b.texto = e.target.value; }})),
       h('div.campo', {}, h('label', {}, 'Que vídeo você vai fazer'), h('div.pares', {role: 'radiogroup', 'aria-label': 'Que vídeo você vai fazer'}, [['reel', 'Curto'], ['longo', 'YouTube longo']].map(([v, t]) => h('label', {}, h('input', {type: 'radio', name: 'gf', value: v, checked: b.formato === v, onchange: () => { b.formato = v; }}), h('span', {}, t))))), erro,
-      h('div.acoes', {}, botao('Ler meus clientes', 'forte.cta', async () => { erro.textContent = ''; try { if (b.arquivo && b.texto.trim()) throw Error('Use o arquivo ou o texto colado, um por vez.'); const r = await api('clientes', {negocio: b.negocio, arquivo: b.arquivo || b.texto, formato: b.formato}); leitura = null; await buscar(); location.hash = '#/clientes/' + r.id; } catch (e) { erro.textContent = e.message; } }))),
-    h('section.cartao', {}, h('h2', {}, 'Leituras'), feitas.length ? h('ul.lista', {}, feitas.map(p => h('li', {}, h('div.linha', {}, h('h3', {}, h('a', {href: '#/clientes/' + p.id}, p.nome)), seloG(p)), h('p.sub', {}, `${lidosG(p)}, ${quando(p.atualizado)}`)))) : h('p.vazio', {}, 'Nenhuma leitura ainda.'))];
+      h('div.acoes', {}, botao('Ler contatos', 'forte.cta', async () => { erro.textContent = ''; try { if (b.arquivo && b.texto.trim()) throw Error('Use o arquivo ou o texto colado, um por vez.'); const r = await api('clientes', {arquivo: b.arquivo || b.texto, formato: b.formato}); leitura = null; await buscar(); location.hash = '#/clientes/' + r.id; } catch (e) { erro.textContent = e.message; } }))),
+    h('section.cartao', {}, h('h2', {}, 'Leituras'), feitas.length ? h('ul.lista', {}, feitas.map(p => h('li', {}, h('div.linha', {}, h('h3', {}, h('a', {href: '#/clientes/' + p.id}, p.nome)), seloP(p)), h('p.sub', {}, `${lidosG(p)}, ${quando(p.atualizado)}`)))) : h('p.vazio', {}, 'Nenhuma leitura ainda.'))];
 }
 function telaLeitura(p) {
-  const id = p.id, falta = p.falta_google, quem = falta ? 'claude' : D.partes.pesquisa, por = new Map(p.videos.map(v => [v.id, v])), de = r => p.videos.filter(v => v.rede === r);
-  const fala = v => h('li', {}, v.estrelas && h('b', {'aria-label': `${v.estrelas} de 5 estrelas`}, '★'.repeat(v.estrelas) + '☆'.repeat(5 - v.estrelas)), h('p', {}, v.texto), h('p.sub', {}, [v.servico, v.publicado && v.publicado.split('-').reverse().join('/')].filter(Boolean).join(', '), v.url && [' ', h('a', {href: v.url, target: '_blank', rel: 'noopener'}, 'Ver no Google')]));
+  const id = p.id, quem = D.partes.pesquisa, por = new Map(p.videos.map(v => [v.id, v])), de = r => p.videos.filter(v => v.rede === r);
+  const fala = v => h('li', {}, h('p', {}, v.texto), h('p.sub', {}, [v.servico, v.publicado && v.publicado.split('-').reverse().join('/')].filter(Boolean).join(', ')));
   const bloco = (nome, L) => L.length ? h('details.cartao', {}, h('summary', {}, `${nome} (${L.length})`), h('ul.lista', {}, L.map(fala))) : null, serv = de('servico');
-  const agora = p.ideias.length && !falta ? null : h('section.agora', {}, h('h2', {}, falta ? 'Falta ler as avaliações' : 'Agora a IA estuda o que eles disseram'),
-    h('p', {}, falta ? 'O Claude acha a empresa no Google, lê as avaliações e já devolve as ideias. Precisa do conector treg ligado no Claude, ou da empresa no GoHighLevel deste computador.' : `O ${nomeIA(quem)} acha o que mais se repete e devolve ideias de vídeo aqui.`),
-    h('div.acoes', {}, botoesClaude(`${falta ? 'Ler e achar ideias' : 'Achar ideias'} no ${nomeIA(quem)}`, 'pesquisa', id, true)), caixaComando());
+  const agora = p.ideias.length ? null : h('section.agora', {}, h('h2', {}, 'Agora a IA estuda o que eles disseram'),
+    h('p', {}, `O ${nomeIA(quem)} acha o que mais se repete e devolve ideias de vídeo aqui.`),
+    h('div.acoes', {}, botoesClaude(`Achar ideias no ${nomeIA(quem)}`, 'pesquisa', id, true)), caixaComando());
   return {dado: p, secao: 'clientes', titulo: p.nome, pai: ['Clientes no Google', '#/clientes'], nos: [
-    h('div.cabeca', {}, h('div', {}, h('h1', {}, p.nome), h('p.sub', {}, `${p.formato === 'longo' ? 'Vídeo longo' : 'Vídeo curto'}, ${lidosG(p)}`)), seloG(p)), agora,
+    h('div.cabeca', {}, h('div', {}, h('h1', {}, p.nome), h('p.sub', {}, `${p.formato === 'longo' ? 'Vídeo longo' : 'Vídeo curto'}, ${lidosG(p)}`)), seloP(p)), agora,
     ideiasDe(p, id, quem, r => { const v = por.get(r); return v && (v.rede === 'servico' ? `${v.titulo} (${plural(v.views, 'contato', 'contatos')})` : `“${v.titulo.slice(0, 60)}${v.titulo.length > 60 ? '…' : ''}”`); }),
     p.analise.trim() ? h('details.cartao', {}, h('summary', {}, 'O que se repete'), md(p.analise)) : null,
     serv.length ? h('section.cartao', {}, h('h2', {}, 'Serviços mais pedidos'), h('ul.lista', {}, serv.map(v => h('li', {}, h('div.linha', {}, h('span', {}, v.titulo), h('b', {}, String(v.views))))))) : null,
-    bloco('Avaliações', de('avaliacao')), bloco('Mensagens de contato', de('contato'))]};
+    bloco('Mensagens de contato', de('contato'))]};
 }
 
 const SIT = {em_andamento: 'em andamento', esperando_dono: 'esperando você', concluido: 'concluído', cancelado: 'cancelado'};
