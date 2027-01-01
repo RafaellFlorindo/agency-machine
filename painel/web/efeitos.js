@@ -14,6 +14,9 @@ const ICONES = {
   equipe: '<path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/>',
   empresa: '<path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/>',
   ajustes: '<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>',
+  quadro: '<rect width="6" height="14" x="3" y="3" rx="1"/><rect width="6" height="9" x="9" y="3" rx="1"/><rect width="6" height="18" x="15" y="3" rx="1"/>',
+  estilos: '<circle cx="12" cy="12" r="9"/><circle cx="8.500" cy="10" r="1"/><circle cx="12" cy="7.500" r="1"/><circle cx="15.500" cy="10" r="1"/><path d="M12 21c-2-2 0-4 2-4h4"/>',
+  resultados: '<path d="M3 3v18h18"/><path d="M8 17v-4"/><path d="M13 17V8"/><path d="M18 17V5"/>',
   busca: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
   fala: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 8h8"/><path d="M8 12h5"/>',
   sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
@@ -82,7 +85,7 @@ function helice() {
 const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function abrirBusca() {
   if (!D || document.querySelector('dialog[open]')) return;
-  const telas = [['painel', 'Painel', 'Produção', '#/'], ['novo', 'Novo vídeo', 'Produção', '#/novo'], ['busca', 'Vídeos virais e concorrentes', 'Produção', '#/concorrentes'], ['equipe', 'Equipe', 'Marketing', '#/equipe'], ['empresa', 'Empresa', 'Conta', '#/empresa'], ['ajustes', 'Ajustes', 'Conta', '#/ajustes'], ['maquina', 'Começo guiado', 'Conta', '#/inicio']].map(x => ['Ir para', ...x]);
+  const telas = [['painel', 'Painel', 'Produção', '#/'], ['novo', 'Novo vídeo', 'Produção', '#/novo'], ['quadro', 'Quadro', 'Produção', '#/quadro'], ['estilos', 'Estilos', 'Produção', '#/estilos'], ['resultados', 'Resultados', 'Produção', '#/resultados'], ['busca', 'Vídeos virais e concorrentes', 'Produção', '#/concorrentes'], ['equipe', 'Equipe', 'Marketing', '#/equipe'], ['empresa', 'Empresa', 'Conta', '#/empresa'], ['ajustes', 'Ajustes', 'Conta', '#/ajustes'], ['maquina', 'Começo guiado', 'Conta', '#/inicio']].map(x => ['Ir para', ...x]);
   const tudo = [...D.videos.map(v => ['Vídeos', 'novo', v.titulo, v.formato === 'longo' ? 'YouTube' : 'curto', '#/video/' + v.id]), ...D.pesquisas.map(p => ['Vídeos virais', 'busca', p.nome, `${p.ideias} ideias`, '#/concorrentes/' + p.id]), ...D.trabalhos.map(t => ['Trabalhos', 'equipe', t.titulo, SIT[t.situacao], '#/equipe/' + t.id])];
   let res = [], sel = 0;
   const vai = r => { if (!r) return; dlg.close(); location.hash = r[4]; };

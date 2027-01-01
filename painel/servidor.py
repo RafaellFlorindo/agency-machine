@@ -31,14 +31,19 @@ from urllib.parse import unquote, urlsplit
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(REPO), str(REPO / "scripts")]
+import ajustes  # noqa: E402
 import atualizar  # noqa: E402
 import capa  # noqa: E402
 import clientes  # noqa: E402
 import concorrentes  # noqa: E402
+import cortes  # noqa: E402
 import empresas  # noqa: E402
+import estilo  # noqa: E402
+import limpeza  # noqa: E402
 import maquina  # noqa: E402
 import quadro  # noqa: E402
 import redacao  # noqa: E402
+import resultados  # noqa: E402
 
 RAIZ = maquina.RAIZ
 os.environ["AGENCY_RAIZ"] = str(RAIZ)  # o que este painel chamar trabalha na mesma empresa
@@ -210,7 +215,7 @@ def trocar_secao(md: str, titulo: str, corpo: str) -> str:
 def resumo_video(pasta: Path, e: dict) -> dict:
     return {"id": e["id"], "titulo": e["titulo"], "marca": e["marca"], "formato": e["formato"], "duracao": e["duracao_alvo_s"],
             "situacao": e["situacao"], "tem_final": maquina.video_ok(pasta / maquina.FINAL), "etapas": {n: e["etapas"][n]["status"] for n in maquina.ORDEM}, "etapa": maquina.etapa_atual(e),
-            "escolhas": maquina.escolhas(e), "ias": {**{n: maquina.ia_da_etapa(e, n) for n in maquina.ORDEM}, "capa": maquina.ia_da_parte("capa", e.get("ias"))}, "tem_capa": (pasta / maquina.CAPA).is_file(), "atualizado": e.get("atualizado_em", ""), "criado": e.get("criado_em", "")}
+            "escolhas": maquina.escolhas(e), "ias": {**{n: maquina.ia_da_etapa(e, n) for n in maquina.ORDEM}, "capa": maquina.ia_da_parte("capa", e.get("ias"))}, "tem_capa": (pasta / maquina.CAPA).is_file(), "publicado": e.get("publicado", []), "ajustando": len(ajustes.pedidos(ajustes.ler(pasta))), "atualizado": e.get("atualizado_em", ""), "criado": e.get("criado_em", "")}
 
 
 def vivo(pid) -> bool:
@@ -243,6 +248,27 @@ def a_parte(script: str, *args: str) -> int:
     return p.pid
 
 
+def meus_estilos() -> list[dict]:
+    saida = []
+    for d in maquina.proprios():
+        d = {k: d.get(k) for k in ("id", "nome", "origem", "situacao", "passo", "erro", "pid", "descricao", "bom_para", "base", "formatos", "cores", "movimentos", "criado")}
+        if d["situacao"] in ("novo", "estudando") and not vivo(d.pop("pid")):
+            d.update(situacao="parou", erro="O estudo parou no meio. Tente de novo.")
+        d.pop("pid", None)
+        saida.append(d)
+    return saida
+
+
+def ver_resultados() -> dict:
+    s = resultados.situacao()
+    return {"posts": resultados.tabela(), "lendo": vivo(s.get("pid")), "aviso": s.get("aviso") or "", "em": s.get("em"), "dias": resultados.DIAS, "outros": resultados.OUTROS}
+
+
+def ver_limpeza() -> dict:
+    l = [{"id": v["id"], "titulo": v["titulo"], "tamanho": limpeza.legivel(v["bytes"])} for v in limpeza.lista()]
+    return {"videos": l, "total": limpeza.legivel(sum(v["bytes"] for v in limpeza.lista())) if l else ""}
+
+
 def capas(pasta: Path) -> dict:
     d = capa.ler(pasta)
     if d["gerando"] and not vivo(d["gerando"].get("pid")):
@@ -255,7 +281,7 @@ def tudo() -> dict:
     for p, m in quadro.todos():
         trabalhos.append(dict(m, id=p.name, perguntas=quadro.perguntas(quadro.ler(p)[1])))
     return {"empresa": {"id": empresas.ident(), "nome": empresas.nome(RAIZ)}, "empresas": empresas.lista(), "videos": [resumo_video(p, e) for p, e in maquina.todas()], "trabalhos": trabalhos, "config": maquina.config(),
-            "estilos": maquina.estilos(), "heygen": catalogo(), "marcas": marcas(), "equipe": equipe(),
+            "estilos": maquina.estilos(), "meus_estilos": meus_estilos(), "heygen": catalogo(), "marcas": marcas(), "equipe": equipe(),
             "empresa_faltam": sum(1 for s in perfil()["secoes"] for c in s["campos"] if c["pendente"]),
             "problemas": [f"producoes/{i}/estado.json" for i in maquina.com_problema()] + [f"trabalhos/{i}/trabalho.md" for i in quadro.com_problema()],
             "pesquisas": [{k: d.get(k) for k in ("id", "nome", "formato", "quantos", "situacao", "atualizado", "modo", "falta_vidiq", "contagem")} | {"videos": len(d["videos"]), "ideias": len(d["ideias"])} for d in map(resumo_pesquisa, concorrentes.todas())],
@@ -274,6 +300,9 @@ def video(ident: str) -> dict:
              textos={"briefing": texto(pasta / "01-briefing.md"), "roteiro": texto(pasta / "03-roteiro.md"), "fala": fala, "revisao": texto(pasta / "06-revisao.md"), "youtube": texto(pasta / maquina.YOUTUBE)},
              copy=ler_copy(copy, d["escolhas"].get("gancho")) if copy.strip() else None,
              tem_avatar=maquina.video_ok(pasta / maquina.AVATAR), tem_final=maquina.video_ok(pasta / maquina.FINAL), capas=capas(pasta), texto_capa=capa.texto_da_capa(pasta, e["titulo"]), referencias=(pasta / "material" / "referencias.md").is_file())
+    d.update(ajustes=ajustes.ler(pasta), links=maquina.links(e), cortes=cortes.prontos(pasta) if e["formato"] == "longo" else [], versoes=sorted(int(p.stem[7:]) for p in (pasta / ajustes.VERSOES).glob("final-v*.mp4") if p.stem[7:].isdigit()))
+    if d["copy"] and e["formato"] == "longo":
+        d["copy"]["longo"] = maquina.conferir_longo(copy)
     if d["copy"]:
         d["copy"]["conferencia"] = conferir_copy(d["copy"]["texto"], e["duracao_alvo_s"])
     if fala.strip():
@@ -485,6 +514,20 @@ def acao_video(ident: str, acao: str, d: dict) -> dict:
     elif acao == "usarcapa":
         n = inteiro(d.get("n"), 1, 999, "Capa")
         capa.mudar(pasta, lambda c: capa.usar(pasta, c, n))
+    elif acao == "ajuste":
+        if e["situacao"] == "cancelada" or maquina.etapa_atual(e) not in (None, "revisao") or not maquina.video_ok(pasta / maquina.FINAL):
+            raise Recusa("Espere a versão nova ficar pronta para marcar outros ajustes.", 409)
+        ajustes.anotar(pasta, d.get("t"), d.get("texto"))
+    elif acao == "tirarajuste":
+        ajustes.tirar(pasta, inteiro(d.get("n"), 1, 9999, "Ajuste"))
+    elif acao == "ajustar":
+        rodar(maquina.cmd_ajustar, producao=ident)
+    elif acao == "publicado":
+        resultados.publicado(ident, str(d.get("url") or ""))
+    elif acao == "tirarpost":
+        resultados.tirar(ident, str(d.get("rede") or ""))
+    elif acao == "views":
+        resultados.views(ident, str(d.get("rede") or ""), d.get("n"))
     elif acao == "cancelar":
         rodar(maquina.cmd_cancelar, producao=ident)
     else:
@@ -516,6 +559,8 @@ def salvar_config(d: dict) -> dict:
         c["avatar_padrao"], c["voz_padrao"] = d["avatar_padrao"] or None, d.get("voz_padrao") or None
     if "comecou" in d:
         c["comecou"] = bool(d["comecou"])
+    if "link_principal" in d:
+        c["link_principal"] = maquina.link_certo(str(d["link_principal"])) if str(d["link_principal"] or "").strip() else None
     if "marca_padrao" in d:
         if d["marca_padrao"] and d["marca_padrao"] not in marcas():
             raise Recusa("Essa marca não existe em estudio/marcas.")
@@ -542,6 +587,12 @@ def abrir(d: dict) -> dict:
     if oque == "video":
         e = maquina.escolher(ident if re.fullmatch(ID, ident) else "-")[1]
         quem = maquina.ia_da_etapa(e, maquina.etapa_atual(e))
+    elif oque == "cortes":
+        cortes.onde(ident if re.fullmatch(ID, ident) else "-")
+        quem = "claude"
+    elif oque == "estilo":
+        estilo.ler(ident)
+        quem = "claude"
     elif oque == "pesquisa":
         # Instagram e TikTok são lidos pelo vidIQ, que está ligado no Claude
         p = concorrentes.ler(ident)
@@ -561,6 +612,8 @@ def abrir(d: dict) -> dict:
     elif oque == "pesquisa":
         cmd = "clientes" if concorrentes.modo(p) == "google" else "concorrentes"
         frase = f"/{cmd} {ident}" if claude else f"Leia AGENTS.md e siga .claude/commands/{cmd}.md para a pesquisa {ident}."
+    elif oque in ("cortes", "estilo"):
+        frase = f"/{oque} {ident}"
     elif oque in ("instalar", "avatares", "relatorio"):
         frase = f"/{oque}" if claude else f"Leia AGENTS.md e siga .claude/commands/{oque}.md."
     elif oque in ("ia-instalar", "ia-heygen", "ia-tudo", "ia-ferramentas"):
@@ -653,6 +706,27 @@ def acao_pesquisa(ident: str, acao: str, d: dict) -> dict:
     return pesquisa(ident)
 
 
+def estudar_estilo(ident: str) -> None:
+    d = estilo.ler(ident)
+    if d["situacao"] == "pronto" or (d["situacao"] in ("novo", "estudando") and vivo(d.get("pid"))):
+        raise Recusa("Esse estilo já foi estudado ou está sendo agora.", 409)
+    pid = a_parte("estilo.py", "estudar", ident)
+    estilo.mudar(ident, situacao="estudando", passo="Abrindo o vídeo", erro="", pid=pid)
+
+
+def novo_estilo(d: dict) -> dict:
+    e = estilo.novo(str(d.get("origem") or "")[:500], str(d.get("nome") or ""), str(d.get("de") or "0"))
+    estudar_estilo(e["id"])
+    return {"id": e["id"]}
+
+
+def ler_resultados() -> dict:
+    if vivo(resultados.situacao().get("pid")):
+        raise Recusa("Já estou lendo.", 409)
+    resultados.marcar(pid=a_parte("resultados.py", "atualizar"), aviso="")
+    return ver_resultados()
+
+
 def acao_trabalho(ident: str, acao: str, d: dict) -> dict:
     trabalho(ident)
     if acao == "responder":
@@ -703,7 +777,7 @@ class Pedido(BaseHTTPRequestHandler):
             if not self.da_casa():
                 raise Recusa("Endereço não permitido.", 403)
             f()
-        except (maquina.Erro, quadro.Erro) as e:
+        except (maquina.Erro, quadro.Erro, ajustes.Recusado) as e:
             self.json({"erro": str(e)}, 400)
         except Recusa as e:
             self.json({"erro": str(e)}, e.codigo)
@@ -741,6 +815,13 @@ class Pedido(BaseHTTPRequestHandler):
             return self.json(perfil())
         if c == "/api/maquina":
             return self.json(situacao_maquina())
+        if c == "/api/resultados":
+            return self.json(ver_resultados())
+        if c == "/api/limpeza":
+            return self.json(ver_limpeza())
+        m = re.fullmatch(rf"/midia/(versao|corte)/({ID})/(\d{{1,3}})\.mp4", c)
+        if m:
+            return self.arquivo(maquina.PRODUCOES / m[2] / (f"{ajustes.VERSOES}/final-v{m[3]}.mp4" if m[1] == "versao" else f"cortes/corte-{m[3]}.mp4"))
         m = re.fullmatch(rf"/api/pesquisas/({ID})", c)
         if m:
             return self.json(pesquisa(m[1]))
@@ -855,6 +936,16 @@ class Pedido(BaseHTTPRequestHandler):
                 return self.json(nova_pesquisa(d), 201)
             if c == "/api/clientes":
                 return self.json(nova_leitura(d), 201)
+            if c == "/api/estilos":
+                return self.json(novo_estilo(d), 201)
+            m = re.fullmatch(r"/api/estilos/([a-z0-9-]{1,60})/(estudar|apagar)", c)
+            if m:
+                (estudar_estilo if m[2] == "estudar" else estilo.apagar)(m[1])
+                return self.json({"ok": True})
+            if c == "/api/resultados":
+                return self.json(ler_resultados())
+            if c == "/api/limpeza":
+                return self.json({"foi": limpeza.legivel(limpeza.fazer())})
             m = re.fullmatch(rf"/api/pesquisas/({ID})/([a-z]+)", c)
             if m:
                 return self.json(acao_pesquisa(m[1], m[2], d))

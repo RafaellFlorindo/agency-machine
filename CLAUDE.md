@@ -22,6 +22,8 @@ Responda sempre em português do Brasil.
 - `/comecar [pedido]` (`/começar`): a esteira de vídeo, da copy ao vídeo pronto.
 - `/concorrentes [assunto ou links]`: acha os vídeos virais de um assunto, ou os que mais deram certo em contas escolhidas, e devolve ideias que viram vídeo.
 - `/clientes [arquivo de contatos]`: lê os contatos do Google Local Services e devolve ideias que viram vídeo.
+- `/estilo [link]`: copia o estilo de edição de um vídeo e guarda como opção no painel.
+- `/cortes [id]`: tira do vídeo longo os trechos que funcionam sozinhos, em pé e com legenda.
 - `/avatares`: atualiza no painel a lista de avatares e vozes do HeyGen (não gasta crédito).
 - Qualquer pedido solto ("lança o produto X", "escreve 5 anúncios", "como está a campanha?"): o Operador resolve.
 
@@ -48,6 +50,10 @@ A empresa principal mora na raiz desta pasta. Cada outra é uma pasta completa e
 | `agentes/youtube.md`, `scripts/partes.py` | O vídeo longo: regras de YouTube em cada etapa, e a fala dividida em partes para o HeyGen. |
 | `scripts/concorrentes.py`, `pesquisas/` | Os virais de um assunto e o que deu certo nos concorrentes: lê YouTube (e Instagram e TikTok, pelo vidIQ), guarda a fala e as ideias. Fica fora do Git. |
 | `scripts/clientes.py` | O que os clientes perguntam no Google (contatos do Local Services), sem nome nem contato de ninguém. Guarda em `pesquisas/`, no mesmo formato, e as ideias seguem o mesmo caminho. |
+| `scripts/ajustes.py` | O dono marca no painel o segundo e o que mudar; o vídeo volta só para a edição. Cada erro vira uma linha em `estudio/aprendizado/erros.md`, conferida nos próximos. |
+| `scripts/estilo.py`, `estudio/estilos/` | Os estilos que a empresa copiou de um vídeo: ficha, cores e o kit da casa que monta. |
+| `scripts/cortes.py` | Os cortes em pé do vídeo longo, com título e legenda. |
+| `scripts/resultados.py`, `scripts/limpeza.py` | Onde cada vídeo foi postado e quanto rendeu perto do normal da conta; e o que pode ir para a Lixeira depois de postado. |
 | `scripts/capa.py`, `agentes/capa.md` | A capa do vídeo: arte do Gemini (padrão) ou do ChatGPT, com rosto verdadeiro e texto por cima. |
 | `.claude/agents/` | Os 14 especialistas, um arquivo cada. |
 | `empresa/` | O contexto comum: `perfil.md`, `decisoes.md`, `aprendizados.md`, `relatorios/`. Todo agente lê antes de trabalhar. |

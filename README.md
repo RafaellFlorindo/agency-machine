@@ -47,14 +47,19 @@ Dois cliques no atalho da Mesa (ou em `painel.command`) abrem o painel em http:/
 - ou cola até 5 **concorrentes** e vê o que passou do normal de cada conta. Nos dois casos saem ideias, e cada uma vira vídeo com um clique;
 - em **Clientes no Google**, traz os contatos do Local Services em CSV (ou cola as mensagens), e o que os clientes perguntam vira ideia;
 - cria a **capa** do vídeo com o Gemini ou o ChatGPT, compara as opções e baixa a escolhida;
-- acompanha cada vídeo na linha do tempo e assiste ao resultado;
+- acompanha cada vídeo na linha do tempo e no **Quadro**, por etapa, e assiste ao resultado;
+- pede **ajustes** no vídeo pronto: para no segundo, escreve o que mudar, e só a edição é refeita, sem gastar crédito do HeyGen. Cada erro entra na conferência dos próximos vídeos;
+- em **Estilos**, cola o link de um vídeo cuja edição você gostou, e os seus podem seguir aquele jeito (o jeito de editar, nunca o conteúdo);
+- tira **cortes** em pé, com título e legenda, de um vídeo longo pronto. Se nenhum trecho funcionar sozinho, a equipe diz;
+- cola o link do que postou e vê em **Resultados** o que passou do normal da sua conta. Cada vídeo ganha um link próprio, que mostra de onde veio o clique;
+- libera **espaço em disco**: o que dá para refazer de vídeo já postado vai para a Lixeira;
 - cuida de **várias empresas**: o botão com o nome da empresa, no alto, troca ou cria outra, e cada uma tem painel, perfil, vídeos e marca só dela;
 - abre trabalho para a equipe, responde às perguntas dela e edita o perfil da empresa.
 
-Você escolhe a IA de cada parte (copy, roteiro, pesquisa e equipe: Claude, ChatGPT ou Antigravity; capa: Gemini ou ChatGPT). HeyGen e edição são sempre do Claude. O YouTube é lido sem custo; Instagram e TikTok precisam do vidIQ ligado no Claude (5 créditos por busca de assunto, ou por página de 12 reels de um perfil). O botão "Começar" abre o Terminal na IA certa, já no vídeo certo, e o painel acompanha sozinho. Há dois formatos: curto (Reels, TikTok, Shorts) e longo para YouTube, que sai com título, descrição, capítulos e capa. Criou um avatar novo no HeyGen? Atualize a lista em Ajustes. O painel só atende este computador.
+Você escolhe a IA de cada parte (copy, roteiro, pesquisa e equipe: Claude, ChatGPT ou Antigravity; capa: Gemini ou ChatGPT). HeyGen e edição são sempre do Claude. O YouTube é lido sem custo; Instagram e TikTok precisam do vidIQ ligado no Claude (5 créditos por busca de assunto, ou por página de 12 reels de um perfil). O botão "Começar" abre o Terminal na IA certa, já no vídeo certo, e o painel acompanha sozinho. Há dois formatos: curto (Reels, TikTok, Shorts) e longo para YouTube, com o roteiro conferido em seis pontos antes de você aprovar, que sai com título, descrição, capítulos e capa. Criou um avatar novo no HeyGen? Atualize a lista em Ajustes. O painel só atende este computador.
 
 ## Antes da primeira vez
-Conectores que a equipe usa, quando ligados no Claude: Meta Ads, GoHighLevel, HeyGen, Canva, Semrush, vidIQ, Vercel, Stevo. Sem um deles, o agente faz o que dá e avisa qual falta.
+Conectores que a equipe usa, quando ligados no Claude: Meta Ads, HeyGen, Canva, Semrush, vidIQ, Vercel. Sem um deles, o agente faz o que dá e avisa qual falta.
 
 Para vídeo (o "Instalar o que falta" do painel faz os dois primeiros):
 1. `bash scripts/ia.sh ferramentas` (instala as ferramentas de edição; precisa de Chrome, Node, ffmpeg e Python).

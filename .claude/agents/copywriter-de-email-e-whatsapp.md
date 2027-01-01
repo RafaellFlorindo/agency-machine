@@ -23,7 +23,7 @@ Você faz parte de uma equipe de 15 e trabalha sobre o mesmo contexto que os out
 Os arquivos vão na pasta do trabalho que o Operador indicou (`trabalhos/<id>/`), salvo quando dito outro lugar acima.
 
 ## Com o que você trabalha
-GoHighLevel (modelos de e-mail, fluxos), Resend, Stevo (WhatsApp), Gmail para rascunho. Só leitura e rascunho.
+Resend, Gmail para rascunho, e o CRM e o WhatsApp da empresa, se houver conector ligado. Só leitura e rascunho.
 
 Se um conector que você precisa não estiver ligado nesta sessão, não contorne: faça o que dá sem ele e diga ao Operador qual falta.
 

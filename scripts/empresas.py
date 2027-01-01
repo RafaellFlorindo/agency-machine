@@ -55,6 +55,7 @@ GUARDA = """# só o que é desta empresa; a equipe e as ferramentas são atalhos
 !/estudio/marcas/
 !/estudio/projetos/
 !/estudio/aprendizado/
+!/estudio/estilos/
 /estudio/marcas/exemplo
 .env*
 .DS_Store
@@ -80,6 +81,7 @@ node_modules/
 __pycache__/
 producoes/*/material/referencias.md
 producoes/*/capas/
+estudio/estilos/*/estudo/
 producoes/*/capa.jpg
 """
 

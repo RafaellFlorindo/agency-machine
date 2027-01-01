@@ -11,6 +11,7 @@ from pathlib import Path
 
 RAIZ_REPO = Path(__file__).resolve().parent.parent
 
+LONGA = "## Copy\nO trecho que vale para todas as perguntas.\n\n## Conferência\n" + "".join(f'- {x}: sim, "O trecho que vale para todas"\n' for x in ("Promessa", "Credibilidade", "Caminho", "Suspense", "Enrolação", "Fim"))
 
 class Base(unittest.TestCase):
     def setUp(self):
@@ -47,9 +48,9 @@ class Base(unittest.TestCase):
 
 class TestEsteira(Base):
     def test_nova_cria_estado_com_padroes(self):
-        self.assertEqual(self.rodar("nova", "Promoção de Ano Novo — GHL"), 0)
+        self.assertEqual(self.rodar("nova", "Promoção de Ano Novo — Loja"), 0)
         e = self.estado()
-        self.assertTrue(e["id"].endswith("promocao-de-ano-novo-ghl"))
+        self.assertTrue(e["id"].endswith("promocao-de-ano-novo-loja"))
         self.assertEqual((e["marca"], e["formato"], e["proporcao"], e["duracao_alvo_s"]), ("htc", "reel", "9:16", 45))
         self.assertEqual(e["portoes"], ["copy"])
 
@@ -109,7 +110,8 @@ class TestEsteira(Base):
         self.rodar("nova", "x", "--formato", "longo", "--duracao", "300")
         self.assertEqual(self.estado()["proporcao"], "16:9")
         self.escrever("01-briefing.md"); self.rodar("concluir", "briefing")
-        self.escrever("02-copy.md"); self.rodar("concluir", "copy"); self.rodar("aprovar", "copy")
+        self.escrever("02-copy.md"); self.assertEqual(self.rodar("concluir", "copy"), 1)  # longo pede a conferência
+        self.escrever("02-copy.md", LONGA); self.rodar("concluir", "copy"); self.rodar("aprovar", "copy")
         self.escrever("03-roteiro.md"); self.escrever("fala.txt"); self.rodar("concluir", "roteiro")
         self.rodar("anotar", "heygen_video_id=abc"); self.video("avatar/avatar.mp4"); self.rodar("concluir", "avatar")
         self.assertEqual(self.rodar("concluir", "edicao"), 1)
@@ -203,6 +205,7 @@ class QuemFaz(unittest.TestCase):
         self.assertEqual(self.m("escolher", "ia_edicao=chatgpt")[0], 1); self.assertEqual(self.m("escolher", "ia_roteiro=claude")[0], 0)
         for a in ("01-briefing.md", "02-copy.md", "03-roteiro.md", "fala.txt", "06-revisao.md"):
             (p / a).write_text("x")
+        (p / "02-copy.md").write_text(LONGA)
         self.assertEqual(self.m("concluir", "briefing", ia="claude")[0], 1)   # config antigo: tudo com o ChatGPT
         for e in ("concluir briefing", "concluir copy", "aprovar copy"):
             self.assertEqual(self.m(*e.split(), ia="chatgpt")[0], 0, e)

@@ -25,7 +25,7 @@ sys.path.insert(0, str(REPO))
 import maquina  # noqa: E402
 RECEBE = "atualizacoes"
 # o que é de quem usa. A marca de exemplo é da máquina; painel/avatares.json só existe em instalação antiga
-DADOS = ["config.json", "empresa", "producoes", "trabalhos", "entrada", "painel/avatares.json", "estudio/marcas", "estudio/projetos", "estudio/entrada", "estudio/aprendizado"]
+DADOS = ["config.json", "empresa", "producoes", "trabalhos", "entrada", "painel/avatares.json", "estudio/marcas", "estudio/projetos", "estudio/entrada", "estudio/aprendizado", "estudio/estilos"]
 EXEMPLOS = [":(exclude)estudio/marcas/exemplo"]
 
 
@@ -69,7 +69,7 @@ def identidade(pasta: Path) -> None:
 def salvar_dados(frase: str) -> None:
     """Guarda num commit o que é da empresa, e só isso: o que mais estiver mexido ou já separado na pasta fica como está."""
     if git("status", "--porcelain", "--", *DADOS, *EXEMPLOS):
-        existem = [d for d in DADOS if (REPO / d).exists() or git("ls-files", "--", d)]
+        existem = [d for d in DADOS if git("ls-files", "-co", "--exclude-standard", "--", d)]  # pasta vazia o Git não conhece
         git("add", "-A", "--", *existem, *EXEMPLOS)
         git("commit", "-q", "-m", frase, "--only", "--", *existem, *EXEMPLOS)
 

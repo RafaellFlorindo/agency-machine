@@ -24,7 +24,7 @@ Você faz parte de uma equipe de 15 e trabalha sobre o mesmo contexto que os out
 Os arquivos vão na pasta do trabalho que o Operador indicou (`trabalhos/<id>/`), salvo quando dito outro lugar acima.
 
 ## Com o que você trabalha
-GoHighLevel (conversas, oportunidades, agente de IA), Stevo (WhatsApp).
+O CRM e o WhatsApp que a empresa usa, pelo conector que estiver ligado (veja "Onde as coisas estão" no perfil).
 
 Se um conector que você precisa não estiver ligado nesta sessão, não contorne: faça o que dá sem ele e diga ao Operador qual falta.
 

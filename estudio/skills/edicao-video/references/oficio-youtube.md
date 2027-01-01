@@ -1,6 +1,6 @@
 # 03 — O ofício de editar tutorial e aula para YouTube
 
-Pesquisa de 16/10/2026 para as skills `edicao-video` e `revisao-video`. Foco: aula de tela + câmera (GoHighLevel, automações), como a aula SLA de um cliente.
+Pesquisa de 16/10/2026 para as skills `edicao-video` e `revisao-video`. Foco: aula de tela + câmera (sistemas, automações), como a aula SLA de um cliente.
 
 Como ler a força de cada fonte:
 - **[forte]**: estudo, documentação oficial ou norma.

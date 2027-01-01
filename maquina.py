@@ -14,6 +14,7 @@ Uso:
   python3 maquina.py aprovar <etapa> [-p ID]
   python3 maquina.py reprovar <etapa> --motivo "o que mudar" [-p ID]
   python3 maquina.py anotar chave=valor [chave=valor ...] [-p ID]
+  python3 maquina.py ajustar [-p ID]      # o dono marcou ajustes no vídeo pronto: volta para a edição
   python3 maquina.py cancelar [-p ID]
 
 Só biblioteca padrão. Python 3.9+.
@@ -30,6 +31,10 @@ import threading
 import unicodedata
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "scripts"))
+import ajustes  # noqa: E402
 
 
 def raiz() -> Path:
@@ -70,6 +75,7 @@ YOUTUBE = "07-youtube.md"  # título, descrição e capítulos: só no vídeo lo
 MIN_VIDEO = 50_000  # bytes: abaixo disso o download falhou (página de erro, arquivo cortado)
 
 ESTILOS = Path(__file__).resolve().parent / "estilos" / "estilos.json"
+PROPRIOS = RAIZ / "estudio" / "estilos"  # os estilos que esta empresa copiou de um vídeo (scripts/estilo.py)
 PADRAO = {"marca_padrao": None, "formato_padrao": "reel", "duracao_padrao_s": 45, "portoes": ["copy"]}
 
 IAS = {"claude": "Claude", "chatgpt": "ChatGPT", "antigravity": "Antigravity"}
@@ -117,8 +123,27 @@ def config() -> dict:
     return c
 
 
+def proprios() -> list[dict]:
+    """Os estilos copiados, prontos ou não. Arquivo estragado não derruba os outros."""
+    saida = []
+    for p in sorted(PROPRIOS.glob("*/estilo.json")):
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            if d["id"] == p.parent.name and d["situacao"] and d["nome"]:
+                saida.append(dict(d, proprio=True))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return saida
+
+
 def estilos() -> list[dict]:
-    return json.loads(ESTILOS.read_text(encoding="utf-8"))
+    casa = json.loads(ESTILOS.read_text(encoding="utf-8"))
+    base = {e["id"]: e for e in casa}
+    for d in proprios():
+        if d["situacao"] == "pronto" and d.get("base") in base:
+            casa.append({"id": d["id"], "nome": d["nome"], "descricao": d["descricao"], "bom_para": d["bom_para"], "formatos": [f for f in d["formatos"] if f in base[d["base"]]["formatos"]],
+                         "legenda_padrao": bool(d["legenda_padrao"]), "guia": f"estudio/estilos/{d['id']}/ficha.md", "previa": None, "base": d["base"], "cores": d["cores"], "proprio": True})
+    return casa
 
 
 def ia_da_parte(parte: str, ias: dict | None = None) -> str:
@@ -147,6 +172,8 @@ def escolhas(estado: dict) -> dict:
         e["estilo"] = cfg if estado["formato"] == "reel" else "palco3d"
     est = next((x for x in estilos() if x["id"] == e["estilo"]), None)
     e["guia_estilo"] = est["guia"] if est else None
+    if est and est.get("base"):  # estilo copiado: a ficha manda no visual, o kit da casa grava e monta
+        e["base"], e["guia_base"] = est["base"], next(x["guia"] for x in estilos() if x["id"] == est["base"])
     if "legenda" not in e:
         e["legenda"] = bool(est and est["legenda_padrao"])
     return e
@@ -232,6 +259,65 @@ def em_aberto(copy: str, gancho: int | None = None) -> list[str]:
     return list(dict.fromkeys(m.strip(" :") for m in re.findall(r"\[CONFIRMAR([^\]]*)\]?", dito)))
 
 
+CONFERENCIA = ("promessa", "credibilidade", "caminho", "suspense", "enrolação", "fim")  # as seis perguntas do vídeo longo (agentes/youtube.md)
+RESUMO = re.compile(r"\b(resumindo|em resumo|recapitulando|para recapitular|pra recapitular|como vimos|o que vimos hoje|chegamos ao fim|antes de terminar|para finalizar|pra finalizar)\b", re.I)
+ENROLA = re.compile(r"^\W*(olá|oi|fala|e aí|sejam|seja|bem[- ]vind|bom dia|hoje (?:eu )?vou|neste vídeo|nesse vídeo)\b", re.I)
+
+
+def _plano(t: str) -> str:
+    return " ".join(re.sub(r"[^\w\s]", " ", t.casefold()).split())
+
+
+def conferir_longo(md: str) -> dict:
+    """A conferência do roteiro longo, feita por quem escreveu e checada aqui: trecho citado tem que existir no texto."""
+    sec = {m[1].strip().casefold(): m[2] for m in re.finditer(r"^## +(.+?)\n(.*?)(?=^## |\Z)", md, re.M | re.S)}
+    corpo = next((c for t, c in sec.items() if t.startswith("copy")), "")
+    bloco, itens, faltam = sec.get("conferência", ""), [], []
+    for nome in CONFERENCIA:
+        m = re.search(rf"^\s*[-*]\s*\**{nome}\**\s*:\**\s*(sim|não|nao)\b[\s,;:.—–-]*(.*)$", bloco, re.M | re.I)
+        if not m or not m[2].strip():
+            faltam.append(nome)
+            continue
+        passou, resto = m[1].lower() == "sim", m[2].strip()
+        citado = re.search(r"[\"“]([^\"”]{8,})[\"”]", resto)
+        if passou and (not citado or _plano(citado[1]) not in _plano(corpo)):
+            faltam.append(f"{nome} (o trecho citado não está na copy)")
+        itens.append({"item": nome, "passou": passou, "nota": resto})
+    avisos = []
+    if ENROLA.search(corpo.strip()):
+        avisos.append("Abre com saudação ou anúncio do vídeo, em vez de ir ao assunto.")
+    fim = corpo.strip()[-max(600, len(corpo) // 6):]
+    if RESUMO.search(fim):
+        avisos.append(f"O fim avisa que acabou (“{RESUMO.search(fim)[0]}”). Quem percebe o fim sai antes da chamada.")
+    return {"itens": itens, "faltam": faltam, "avisos": avisos}
+
+
+REDES = {"youtube": "YouTube", "instagram": "Instagram", "tiktok": "TikTok"}
+
+
+def link_certo(u: str) -> str:
+    """Um endereço http(s) comum, ou erro."""
+    u = (u or "").strip()
+    try:
+        p = urlsplit(u)
+        ok = p.scheme in ("http", "https") and "." in (p.hostname or "") and not re.search(r"[\s<>\"'`\\]", u) and not p.username
+    except ValueError:
+        ok = False
+    if not ok:
+        raise Erro("Cole o endereço inteiro, começando com https://")
+    return u
+
+
+def links(estado: dict) -> dict:
+    """O link da empresa com a marca deste vídeo: no Google Analytics ou no checkout, cada clique diz de onde veio."""
+    try:
+        base = urlsplit(link_certo(config().get("link_principal") or ""))
+    except Erro:
+        return {}
+    fica = [(k, v) for k, v in parse_qsl(base.query, keep_blank_values=True) if not k.startswith("utm_")]
+    return {r: urlunsplit(base._replace(query=urlencode(fica + [("utm_source", r), ("utm_medium", "video"), ("utm_content", estado["id"])]))) for r in REDES}
+
+
 def faltas(pasta: Path, estado: dict, etapa: str) -> list[str]:
     """O que falta para a etapa poder ser concluída."""
     f = []
@@ -240,6 +326,10 @@ def faltas(pasta: Path, estado: dict, etapa: str) -> list[str]:
         if not p.is_file() or not p.read_text(encoding="utf-8").strip():
             f.append(f"arquivo {arq} (vazio ou ausente)")
     dados = estado.get("dados", {})
+    if etapa == "copy" and estado["formato"] == "longo" and not f:
+        ruins = conferir_longo((pasta / "02-copy.md").read_text(encoding="utf-8"))["faltam"]
+        if ruins:
+            f.append("na seção ## Conferência: " + ", ".join(ruins) + " (agentes/youtube.md)")
     if etapa == "roteiro" and (pasta / "fala.txt").is_file() and "[CONFIRMAR" in (pasta / "fala.txt").read_text(encoding="utf-8"):
         f.append("resposta do dono: fala.txt ainda tem [CONFIRMAR em aberto")
     if etapa == "avatar":
@@ -252,6 +342,7 @@ def faltas(pasta: Path, estado: dict, etapa: str) -> list[str]:
             f.append("dado projeto_estudio (pasta do projeto em estudio/projetos/)")
         if not video_ok(pasta / FINAL):
             f.append(f"vídeo {FINAL}")
+        f += ajustes.faltas(pasta)
     if etapa == "revisao" and not video_ok(pasta / FINAL):
         f.append(f"vídeo {FINAL}")
     if etapa == "revisao" and estado["formato"] == "longo" and not (pasta / YOUTUBE).is_file():
@@ -342,7 +433,7 @@ def cmd_status(a) -> None:
         print(json.dumps({"producao": estado["id"], "pasta": str(pasta.relative_to(RAIZ)), "titulo": estado["titulo"],
                           "pedido": estado.get("pedido", ""), "marca": estado["marca"], "formato": estado["formato"], "proporcao": estado["proporcao"],
                           "duracao_alvo_s": estado["duracao_alvo_s"], "situacao": estado["situacao"],
-                          "portoes": estado["portoes"], "escolhas": escolhas(estado), "ias": {**{n: ia_da_etapa(estado, n) for n in ORDEM}, "capa": ia_da_parte("capa", estado.get("ias"))}, "tem_capa": (pasta / CAPA).is_file(), "dados": estado.get("dados", {}),
+                          "portoes": estado["portoes"], "escolhas": escolhas(estado), "ias": {**{n: ia_da_etapa(estado, n) for n in ORDEM}, "capa": ia_da_parte("capa", estado.get("ias"))}, "tem_capa": (pasta / CAPA).is_file(), "dados": estado.get("dados", {}), "links": links(estado), "publicado": estado.get("publicado", []),
                           "etapas": {n: estado["etapas"][n]["status"] for n in ORDEM},
                           "proxima": prox, "outras_abertas": outras}, ensure_ascii=False, indent=2))
         return
@@ -411,6 +502,8 @@ def cmd_concluir(a) -> None:
     info["status"] = "feito"
     info.pop("correcoes", None)
     fim = fechar_se_acabou(estado)
+    if a.etapa == "edicao":
+        ajustes.fechar(pasta, RAIZ, estado["titulo"])
     gravar(pasta, estado, f"{a.etapa}: feita")
     print(f"{a.etapa}: feita{fim}")
     seguinte = etapa_atual(estado)
@@ -537,6 +630,22 @@ def cmd_escolher(a) -> None:
     print("escolhido")
 
 
+def cmd_ajustar(a) -> None:
+    """O dono viu o vídeo pronto e marcou o que mudar: só edição e revisão voltam. Copy, avatar e crédito ficam como estão."""
+    pasta, estado = escolher(a.producao)
+    if estado["situacao"] not in ("em_andamento", "concluida") or etapa_atual(estado) not in (None, "revisao") or not video_ok(pasta / FINAL):
+        raise Erro("Só dá para pedir ajuste com o vídeo editado nesta máquina.")
+    try:
+        lista = ajustes.pedir(pasta)
+    except ajustes.Recusado as e:
+        raise Erro(str(e)) from None
+    estado["etapas"]["edicao"] = {"status": "pendente", "correcoes": lista}
+    estado["etapas"]["revisao"] = {"status": "pendente"}
+    estado["situacao"] = "em_andamento"
+    gravar(pasta, estado, f"edicao: dono pediu {len(lista)} ajuste(s)")
+    print(f"edicao: voltou com {len(lista)} ajuste(s). Veja: python3 scripts/ajustes.py ver {estado['id']}")
+
+
 def cmd_cancelar(a) -> None:
     pasta, estado = escolher(a.producao)
     estado["situacao"] = "cancelada"
@@ -562,6 +671,7 @@ def main(argv=None) -> int:
     r.set_defaults(f=cmd_reprovar)
     an = com_p(sub.add_parser("anotar")); an.add_argument("pares", nargs="+"); an.set_defaults(f=cmd_anotar)
     es = com_p(sub.add_parser("escolher")); es.add_argument("pares", nargs="+"); es.set_defaults(f=cmd_escolher)
+    com_p(sub.add_parser("ajustar")).set_defaults(f=cmd_ajustar)
     com_p(sub.add_parser("cancelar")).set_defaults(f=cmd_cancelar)
 
     a = ap.parse_args(argv)

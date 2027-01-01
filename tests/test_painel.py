@@ -8,6 +8,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -275,6 +276,61 @@ class Painel(unittest.TestCase):
     def test_outras_ias_enxergam_a_equipe(self):
         r = subprocess.run([sys.executable, str(REPO / "scripts" / "agentes.py"), "--conferir"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout)
+
+
+class DepoisDePronto(Painel):
+    """Ajustes, postado, cortes, estilos, resultados e disco, pelo painel."""
+    def pronto(self, **k):
+        i = self.novo(f"Depois de pronto {time.time_ns()}", **k); p = self.raiz / "producoes" / i; e = json.loads((p / "estado.json").read_text())
+        for x in e["etapas"].values():
+            x["status"] = "feito"
+        e["situacao"] = "concluida"; (p / "estado.json").write_text(json.dumps(e)); (p / "final.mp4").write_bytes(b"x" * 60_000)
+        return i, p
+
+    def test_ajustes(self):
+        i, p = self.pronto(); u = f"/api/videos/{i}/"
+        for ruim in ({"t": "x", "texto": "a"}, {"t": 1}, {"t": -4, "texto": "a"}):
+            self.assertEqual(self.pedir("POST", u + "ajuste", ruim)[0], 400, ruim)
+        self.assertEqual(self.pedir("POST", u + "ajustar", {})[0], 400)
+        self.pedir("POST", u + "ajuste", {"t": 2.5, "texto": "<b>Menor</b>"}); d = self.pedir("POST", u + "ajuste", {"t": 1, "texto": "Sai"})[1]
+        self.assertEqual(len(self.pedir("POST", u + "tirarajuste", {"n": 2})[1]["ajustes"]["comentarios"]), 1); self.assertEqual(len(d["ajustes"]["comentarios"]), 2)
+        s, d, _ = self.pedir("POST", u + "ajustar", {}); self.assertEqual((s, d["etapa"], d["ajustando"], d["versoes"], d["proxima"]["correcoes"]), (200, "edicao", 1, [1], ["0:02: <b>Menor</b>"]))
+        self.assertEqual(self.pedir("POST", u + "ajuste", {"t": 1, "texto": "Mais um"})[0], 409)
+        self.assertEqual(self.pedir("GET", f"/midia/versao/{i}/1.mp4")[0], 200); self.assertEqual(self.pedir("GET", f"/midia/versao/{i}/2.mp4")[0], 404)
+        self.assertEqual(self.pedir("POST", "/api/abrir", {"oque": "video", "id": i, "so_comando": True})[1]["ia"], "claude")
+
+    def test_postado_link_e_resultados(self):
+        i, _ = self.pronto(); u = f"/api/videos/{i}/"
+        self.assertEqual(self.pedir("POST", "/api/config", {"link_principal": "javascript:alert(1)"})[0], 400)
+        self.assertEqual(self.pedir("POST", "/api/config", {"link_principal": "https://loja.com/x"})[1]["link_principal"], "https://loja.com/x")
+        self.assertIn("utm_content=" + i, self.pedir("GET", f"/api/videos/{i}")[1]["links"]["tiktok"]); self.assertIsNone(self.pedir("POST", "/api/config", {"link_principal": ""})[1]["link_principal"])
+        self.assertEqual(self.pedir("POST", u + "publicado", {"url": "https://golpe.com/a"})[0], 400); self.assertEqual(self.pedir("POST", u + "views", {"rede": "instagram", "n": 5})[0], 400)
+        self.assertEqual(self.pedir("POST", u + "publicado", {"url": "https://www.instagram.com/reel/a/"})[1]["publicado"][0]["rede"], "instagram")
+        self.assertEqual(self.pedir("POST", u + "views", {"rede": "instagram", "n": "1.200"})[1]["publicado"][0]["views"], 1200); self.assertEqual(self.pedir("POST", u + "views", {"rede": "instagram", "n": "muitas"})[0], 400)
+        r = self.pedir("GET", "/api/resultados")[1]; self.assertEqual([(x["views"], x["nota"]) for x in r["posts"] if x["id"] == i], [(1200, None)])
+        self.assertEqual(self.pedir("POST", u + "tirarpost", {"rede": "instagram"})[1]["publicado"], [])
+        self.assertEqual(self.pedir("GET", "/api/limpeza")[1], {"videos": [], "total": ""})
+
+    def test_cortes(self):
+        i, p = self.pronto(formato="longo"); (p / "cortes").mkdir(); (p / "cortes/corte-1.mp4").write_bytes(b"x"); (p / "cortes/prontos.json").write_text(json.dumps([{"n": 1, "titulo": "A", "topo": "b", "motivo": "c", "post": "", "duracao": 31, "fala_confere": 1, "versao": 1}, {"n": 2, "versao": 1}]))
+        self.assertEqual([(c["n"], c["velho"]) for c in self.pedir("GET", f"/api/videos/{i}")[1]["cortes"]], [(1, False)]); self.assertEqual(self.pedir("GET", f"/midia/corte/{i}/1.mp4")[0], 200)
+        self.assertTrue(self.pedir("POST", "/api/abrir", {"oque": "cortes", "id": i, "so_comando": True})[1]["comando"].endswith(f"abrir claude '/cortes {i}'"))
+        self.assertEqual(self.pedir("POST", "/api/abrir", {"oque": "cortes", "id": self.pronto()[0], "so_comando": True})[0], 400)  # curto não tem corte
+
+    def test_estilos(self):
+        for ruim in ({}, {"origem": "../config.json", "nome": "ab"}, {"origem": "https://golpe.com/x", "nome": "ab"}, {"origem": "https://youtu.be/a", "nome": ""}, {"origem": "https://youtu.be/a", "nome": "ab", "de": "x"}):
+            self.assertEqual(self.pedir("POST", "/api/estilos", ruim)[0], 400, ruim)
+        (self.raiz / "entrada").mkdir(exist_ok=True); shutil.copy(REPO / "estilos/previas/limpo.mp4", self.raiz / "entrada/ref.mp4")
+        s, d, _ = self.pedir("POST", "/api/estilos", {"origem": "ref.mp4", "nome": "Recorte"}); self.assertEqual((s, d["id"]), (201, "recorte"))
+        for _ in range(60):
+            e = self.pedir("GET", "/api/tudo")[1]["meus_estilos"][0]
+            if e["situacao"] not in ("novo", "estudando"):
+                break
+            time.sleep(.25)
+        self.assertEqual((e["situacao"], e["erro"]), ("estudado", "")); self.assertTrue(self.pedir("POST", "/api/abrir", {"oque": "estilo", "id": "recorte", "so_comando": True})[1]["comando"].endswith("'/estilo recorte'"))
+        for x in ("../x", "nao-tem", "x;ls"):
+            self.assertEqual(self.pedir("POST", "/api/abrir", {"oque": "estilo", "id": x, "so_comando": True})[0], 400)
+        self.assertEqual(self.pedir("POST", "/api/estilos/recorte/apagar", {})[0], 200); self.assertEqual(self.pedir("GET", "/api/tudo")[1]["meus_estilos"], [])
 
 
 if __name__ == "__main__":

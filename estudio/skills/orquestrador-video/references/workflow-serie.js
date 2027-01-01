@@ -23,7 +23,7 @@ export const meta = {
 //   "scratch": "<scratchpad da sessão>",
 //   "piloto": "r01a-ferramentas",                       // em base/, padrão de código e qualidade
 //   "marcaJs": "~/motion-studio/marcas/<marca>/marca.js",
-//   "regras": "nunca citar GoHighLevel; só dados inventados; nenhum número de resultado inventado",
+//   "regras": "nunca citar o concorrente; só dados inventados; nenhum número de resultado inventado",
 //   "formato": { "w": 1080, "h": 1920, "fps": 30, "bitrate": "20M", "lufs": -14,   // padrão do estúdio: 1080p30 CBR alto
 //                "zona": "y 230-1300 e x < 900 (coluna de botões à direita)" },
 //   "pastaFinais": "reels",                             // onde gerar_reel.py escreve reel-NN.mp4

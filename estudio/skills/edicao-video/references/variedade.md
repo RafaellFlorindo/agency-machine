@@ -286,7 +286,7 @@ Calibração: se o dono disser "tá parecido com o outro" com Frescor ≥ 4 → 
 
 ---
 
-## 4. Exemplo preenchido — próxima aula do dono (GoHighLevel genérica, ~5 min)
+## 4. Exemplo preenchido — próxima aula do dono (tutorial de sistema, ~5 min)
 
 Tema ainda não definido; uso como exemplo **"Workflow de boas-vindas: lead preenche o formulário → recebe WhatsApp → entra no pipeline → equipe ganha tarefa"** (trocar pelo tema real quando a gravação chegar em `entrada/`; o procedimento é o mesmo). Marca suposta: a de um curso. Se for YouTube sem marca, o trio de fontes também pode girar.
 

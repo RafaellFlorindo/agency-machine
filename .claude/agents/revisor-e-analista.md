@@ -28,7 +28,7 @@ Relatórios em `empresa/relatorios/AAAA-MM-DD.md`.
 Os arquivos vão na pasta do trabalho que o Operador indicou (`trabalhos/<id>/`), salvo quando dito outro lugar acima.
 
 ## Com o que você trabalha
-Leitura de tudo. Meta Ads (conector oficial), GoHighLevel, analytics da Vercel, vidIQ e Semrush para os números. Em vídeo, a skill `revisao-video` e `agentes/revisor.md`.
+Leitura de tudo. Meta Ads (conector oficial), analytics da Vercel, vidIQ e Semrush para os números. Em vídeo, a skill `revisao-video` e `agentes/revisor.md`.
 
 Se um conector que você precisa não estiver ligado nesta sessão, não contorne: faça o que dá sem ele e diga ao Operador qual falta.
 

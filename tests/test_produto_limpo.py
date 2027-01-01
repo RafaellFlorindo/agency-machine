@@ -22,8 +22,9 @@ class ProdutoLimpo(unittest.TestCase):
 
     def test_so_exemplos(self):
         pode = re.compile(r"(^|/)\.gitkeep$|^estudio/marcas/exemplo/|^empresa/[a-z]+\.md$|^estudio/aprendizado/reacoes\.md$")
-        sobra = [f for f in git("ls-files", "--", "producoes", "trabalhos", "entrada", "empresa", "empresas", "pesquisas", "painel/fotos", "painel/avatares.json", "estudio/marcas", "estudio/projetos", "estudio/entrada", "estudio/aprendizado").splitlines() if not pode.search(f)]
+        sobra = [f for f in git("ls-files", "--", "producoes", "trabalhos", "entrada", "empresa", "empresas", "pesquisas", "painel/fotos", "painel/avatares.json", "estudio/marcas", "estudio/projetos", "estudio/entrada", "estudio/aprendizado", "estudio/estilos").splitlines() if not pode.search(f)]
         self.assertEqual(sobra, [])
+        self.assertEqual(git("grep", "-nIiE", r"go ?high ?level|\bghl\b|leadconnector", "--", ".", ":(exclude)tests/test_produto_limpo.py"), "")
         self.assertNotRegex(git("show", ":estudio/skills/motion-design/reference/historico.md"), r"(?m)^\| *\d")
 
 

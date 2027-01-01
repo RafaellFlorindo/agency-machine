@@ -21,7 +21,7 @@ O HeyGen lê este arquivo palavra por palavra, então ele contém só fala. Sem 
 - **Tempo:** duração alvo × 2,5 = teto de palavras (45 s → ~110; 60 s → ~150). Conte as palavras e ajuste até caber, com folga de 10%. Estourar o tempo num reel custa retenção; cortar na edição quebra o movimento da boca.
 - **Um parágrafo por bloco do roteiro**, separados por linha em branco, na mesma ordem. A pausa entre parágrafos vira o ponto de corte do editor.
 - **Escreva como se fala.** Números por extenso quando a leitura puder sair errada ("quatrocentos e noventa e sete dólares", "vinte e quatro horas"), sem siglas que a voz soletra errado, sem parênteses, sem "etc.". Ponto e vírgula controlam o fôlego: frase curta, um ponto.
-- **Nomes em inglês e marcas** ficam com a grafia oficial (GoHighLevel, HeyGen). Se a voz pronunciar errado no vídeo gerado, o operador do HeyGen resolve com glossário de pronúncia; não deforme a grafia aqui.
+- **Nomes em inglês e marcas** ficam com a grafia oficial (WhatsApp, HeyGen). Se a voz pronunciar errado no vídeo gerado, o operador do HeyGen resolve com glossário de pronúncia; não deforme a grafia aqui.
 - **Gancho nos 3 primeiros segundos:** as primeiras 7 ou 8 palavras são o gancho escolhido, sem "olá", sem se apresentar.
 - **A última frase é a chamada para ação**, igual à aprovada (palavra em maiúsculas vai em minúsculas na fala, para a voz não soletrar, e em maiúsculas na tela).
 

@@ -144,12 +144,15 @@ function faixa(v, grande) {
 const pedeCopy = v => v.situacao === 'em_andamento' && v.etapas.copy === 'aguardando_aprovacao';
 const ficha = v => [v.formato === 'reel' ? 'Curto' : 'YouTube', tempo(v.duracao), v.marca].filter(Boolean).join(', ');
 const estilo = id => D.estilos.find(e => e.id === id) || {nome: id};
+/** O kit que monta: o próprio estilo, ou a base de um estilo copiado. */
+const daCasa = id => { const e = estilo(id); return e.base || (e.id ? id : 'palco3d'); };
+const paleta = s => h('span.paleta', {'aria-hidden': 'true'}, (s.cores || []).map(c => { const i = h('i'); i.style.background = c.hex; return i; }));
 /** Miniatura: o vídeo pronto, ou quem vai falar, já no corte do formato. */
 function mini(v) {
   const a = D.heygen.avatares.find(x => x.id === v.escolhas.avatar_id);
-  return h('span.mini' + (v.formato === 'longo' ? '.longo' : ''), {'aria-hidden': 'true'}, v.tem_final ? h('video', {src: `/midia/video/${v.id}/final.mp4#t=1`, muted: true, preload: 'metadata', playsInline: true}) : a && a.foto ? fotoDe(a) : v.formato === 'longo' ? h('i') : h('video', {src: `/midia/previa/${v.escolhas.estilo}.mp4#t=1.5`, muted: true, preload: 'metadata', playsInline: true}));
+  return h('span.mini' + (v.formato === 'longo' ? '.longo' : ''), {'aria-hidden': 'true'}, v.tem_final ? h('video', {src: `/midia/video/${v.id}/final.mp4#t=1`, muted: true, preload: 'metadata', playsInline: true}) : a && a.foto ? fotoDe(a) : v.formato === 'longo' ? h('i') : h('video', {src: `/midia/previa/${daCasa(v.escolhas.estilo)}.mp4#t=1.5`, muted: true, preload: 'metadata', playsInline: true}));
 }
-const selo = v => { const [c, n] = v.situacao === 'concluida' ? ['pronto', 'Pronto'] : v.situacao === 'cancelada' ? ['parado', 'Cancelado'] : pedeCopy(v) ? ['espera', 'Esperando você'] : ['anda', NOMES[v.etapa]]; return h('span.selo.' + c, {}, n); };
+const selo = v => { const [c, n] = v.situacao === 'concluida' ? ['pronto', 'Pronto'] : v.situacao === 'cancelada' ? ['parado', 'Cancelado'] : pedeCopy(v) ? ['espera', 'Esperando você'] : ['anda', v.ajustando ? 'Ajustes' : NOMES[v.etapa]]; return h('span.selo.' + c, {}, n); };
 const trilha = v => h('a.trilha', {href: '#/video/' + v.id}, mini(v),
   h('div', {}, h('h3', {}, v.titulo), h('p.sub', {}, `${ficha(v)}, ${estilo(v.escolhas.estilo).nome}`)), faixa(v), selo(v));
 
@@ -246,20 +249,20 @@ function comoEdita(e, formato, mudou, trava = {}, semTitulo) {
         const cabe = s.formatos.includes(formato);
         return h('label.opcao', {title: s.descricao}, h('input', {type: 'radio', name: nome + 'e', checked: e.estilo === s.id, disabled: !cabe || trava.edicao, onchange: () => {
           e.estilo = s.id; e.legenda = s.legenda_padrao; leg.checked = e.legenda; mudou(); }}),
-          h('span.quadro', {}, previa(s.id, cabe)), h('span.fala', {}, h('b', {}, s.nome), h('small', {}, cabe ? s.bom_para : 'Só para vídeo vertical')));
+          h('span.quadro', {}, s.proprio ? paleta(s) : previa(s.id, cabe)), h('span.fala', {}, h('b', {}, s.nome), h('small', {}, cabe ? s.bom_para : formato === 'longo' ? 'Só para vídeo vertical' : 'Só para vídeo longo')));
       })),
       h('label.liga', {}, leg = h('input', {type: 'checkbox', checked: e.legenda, disabled: trava.edicao, onchange: () => { e.legenda = leg.checked; mudou(); }}), 'Legenda na tela'));
 }
 const previa = (id, toca) => h('video', {src: `/midia/previa/${id}.mp4`, muted: true, loop: true, playsInline: true, preload: 'metadata', autoplay: !parado.matches && toca});
 /** O vídeo como vai sair: o avatar no corte do formato, alternando com o que a edição escolhida põe na tela. */
 function tela(n) {
-  const a = D.heygen.avatares.find(x => x.id === n.avatar_id), longo = n.formato === 'longo';
-  if (!a) return h('div.tela' + (longo ? '.longo' : ''), {}, longo ? null : previa(n.estilo, true), h('div.sem', {}, h('span', {}, 'Quem fala aparece aqui')));
+  const a = D.heygen.avatares.find(x => x.id === n.avatar_id), longo = n.formato === 'longo', kit = daCasa(n.estilo);
+  if (!a) return h('div.tela' + (longo ? '.longo' : ''), {}, longo ? null : previa(kit, true), h('div.sem', {}, h('span', {}, 'Quem fala aparece aqui')));
   const rosto = () => a.foto ? fotoDe(a) : h('div.sem', {}, a.nome);
   return h('div.tela' + (longo ? '.longo' : ''), {}, rosto(),
-    n.estilo === 'limpo' && h('div.titulo-t', {}, 'Um título curto'),
-    n.estilo === 'palco3d' && !longo && h('div.troca', {}, previa('palco3d', true)),
-    n.estilo === 'painel-editorial' && h('div.troca.painel-t', {}, h('b', {}, 'O painel'), h('i'), h('i'), h('i'), h('i'), h('span', {}, rosto())),
+    kit === 'limpo' && h('div.titulo-t', {}, 'Um título curto'),
+    kit === 'palco3d' && !longo && h('div.troca', {}, previa('palco3d', true)),
+    kit === 'painel-editorial' && h('div.troca.painel-t', {}, h('b', {}, 'O painel'), h('i'), h('i'), h('i'), h('i'), h('span', {}, rosto())),
     n.legenda && h('div.legendada', {}, 'a legenda ', h('em', {}, 'fica'), ' aqui'));
 }
 
@@ -291,7 +294,7 @@ function telaNovo() {
   rascunho();
   const cx = h('div'), n = novo;
   const pinta = foco => {
-    const curto = n.formato === 'reel', passos = ['Formato', 'Assunto', 'Quem fala', curto && 'Edição', 'Conferir'].filter(Boolean), aqui = passos[Math.min(n.passo, passos.length - 1)];
+    const curto = n.formato === 'reel', temEdicao = curto || D.estilos.filter(s => s.formatos.includes('longo')).length > 1, passos = ['Formato', 'Assunto', 'Quem fala', temEdicao && 'Edição', 'Conferir'].filter(Boolean), aqui = passos[Math.min(n.passo, passos.length - 1)];
     const ir = i => { n.passo = i; n.visto = Math.max(n.visto, i); if (tocando) { tocando.pause(); tocando = null; } pinta(true); };
     const lado = h('div'), monitor = () => lado.replaceChildren(tela(n), h('p.medida', {}, `${tempo(n.duracao || 0)}, cerca de ${Math.round((n.duracao || 0) * 2.5)} palavras`));
     const base = {nomes: passos, passo: n.passo, visto: n.visto, ir, voltar: n.passo ? () => ir(n.passo - 1) : null, seguir: () => ir(n.passo + 1)};
@@ -319,7 +322,7 @@ function telaNovo() {
       monitor();
       const a = D.heygen.avatares.find(x => x.id === n.avatar_id), mar = h('select', {id: 'mar', onchange: () => { n.marca = mar.value; }}, h('option', {value: ''}, 'Decidir na copy'), D.marcas.map(m => h('option', {value: m}, m))); mar.value = n.marca;
       const criar = async abre => { const r = await api('videos', n); novo = null; await buscar(); location.hash = '#/video/' + r.id; if (abre) await abrirClaude('video', r.id); };
-      g = {titulo: 'Tudo certo?', lado, corpo: [h('dl.resumo', {}, [['Assunto', n.pedido, 1], ['Quem fala', a ? a.nome : 'O avatar da marca', 2], ['Edição', estilo(n.estilo).nome + (n.legenda ? ', com legenda' : ', sem legenda'), curto ? 3 : null]].map(([k, v, p]) => h('div', {}, h('dt', {}, k), h('dd', {}, v), p && h('button.botao.leve', {type: 'button', 'aria-label': 'Mudar ' + k, onclick: () => ir(p)}, 'Mudar')))),
+      g = {titulo: 'Tudo certo?', lado, corpo: [h('dl.resumo', {}, [['Assunto', n.pedido, 1], ['Quem fala', a ? a.nome : 'O avatar da marca', 2], ['Edição', estilo(n.estilo).nome + (n.legenda ? ', com legenda' : ', sem legenda'), temEdicao ? 3 : null]].map(([k, v, p]) => h('div', {}, h('dt', {}, k), h('dd', {}, v), p && h('button.botao.leve', {type: 'button', 'aria-label': 'Mudar ' + k, onclick: () => ir(p)}, 'Mudar')))),
           h('h2', {}, 'Quem faz cada parte'), quemFaz(n.ias, ['copy', 'roteiro', 'capa'], () => { const q = nomeIA(n.ias.copy); cx.querySelectorAll('.quem-copy').forEach(x => { x.textContent = q; }); const b = cx.querySelector('.pe .forte'); if (D.abre_claude) b.firstChild.data = `Criar e começar no ${q}`; }),
           h('details', {}, h('summary', {}, 'Mais opções'), h('div.lado', {}, h('div.campo.largo', {}, h('label', {htmlFor: 'tit'}, 'Nome do vídeo'), h('input', {id: 'tit', type: 'text', maxLength: 90, value: n.titulo, placeholder: 'Sai do assunto', oninput: e => { n.titulo = e.target.value; }})), h('div.campo', {}, h('label', {htmlFor: 'mar'}, 'Marca'), mar)),
             !curto && h('label.liga', {}, h('input', {type: 'checkbox', checked: n.legenda, onchange: e => { n.legenda = e.target.checked; monitor(); }}), 'Legenda na tela')),
@@ -381,6 +384,10 @@ function avisosCopy(c) {
       h('ul', {}, c.avisos.map(a => h('li', {}, h('strong', {}, `“${a.trecho}”`), ` ${a.tipo}: ${a.dica}.`)))) : null);
 }
 
+const ITENS = {promessa: 'Entrega o que o título promete', credibilidade: 'Diz por que ouvir você', caminho: 'Um capítulo leva ao outro', suspense: 'O problema vem antes da resposta', 'enrolação': 'Sem trecho que sobra', fim: 'Acaba sem avisar que acabou'};
+const conferenciaLonga = c => c.itens.length || c.avisos.length ? h('details', {open: c.avisos.length > 0 || c.itens.some(i => !i.passou)}, h('summary', {}, 'O que a equipe conferiu no roteiro'), c.avisos.length ? h('div.aviso.folga', {}, c.avisos.join(' ')) : null,
+  h('ul.confere.folga', {}, c.itens.map(i => h('li', {}, h('span.' + (i.passou ? 'sim' : 'nao'), {}, h('b', {}, ITENS[i.item]), ' ', i.nota))))) : null;
+
 function blocoCopy(v) {
   const c = v.copy; let gancho = v.escolhas.gancho || (c.ganchos.find(g => g.recomendado) || c.ganchos[0] || {}).n, versao = c.versao, editou = false; const inicial = gancho;
   const motivo = h('textarea', {id: 'mot', rows: 3, placeholder: 'Ex.: o gancho está fraco, começa pela cena do cliente esperando resposta', oninput: () => motivo.value.trim() ? pend.set('motivo', 'o pedido de mudança') : pend.delete('motivo')});
@@ -409,6 +416,7 @@ function blocoCopy(v) {
     h('div.campo', {}, h('label', {htmlFor: 'cp'}, 'Texto do vídeo'), h('p.dica', {}, 'Pode mexer direto. Se escolher outro começo, o roteirista troca a abertura.'), ta, avisosCopy(c.conferencia)),
     h('div.campo', {}, h('label', {htmlFor: 'ch'}, 'Chamada para ação'), ch),
     c.titulos ? h('details', {open: true}, h('summary', {}, 'Títulos e capa para o YouTube'), md(c.titulos)) : null, c.capitulos ? h('details', {open: true}, h('summary', {}, 'Capítulos'), md(c.capitulos)) : null,
+    c.longo ? conferenciaLonga(c.longo) : null,
     c.decidir && !/^-?\s*nada\.?$/i.test(c.decidir) ? h('details', {open: true}, h('summary', {}, 'Para você decidir'), md(c.decidir)) : null,
     c.sobrou ? h('details', {}, h('summary', {}, 'Ideias que sobraram para outros vídeos'), md(c.sobrou)) : null,
     h('div.acoes', {}, aprovar, salvar, abrePedir), pedir);
@@ -416,10 +424,10 @@ function blocoCopy(v) {
 
 function blocoAgora(v) {
   if (v.situacao === 'cancelada') return h('section.agora', {}, h('h2', {}, 'Vídeo cancelado'), h('p', {}, 'Os textos continuam guardados abaixo.'));
-  if (v.tem_final) {
-    return h('section.agora', {}, h('div.saida' + (v.formato === 'longo' ? '.deitado' : ''), {}, h('video', {controls: true, playsInline: true, preload: 'metadata', src: `/midia/video/${v.id}/final.mp4`}),
+  if (v.tem_final && v.etapa !== 'edicao') {
+    return h('section.agora', {}, h('div.saida' + (v.formato === 'longo' ? '.deitado' : ''), {}, playerFinal(v),
       h('div', {}, h('h2', {}, v.situacao === 'concluida' ? 'Vídeo pronto' : 'Editado, falta a revisão'), h('p.sub', {}, `O arquivo está em ${v.pasta}/final.mp4. Nada foi publicado.`),
-        h('div.acoes', {}, h('a.botao.forte', {href: `/midia/video/${v.id}/final.mp4`, download: v.id + '.mp4'}, 'Baixar vídeo'), v.situacao !== 'concluida' && botoesClaude('Revisar no Claude', 'video', v.id)), caixaComando(), v.textos.youtube.trim() && h('details', {open: true}, h('summary', {}, 'Para colar no YouTube'), h('div.acoes.folga', {}, botao('Copiar tudo', '', async () => { await navigator.clipboard.writeText(v.textos.youtube.trim()); recado('Copiado.'); })), md(v.textos.youtube)), v.textos.revisao && md(v.textos.revisao))));
+        h('div.acoes', {}, h('a.botao.forte', {href: `/midia/video/${v.id}/final.mp4`, download: v.id + '.mp4'}, 'Baixar vídeo'), v.situacao !== 'concluida' && botoesClaude('Revisar no Claude', 'video', v.id)), caixaComando(), blocoAjustes(v), v.textos.youtube.trim() && h('details', {open: true}, h('summary', {}, 'Para colar no YouTube'), h('div.acoes.folga', {}, botao('Copiar tudo', '', async () => { await navigator.clipboard.writeText(v.textos.youtube.trim()); recado('Copiado.'); })), md(v.textos.youtube)), v.textos.revisao && md(v.textos.revisao))));
   }
   if (v.situacao === 'concluida') return h('section.agora', {}, h('h2', {}, 'Vídeo pronto em outro computador'), h('p', {}, 'O arquivo do vídeo não vai para o Git. Ele está na máquina em que foi editado.'));
   if (pedeCopy(v) && v.copy) return blocoCopy(v);
@@ -427,9 +435,10 @@ function blocoAgora(v) {
   const q = nomeIA(v.ias[e]), depois = v.ias.roteiro === 'claude' ? ', gera o avatar no HeyGen, edita e revisa, sem parar de novo.' : '. Depois o Claude gera o avatar e edita.';
   const diz = {briefing: `O ${q} lê o seu pedido, escreve a copy e devolve para você aprovar aqui.`, copy: v.correcoes.length ? `O ${q} vai reescrever a copy com o seu pedido e devolver para você aprovar.` : `O ${q} vai escrever a copy e devolver para você aprovar aqui.`,
     roteiro: `O ${q} escreve o roteiro${depois}`, avatar: v.dados.heygen_video_id ? 'O HeyGen já recebeu o pedido. O Claude acompanha e baixa quando ficar pronto.' : 'O Claude gera o avatar no HeyGen, edita e revisa. É aqui que gasta crédito.',
-    edicao: `O Claude monta o vídeo no estilo ${estilo(v.escolhas.estilo).nome}.`, revisao: 'O Claude confere o vídeo pronto.'}[e];
+    edicao: v.ajustando ? `O Claude faz ${v.ajustando === 1 ? 'o ajuste que você pediu' : `os ${v.ajustando} ajustes que você pediu`} e devolve uma versão nova. Copy e avatar ficam como estão.` : `O Claude monta o vídeo no estilo ${estilo(v.escolhas.estilo).nome}.`, revisao: 'O Claude confere o vídeo pronto.'}[e];
   return h('section.agora', {}, h('h2', {}, comecou ? `Agora: ${NOMES[e].toLowerCase()}` : 'Pronto para começar'), h('p', {}, diz),
     e === 'copy' && v.correcoes.length ? h('div.aviso', {}, 'Você pediu: ', v.correcoes[v.correcoes.length - 1]) : null,
+    v.ajustando ? listaAjustes(v.ajustes.comentarios.filter(c => c.versao === v.ajustes.versao)) : null,
     (v.proxima.avisos || []).length ? h('div.aviso', {}, v.proxima.avisos.join(' ')) : null,
     h('div.acoes', {}, botoesClaude(comecou ? `Continuar no ${q}` : `Começar no ${q}`, 'video', v.id, true)), caixaComando(),
     comecou && h('p.dica', {}, `Se a conversa do ${q} deste vídeo ainda está aberta, basta escrever “continua” nela.`));
@@ -461,13 +470,106 @@ async function telaVideo(id) {
   const v = await api('videos/' + id), t = v.textos;
   const doc = (nome, txt, extra) => txt && txt.trim() ? h('details', {}, h('summary', {}, nome), extra, md(txt)) : null;
   const cancela = h('div.acoes', {hidden: true}, h('span', {}, 'Cancelar para a produção. Os arquivos ficam.'), botao('Sim, cancelar', '', async () => { await api(`videos/${id}/cancelar`, {}); pend.clear(); recado('Vídeo cancelado.'); await redesenhar(); }));
-  return {dado: v, nos: [h('div.cabeca.com-mini', {}, mini(v), h('div', {}, h('h1', {}, v.titulo), h('p.sub', {}, `${ficha(v)}, ${estilo(v.escolhas.estilo).nome}`)), selo(v)), faixa(v, true), blocoAgora(v), blocoCapa(v), blocoIAs(v), blocoEscolhas(v),
+  return {dado: v, nos: [h('div.cabeca.com-mini', {}, mini(v), h('div', {}, h('h1', {}, v.titulo), h('p.sub', {}, `${ficha(v)}, ${estilo(v.escolhas.estilo).nome}`)), selo(v)), faixa(v, true), blocoAgora(v), blocoPostado(v), blocoCortes(v), blocoCapa(v), blocoIAs(v), blocoEscolhas(v),
     v.referencias && v.dados.pesquisa && (g => h('p.sub', {}, g ? 'Nasceu do que seus clientes disseram: ' : 'Nasceu de um vídeo que deu certo: ', h('a', {href: `#/${g ? 'clientes' : 'concorrentes'}/` + v.dados.pesquisa}, g ? 'ver a leitura' : 'ver a pesquisa')))(D.pesquisas.some(p => p.id === v.dados.pesquisa && p.modo === 'google')), doc('O seu pedido', v.pedido), doc('Briefing', t.briefing),
     v.copy && !pedeCopy(v) ? h('details', {}, h('summary', {}, 'Copy' + (v.etapas.copy === 'feito' ? ' aprovada' : ', versão anterior')), md(v.copy.texto), v.copy.chamada && md('**Chamada:** ' + v.copy.chamada)) : null,
     doc('Roteiro', t.roteiro), t.fala.trim() ? h('details', {}, h('summary', {}, 'O que o avatar fala'), v.conferencia_fala && v.conferencia_fala.erros.length ? h('div.aviso.grave', {}, v.conferencia_fala.erros.join('. ')) : null, md(t.fala)) : null,
     v.tem_avatar && !v.tem_final ? h('details', {}, h('summary', {}, 'Avatar gerado, sem edição'), h('div.saida' + (v.formato === 'longo' ? '.deitado' : ''), {}, h('video', {controls: true, playsInline: true, preload: 'none', src: `/midia/video/${id}/avatar.mp4`}))) : null,
     h('details', {}, h('summary', {}, 'Histórico'), h('ul', {}, v.historico.slice().reverse().map(x => h('li', {}, `${x.evento} (${quando(x.quando)})`)))),
     v.situacao === 'em_andamento' && h('div', {}, h('br'), botao('Cancelar este vídeo', 'leve', async () => { cancela.hidden = !cancela.hidden; }), cancela)]};
+}
+
+// ---------- ajustes no vídeo pronto
+const relogioV = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const parou = {id: null, t: 0};  // a tela se redesenha quando algo muda: o vídeo volta ao ponto em que estava
+function playerFinal(v) {
+  const x = h('video', {id: 'final', controls: true, playsInline: true, preload: 'metadata', src: `/midia/video/${v.id}/final.mp4?v=${v.ajustes.versao}`, ontimeupdate: () => { parou.id = v.id; parou.t = x.currentTime; const r = $('#quando-ajuste'); if (r) r.textContent = relogioV(x.currentTime); }});
+  if (parou.id === v.id && parou.t) { const t = parou.t; x.addEventListener('loadedmetadata', () => { x.currentTime = Math.min(t, x.duration || t); }, {once: true}); }
+  return x;
+}
+const DEU = {rascunho: '', pedido: 'Pedido', feito: 'Feito', nao_feito: 'Não deu'};
+const listaAjustes = (l, v) => h('ul.lista.ajustes', {}, [...l].sort((a, b) => a.t - b.t).map(c => h('li', {}, v ? h('button.hora', {type: 'button', 'aria-label': `Ir para ${relogioV(c.t)}`, onclick: () => { const x = $('#final'); x.currentTime = c.t; x.pause(); }}, relogioV(c.t)) : h('span.hora', {}, relogioV(c.t)),
+  h('div', {}, h('p', {}, c.texto), c.resposta && h('p.sub', {}, `${DEU[c.situacao]}: ${c.resposta}`)), v && c.situacao === 'rascunho' && botao('Tirar', 'leve', async () => { await api(`videos/${v.id}/tirarajuste`, {n: c.n}); await redesenhar(); }))));
+function blocoAjustes(v) {
+  const a = v.ajustes, novos = a.comentarios.filter(c => c.situacao === 'rascunho'), feitos = a.comentarios.filter(c => c.resposta);
+  const campo = h('input', {type: 'text', id: 'ajuste', maxLength: 600, 'aria-label': 'O que mudar neste ponto', placeholder: 'Ex.: o título cobre o rosto', onfocus: () => $('#final').pause(), oninput: () => campo.value.trim() ? pend.set('ajuste', 'o ajuste que você escreveu') : pend.delete('ajuste'), onkeydown: e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); marca1.click(); } }});
+  const marca1 = botao('Marcar', '', async () => { await api(`videos/${v.id}/ajuste`, {t: $('#final').currentTime, texto: campo.value}); await salvou('ajuste', 'Marcado.'); });
+  return h('div.ajustar', {}, h('h3', {}, 'Quer mudar algo?'), h('p.dica', {}, 'Pare o vídeo no ponto e escreva o que mudar. Marque quantos quiser.'),
+    h('div.marcar', {}, h('span.hora', {id: 'quando-ajuste'}, relogioV(parou.id === v.id ? parou.t : 0)), campo, marca1),
+    novos.length ? [listaAjustes(novos, v), h('div.acoes.folga', {}, botao(`Fazer ${plural(novos.length, 'ajuste', 'ajustes')}`, 'forte.cta', async () => { barrar([]); await api(`videos/${v.id}/ajustar`, {}); recado('Pedido feito.'); await redesenhar(); if (D.abre_claude) await abrirClaude('video', v.id); }), h('span.sub', {}, 'Só a edição é refeita. Não gasta crédito do HeyGen.'))] : null,
+    feitos.length ? h('details', {}, h('summary', {}, 'Ajustes anteriores'), listaAjustes(feitos), v.versoes.length ? h('p.sub.folga', {}, 'Versões antigas: ', v.versoes.map((n, i) => [i ? ', ' : '', h('a', {href: `/midia/versao/${v.id}/${n}.mp4`, target: '_blank', rel: 'noopener'}, `versão ${n}`)])) : null) : null);
+}
+
+// ---------- postado, link e cortes
+const copiar = (txt, diz) => navigator.clipboard.writeText(txt).then(() => recado(diz), () => { const dlg = h('dialog.busca', {'aria-label': 'Copiar', onclose: () => dlg.remove()}, h('h2', {}, 'Copie daqui'), h('code.comando', {}, txt), h('div.acoes.folga', {}, botao('Fechar', '', () => dlg.close()))); document.body.append(dlg); dlg.showModal(); });
+function blocoPostado(v) {
+  if (v.situacao !== 'concluida') return null;
+  const url = h('input', {type: 'text', id: 'post', autocomplete: 'off', spellcheck: false, placeholder: 'https://', oninput: () => url.value.trim() ? pend.set('post', 'o link do post') : pend.delete('post')});
+  const linha = p => { const n = h('input', {type: 'text', inputMode: 'numeric', 'aria-label': `Visualizações no ${REDE[p.rede]}`, value: p.views ?? '', oninput: () => pend.set('views' + p.rede, 'as visualizações')});
+    return h('li', {}, h('div.linha', {}, h('a', {href: p.url, target: '_blank', rel: 'noopener'}, REDE[p.rede]), h('div.acoes', {}, h('span.sub', {}, 'Visualizações'), h('span.numero', {}, n), botao('Salvar', '', async () => { await api(`videos/${v.id}/views`, {rede: p.rede, n: n.value}); await salvou('views' + p.rede, 'Anotado.'); }), botao('Desmarcar', 'leve', async () => { await api(`videos/${v.id}/tirarpost`, {rede: p.rede}); pend.delete('views' + p.rede); await redesenhar(); })))); };
+  return h('section.cartao', {}, h('h2', {}, v.publicado.length ? 'Onde está postado' : 'Já postou?'), v.publicado.length ? h('ul.lista', {}, v.publicado.map(linha)) : h('p.dica', {}, 'A máquina não posta por você. Depois de postar, cole o link para acompanhar o resultado.'),
+    h('div.campo.folga', {}, h('label', {htmlFor: 'post'}, 'Link do post'), h('div.marcar', {}, url, botao('Marcar como postado', '', async () => { await api(`videos/${v.id}/publicado`, {url: url.value}); await salvou('post', 'Anotado.'); }))),
+    h('h3', {}, 'Link deste vídeo'), Object.keys(v.links).length ? [h('p.dica', {}, 'Leva ao seu link principal e marca os cliques com o nome deste vídeo. Eles aparecem no Google Analytics ou no checkout da página.'), h('div.acoes', {}, Object.entries(v.links).map(([r, l]) => botao(`Copiar para o ${REDE[r]}`, '', () => copiar(l, 'Link copiado.'))))]
+      : h('p.dica', {}, 'Coloque o seu link principal em ', h('a', {href: '#/ajustes'}, 'Ajustes'), ' para saber qual vídeo trouxe cada clique.'));
+}
+function blocoCortes(v) {
+  if (v.formato !== 'longo' || v.situacao !== 'concluida' || !v.tem_final) return null;
+  return h('section.cartao', {}, h('h2', {}, 'Cortes'), h('p.dica', {}, v.cortes.length ? 'Cada um funciona sozinho, em pé e com legenda.' : 'O Claude lê a fala e tira os trechos que funcionam sozinhos, em pé e com legenda. Se nenhum for bom, ele diz.'),
+    v.cortes.some(c => c.velho) ? h('div.aviso', {}, 'Estes cortes são da versão anterior do vídeo.') : null,
+    v.cortes.length ? h('div.cortes', {}, v.cortes.map(c => h('div', {}, h('video', {controls: true, playsInline: true, preload: 'metadata', src: `/midia/corte/${v.id}/${c.n}.mp4?v=${c.versao}-${c.duracao}`}), h('h3', {}, c.titulo), h('p.sub', {}, `${Math.round(c.duracao)} s. ${c.motivo}`), c.fala_confere < .85 && h('p.alerta', {}, 'Ouça antes de postar: uma emenda pode ter comido uma palavra.'),
+      h('div.acoes.folga', {}, h('a.botao', {href: `/midia/corte/${v.id}/${c.n}.mp4`, download: `${v.id}-corte-${c.n}.mp4`}, 'Baixar'), c.post && botao('Copiar texto', 'leve', () => copiar(c.post, 'Texto copiado.')))))) : null,
+    h('div.acoes.folga', {}, botoesClaude(v.cortes.length ? 'Refazer no Claude' : 'Achar cortes no Claude', 'cortes', v.id)), caixaComando());
+}
+
+// ---------- quadro: cada vídeo na etapa em que está
+function telaQuadro() {
+  const vivos = D.videos.filter(v => v.situacao === 'em_andamento'), prontos = D.videos.filter(v => v.situacao === 'concluida');
+  const cols = [['Esperando você', vivos.filter(pedeCopy), 'Nenhuma copy para ler.'], ['Escrevendo', vivos.filter(v => !pedeCopy(v) && ['briefing', 'copy', 'roteiro'].includes(v.etapa)), 'Nada sendo escrito.'], ['Produzindo', vivos.filter(v => ['avatar', 'edicao', 'revisao'].includes(v.etapa)), 'Nada em produção.'],
+    ['Pronto para postar', prontos.filter(v => !v.publicado.length), 'Nenhum vídeo parado aqui.'], ['Postado', prontos.filter(v => v.publicado.length), 'Cole o link do post no vídeo pronto.']];
+  const onde = v => pedeCopy(v) ? 'Ler a copy' : v.situacao === 'em_andamento' ? `${v.ajustando ? 'Ajustes' : NOMES[v.etapa]}, com o ${nomeIA(v.ias[v.etapa])}` : v.publicado.length ? v.publicado.map(p => REDE[p.rede]).join(', ') : v.tem_final ? 'Baixar e postar' : 'Está em outro computador';
+  return [h('div.cabeca', {}, h('div', {}, h('h1', {}, 'Quadro'), h('p.sub', {}, 'O vídeo muda de coluna sozinho quando a etapa fica pronta.'))),
+    h('div.quadro-etapas', {}, cols.map(([nome, l, vazio]) => h('section', {'aria-label': nome}, h('h2', {}, nome, h('span', {}, String(l.length))), l.length ? l.map(v => h('a.ficha', {href: '#/video/' + v.id}, mini(v), h('span', {}, h('b', {}, v.titulo), h('small', {}, onde(v))))) : h('p.vazio', {}, vazio))))];
+}
+
+// ---------- resultados
+async function telaResultados() {
+  const r = await api('resultados'), com = r.posts.filter(p => p.nota != null), maior = Math.max(1, ...com.map(p => p.nota));
+  const linha = p => { const b = h('i'); b.style.width = p.nota == null ? '0' : Math.max(2, p.nota / maior * 100) + '%';
+    return h('tr', {}, h('td', {}, h('a', {href: '#/video/' + p.id}, p.titulo), h('small', {}, `${estilo(p.estilo).nome}, ${tempo(p.duracao)}`)), h('td', {}, h('a', {href: p.url, target: '_blank', rel: 'noopener'}, REDE[p.rede])), h('td.num-t', {}, p.views == null ? 'falta ler' : p.views.toLocaleString('pt-BR')),
+      h('td.vezes', {}, p.nota == null ? h('span.sub', {}, p.dias < r.dias ? 'Ainda é cedo' : 'Falta comparação') : [h('b', {}, vezes(p)), h('span.trilho-v', {'aria-hidden': 'true'}, b)])); };
+  return {dado: r, secao: 'resultados', titulo: 'Resultados', nos: [h('div.cabeca', {}, h('div', {}, h('h1', {}, 'Resultados'), h('p.sub', {}, 'O que rendeu acima do normal da sua conta. A equipe lê isto antes de escrever o próximo vídeo.')),
+      r.posts.length ? (r.lendo ? h('p.trabalhando', {role: 'status'}, 'Lendo as visualizações') : botao('Atualizar visualizações', '', async () => { await api('resultados', {}); await redesenhar(); })) : null),
+    r.aviso && !r.lendo ? h('div.aviso', {}, r.aviso) : null,
+    r.posts.length ? h('section.cartao', {}, h('div.tabela', {}, h('table.resultados', {}, h('thead', {}, h('tr', {}, ['Vídeo', 'Rede', 'Visualizações', 'Perto do normal'].map(t => h('th', {}, t)))), h('tbody', {}, r.posts.map(linha)))),
+      h('p.dica.folga', {}, `2× quer dizer o dobro do normal. Compara vídeos da mesma rede e formato, com ${r.dias} dias ou mais, e precisa de pelo menos ${r.outros} outros. O Instagram não mostra o número a quem está de fora: anote na página do vídeo.`))
+      : h('section.cartao', {}, h('p.vazio', {}, 'Nenhum vídeo marcado como postado. Abra um vídeo pronto e cole o link do post.'))]};
+}
+
+// ---------- estilos copiados
+let copia = null;
+function telaEstilos() {
+  const c = copia = copia || {origem: '', nome: '', de: ''}, erro = h('p.erro', {role: 'alert'});
+  const campo = (id, rot, chave, ph, max) => h('div.campo' + (chave === 'origem' ? '.largo' : ''), {}, h('label', {htmlFor: id}, rot), h('input', {type: 'text', id, value: c[chave], maxLength: max, autocomplete: 'off', spellcheck: false, placeholder: ph, oninput: e => { c[chave] = e.target.value; }}));
+  const SE = {novo: ['anda', 'Estudando'], estudando: ['anda', 'Estudando'], estudado: ['espera', 'Falta a ficha'], pronto: ['pronto', 'Pronto'], parou: ['espera', 'Parou']};
+  const cartao = e => { const apaga = h('span.acoes', {hidden: true}, h('span.sub', {}, 'Apagar de vez?'), botao('Sim, apagar', '', async () => { await api(`estilos/${e.id}/apagar`, {}); recado('Estilo apagado.'); await redesenhar(); }));
+    return h('li', {}, h('div.linha', {}, h('h3', {}, e.nome), h('span.selo.' + SE[e.situacao][0], {}, SE[e.situacao][1])), e.cores && paleta(e), h('p.sub', {}, e.situacao === 'pronto' ? e.descricao : e.situacao === 'parou' ? e.erro : e.situacao === 'estudado' ? 'Medi os cortes e as cores. Agora o Claude olha os quadros e escreve como esse estilo funciona.' : e.passo || 'Começando'),
+      e.movimentos && h('ul', {}, e.movimentos.map(m => h('li', {}, h('b', {}, m.nome), ': ' + m.oque))),
+      h('div.acoes.folga', {}, e.situacao === 'estudado' && botoesClaude('Terminar no Claude', 'estilo', e.id, true), e.situacao === 'parou' && botao('Tentar de novo', 'forte', async () => { await api(`estilos/${e.id}/estudar`, {}); await redesenhar(); }), !['novo', 'estudando'].includes(e.situacao) && botao('Apagar', 'leve', async () => { apaga.hidden = !apaga.hidden; }), apaga)); };
+  return [h('div.cabeca', {}, h('div', {}, h('h1', {}, 'Estilos'), h('p.sub', {}, 'Viu uma edição de que gostou? Cole o link e os seus vídeos podem seguir aquele jeito.'))),
+    h('section.cartao.iris', {}, h('div.lado', {}, campo('e-origem', 'Link do vídeo', 'origem', 'YouTube, Instagram ou TikTok', 500), campo('e-nome', 'Nome do estilo', 'nome', 'Ex.: Papel rasgado', 40), campo('e-de', 'Começar em', 'de', '0:00', 7)),
+      h('p.dica', {}, 'Estudo um minuto a partir desse ponto. Copio o jeito de editar, nunca o conteúdo. Se a rede bloquear o download, salve o vídeo na pasta entrada e escreva aqui o nome do arquivo.'), erro,
+      h('div.acoes', {}, botao('Estudar este vídeo', 'forte.cta', async () => { erro.textContent = ''; try { await api('estilos', c); copia = null; await redesenhar(); } catch (e) { erro.textContent = e.message; } }))),
+    h('section.cartao', {}, h('h2', {}, 'Os seus'), D.meus_estilos.length ? h('ul.lista', {}, D.meus_estilos.map(cartao)) : h('p.vazio', {}, 'Nenhum estilo copiado ainda.'), caixaComando()),
+    h('section.cartao', {}, h('h2', {}, 'Os da casa'), h('ul.lista', {}, D.estilos.filter(e => !e.proprio).map(e => h('li', {}, h('h3', {}, e.nome), h('p.sub', {}, e.descricao)))))];
+}
+
+// ---------- espaço em disco
+function blocoDisco() {
+  const cx = h('div', {}, h('p.vazio', {}, 'Conferindo…'));
+  const poe = () => api('limpeza').then(l => { const sim = h('div.acoes.folga', {hidden: true}, h('span', {}, `Mandar ${l.total} para a Lixeira?`), botao('Sim, mandar', 'forte', async () => { const r = await api('limpeza', {}); recado(`${r.foi} na Lixeira.`); await poe(); }));
+    cx.replaceChildren(...(l.videos.length ? [h('ul.lista', {}, l.videos.map(v => h('li', {}, h('div.linha', {}, h('span', {}, v.titulo), h('b', {}, v.tamanho))))), h('div.acoes.folga', {}, botao(`Liberar ${l.total}`, '', async () => { sim.hidden = !sim.hidden; })), sim] : [h('p.vazio', {}, 'Nada para liberar agora.')])); }, e => cx.replaceChildren(h('p.erro', {}, e.message)));
+  poe();
+  return h('section.cartao', {}, h('h2', {}, 'Espaço em disco'), h('p.dica', {}, 'Vídeo postado há 3 dias ou mais larga o que dá para refazer: avatar, versões antigas e arquivos da montagem. O vídeo pronto, a capa, os cortes e os textos ficam.'), cx);
 }
 
 /** A capa: o que já foi criado, qual vale e mais uma opção num clique. Roda sem abrir o Terminal. */
@@ -620,10 +722,11 @@ function telaAjustes() {
       sel('a2', 'Formato', c.formato_padrao, [['reel', 'Vídeo curto'], ['longo', 'Vídeo longo para YouTube']], 'formato_padrao'),
       h('div.campo', {}, h('label', {htmlFor: 'a3'}, 'Duração em segundos'), h('input', {id: 'a3', type: 'number', min: 5, max: 3600, value: c.duracao_padrao_s, oninput: e => { m.duracao_padrao_s = e.target.value; pend.set('tela', 'o que você escreveu'); }})),
       sel('a4', 'Marca', c.marca_padrao, [['', 'Decidir em cada vídeo'], ...D.marcas.map(x => [x, x])], 'marca_padrao'),
+      h('div.campo', {}, h('label', {htmlFor: 'a5'}, 'Seu link principal'), h('input', {id: 'a5', type: 'text', value: c.link_principal || '', placeholder: 'https://', autocomplete: 'off', spellcheck: false, oninput: e => { m.link_principal = e.target.value; pend.set('tela', 'o que você escreveu'); }}), h('p.dica', {}, 'Página, checkout ou WhatsApp. Cada vídeo ganha uma versão dele que marca os cliques.')),
       botao('Salvar ajustes', 'forte', async () => { await api('config', m); if (novo && !novo.pedido.trim()) novo = null; pend.clear(); recado('Ajustes salvos.'); await redesenhar(); })),
       h('section.cartao', {}, h('h2', {}, 'Aparência'), h('div.pares', {role: 'radiogroup', 'aria-label': 'Aparência'}, [['escuro', 'Escura'], ['claro', 'Clara'], ['sistema', 'Igual ao Mac']].map(([v, t]) => h('label', {}, h('input', {type: 'radio', name: 'tema', checked: document.documentElement.dataset.tema === v, onchange: () => { vestir(v); lateral(true); }}), h('span', {}, t)))),
       h('h2.folga-g', {}, 'Avatares do HeyGen'), h('p.dica', {}, D.heygen.atualizado ? `${plural(D.heygen.avatares.length, 'avatar', 'avatares')} e ${plural(D.heygen.vozes.length, 'voz', 'vozes')}, buscados ${quando(D.heygen.atualizado)}. Criou um avatar novo no HeyGen? Atualize a lista.` : 'A lista ainda não foi buscada.'),
-      h('div.acoes', {}, botoesClaude('Atualizar lista no Claude', 'avatares'))))];
+      h('div.acoes', {}, botoesClaude('Atualizar lista no Claude', 'avatares')))), blocoDisco()];
 }
 
 // ---------- empresas
@@ -670,6 +773,9 @@ async function montar() {
   if (nome === 'novo') return {dado: D.heygen.atualizado || '', nos: telaNovo(), secao: 'novo', titulo: 'Novo vídeo'};
   if (nome === 'video' && ok) { const r = await telaVideo(id); return {...r, secao: 'videos', titulo: r.dado.titulo, pai: ['Painel', '#/']}; }
   if (nome === 'equipe') { if (ok) { const r = await telaTrabalho(id); return {...r, secao: 'equipe', titulo: r.dado.titulo, pai: ['Equipe', '#/equipe']}; } return {dado: [D.trabalhos, D.equipe], nos: telaEquipe(), secao: 'equipe', titulo: 'Equipe'}; }
+  if (nome === 'quadro') return {dado: [D.videos, D.partes], nos: telaQuadro(), secao: 'quadro', titulo: 'Quadro'};
+  if (nome === 'resultados') return telaResultados();
+  if (nome === 'estilos') return {dado: [D.meus_estilos, D.estilos], nos: telaEstilos(), secao: 'estilos', titulo: 'Estilos'};
   if (nome === 'concorrentes') return ok ? telaPesquisa(id) : {dado: [D.pesquisas, D.partes], nos: telaConcorrentes(), secao: 'concorrentes', titulo: 'Vídeos virais'};
   if (nome === 'clientes') return ok ? telaPesquisa(id) : {dado: [D.pesquisas, D.partes], nos: telaClientes(), secao: 'clientes', titulo: 'Clientes no Google'};
   if (nome === 'empresa') return {...await telaEmpresa(), secao: 'empresa', titulo: 'Empresa'};

@@ -38,8 +38,8 @@ O que todo agente lê antes de trabalhar. Preenchido pelo Operador na instalaç�
 |---|---|---|
 | Instagram | <@…> | <conector ou manual> |
 | Anúncios | <conta> | <conector do Meta Ads> |
-| CRM e mensagens | <subconta> | <GoHighLevel> |
-| Site e páginas | <domínio> | <Vercel, GHL…> |
+| CRM e mensagens | <conta> | <nome do CRM> |
+| Site e páginas | <domínio> | <Vercel, WordPress…> |
 
 ## Metas
 <o que o dono quer nos próximos 90 dias, com número se ele deu>

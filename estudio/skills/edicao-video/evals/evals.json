@@ -4,7 +4,7 @@
     {
       "id": 1,
       "eval_name": "decupagem-aula-ia",
-      "prompt": "gravei uma aula do curso explicando a ação nova do GoHighLevel que liga e desliga a IA. a transcrição em frases tá em entrada/frases.txt (tempos em segundos do bruto). antes de editar, me diz como você enxerga essa aula: o que fica, o que sai e por quê. quero um vídeo que faça sentido do começo ao fim, sem eu me repetindo",
+      "prompt": "gravei uma aula do curso explicando a função nova do CRM que liga e desliga a IA. a transcrição em frases tá em entrada/frases.txt (tempos em segundos do bruto). antes de editar, me diz como você enxerga essa aula: o que fica, o que sai e por quê. quero um vídeo que faça sentido do começo ao fim, sem eu me repetindo",
       "expected_output": "Decupagem em blocos com função; acha o recomeço (frase 8), a configuração mostrada duas vezes [12 x 13 a 15], o caminho abandonado no caso do agendamento (27 'update → ativa' e 29 'ou melhor, eu até tiro isso aqui'), a tomada corrigida [28], as gaguejadas (13 'posso vim cá', 28 'auto'), o fim sem fechamento; propõe capítulos e fechamento; não sugere juntar palavras de lugares diferentes.",
       "files": [
         "entrada/frases.txt"

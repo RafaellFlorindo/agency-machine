@@ -1,6 +1,6 @@
 # VSL de produto (telas do app em uso, voz gerada depois)
 
-Feito na VSL do curso GoHighLevel para um cliente. O cliente adorou o resultado.
+Feito na VSL do curso de um cliente. O cliente adorou o resultado.
 
 ## Quando usar
 Pedido do tipo "um vídeo mostrando o sistema funcionando, sem voz agora, eu faço a voz no ElevenLabs depois". É o modo B (vídeo inteiro em `frame(t)`) com a ordem de trabalho abaixo.

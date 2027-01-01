@@ -28,7 +28,6 @@ __pycache__/
 # prints podem ter dado de cliente
 print_*
 prints/
-estudio/tools/ghl-cli/.ghl-browser/
 
 # saídas de revisão e quadros de gravação
 *-revisao/
@@ -47,6 +46,11 @@ estado.json.tmp
 # concorrentes: vídeos e falas de terceiros, e a lista de quem você acompanha
 pesquisas/
 producoes/*/material/referencias.md
+
+# estilos: os quadros do vídeo estudado são de terceiros
+estudio/estilos/*/estudo/
+.resultados.json
+.resultados.tmp
 
 # capas: têm o rosto de quem fala
 producoes/*/capas/
