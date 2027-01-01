@@ -21,7 +21,7 @@
       "id": 3,
       "eval_name": "pixelado-4x",
       "prompt": "o vídeo que você editou ficou meio pixelado e aquelas partes aceleradas em 4x não fizeram sentido, dá pra melhorar?",
-      "expected_output": "Mede antes de mexer (compressão × aumento com qualidade.py); um único redimensionamento Lanczos + nitidez leve, zoom máx. 1,6×, pede captura maior; mantém a entrega no padrão do dono (1080p30, 18 Mb/s — não volta para 4K sem ele pedir); troca aceleração por corte com fusão.",
+      "expected_output": "Mede antes de mexer (compressão × aumento com qualidade.py); um único redimensionamento Lanczos + nitidez leve, zoom máx. 1,6×, pede captura maior; mantém a entrega no padrão do estúdio (1080p30, 18 Mb/s — não volta para 4K sem ele pedir); troca aceleração por corte com fusão.",
       "files": []
     },
     {

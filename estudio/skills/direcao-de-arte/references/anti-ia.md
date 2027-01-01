@@ -27,7 +27,7 @@ Fontes: lista de "lazy defaults" do HyperFrames (`hyperframes-creative/reference
 | Sinal | Antídoto |
 |---|---|
 | Grade de cards iguais (ícone + título + texto) | Um elemento protagonista; os outros recuam |
-| **Ícone redondinho colorido acima de cada título** (pedido do dono) | Conjunto do estilo (traço 1,5–3 px, cantos do estilo) ou nenhum ícone |
+| **Ícone redondinho colorido acima de cada título** (regra do estúdio) | Conjunto do estilo (traço 1,5–3 px, cantos do estilo) ou nenhum ícone |
 | Tudo centralizado com peso igual | Peso ancorado em borda/canto/grade |
 | Glassmorphism em tudo | Vidro em 0–3 momentos com motivo |
 | Métrica gigante + rótulo + "+23 %" inventado | Só número oficial (`MARCA.regras`); quantidade sem número (nível 15) |

@@ -7,7 +7,7 @@ Por quê: gravação de tela, OBS sobrecarregado e iPhone gravam com taxa VARIÁ
 Quem conta quadros como se fossem tempo (render.py, trimBefore do Remotion) desliza um quadro a cada quadro perdido, e o
 erro se acumula até o fim. Aqui o filtro fps escolhe, para cada instante k/30 s, o quadro que estava na tela naquele instante.
 Resolução: mantém a do bruto (4K continua 4K: o zoom aproveita); a entrega em 1080p sai do render.
-Faixa de cor: respeita a do arquivo (o bruto do cliente B é HEVC 10 bits em faixa completa: 0–1023)."""
+Faixa de cor: respeita a do arquivo (o bruto de um cliente é HEVC 10 bits em faixa completa: 0–1023)."""
 import sys, os, subprocess, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import padrao as P

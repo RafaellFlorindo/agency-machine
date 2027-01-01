@@ -1,6 +1,6 @@
 # VSL de produto (telas do app em uso, voz gerada depois)
 
-Feito na VSL do curso GoHighLevel Avançado (cliente B, out/2026). O dono adorou o resultado: "ficou foda".
+Feito na VSL do curso GoHighLevel para um cliente. O cliente adorou o resultado.
 
 ## Quando usar
 Pedido do tipo "um vídeo mostrando o sistema funcionando, sem voz agora, eu faço a voz no ElevenLabs depois". É o modo B (vídeo inteiro em `frame(t)`) com a ordem de trabalho abaixo.
@@ -15,13 +15,13 @@ Pedido do tipo "um vídeo mostrando o sistema funcionando, sem voz agora, eu fa�
 5. **Quando a voz chegar:** transcreva com `scripts/transcrever.py`, monte a tabela palavra → índice de cada cena e gere `tempos.js` (`window.TEMPOS` com os tempos relativos a cada clipe, `window.DURS` com a duração de cada clipe) e `plano.json` (in/out de cada clipe). Grave de novo: só o tempo muda, o visual fica igual.
 6. **Monte com transição** (`montar-final.py`): cada clipe começa X/2 antes da frase e termina X/2 depois do início da seguinte (X ≈ 0,5 s), e `xfade` faz a passagem. Use deslize lateral (`smoothleft`) entre telas do mesmo app, como quem navega, e `circleopen` ou `zoomin` nas viradas de assunto. Narração com `loudnorm` em cerca de -15 LUFS e uma versão web 720p (cerca de 6 MB) para landing page.
 
-## Quando a voz já vem pronta (VSL do programa cliente B, out/2026)
+## Quando a voz já vem pronta (VSL do programa de um cliente)
 - Dá para pular a etapa "sem voz": transcreva, defina a palavra inicial de cada cena (índice global) num `gerar-plano.py` e use `W('palavra')` no `marca.js` (procura a palavra exata, depois o prefixo, dentro da cena). Mais robusto que contar índices `B(n)`.
 - Exemplo do produto do cliente em branco/cinza → com a "sua marca" na palavra: o espectador se vê. Use uma marca de exemplo neutra ("Sua Agência") com cor que contraste com a da marca que vende.
 - Quantidade ("inúmeras aulas") sem número: parede 3D de capas reais + capas geradas no mesmo estilo, filas duplicadas para correr sem emenda, câmera se afastando e velocidade crescendo.
 
 ## Armadilhas que aconteceram
-- O dono reclamou de corte seco ("só piscou e mudou"). Nunca entregue cenas em sequência sem transição.
+- O cliente reclamou de corte seco ("só piscou e mudou"). Nunca entregue cenas em sequência sem transição.
 - A voz real saiu cerca de 20 % mais rápida que a estimativa. Sempre ressincronize, nunca estique o áudio.
 - `marca.js` carrega antes do `<title>`: o número da cena tem de ser lido na hora do uso, não no topo do arquivo.
 - Ao trocar a tela inteira de lugar (`wipe`) entre duas réplicas, confira que a de baixo some depois (senão a passagem fica dupla).

@@ -4,14 +4,16 @@
 #   bash scripts/atualizar-estudio.sh            # só compara: diz o commit daqui, o de lá e o que mudou
 #   bash scripts/atualizar-estudio.sh --aplicar  # copia a versão de lá para estudio/
 #
-# A origem é o repositório motion-studio-palco3d, branch main (ver estudio/ORIGEM.md).
+# A origem é o repositório em REPO (ou em `git config agency.estudio`), branch main.
+# Quem só usa a máquina não precisa disto: o estúdio vem junto na atualização.
 #
 # --aplicar sobrescreve os arquivos do estúdio que mudaram lá. O que só existe aqui fica:
 # projetos/, marcas que você criou, heygen.json e copy.md das marcas, ORIGEM.md.
 # Confira com `git diff` e faça o commit você mesmo.
 set -e
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
-REPO="${REPO:-https://github.com/RafaellFlorindo/motion-studio-palco3d.git}"
+REPO="${REPO:-$(git -C "$RAIZ" config agency.estudio || true)}"
+[ -n "$REPO" ] || { echo "Diga de onde vem o estúdio: REPO=<endereço> bash scripts/atualizar-estudio.sh"; exit 1; }
 BRANCH="${BRANCH:-main}"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 

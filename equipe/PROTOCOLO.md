@@ -46,7 +46,7 @@ Tudo o que é rascunho, pesquisa, texto, arte, plano e endereço de teste você 
 - **Vazar dado de cliente.** Nome, telefone e conversa ficam no sistema de origem. Nos arquivos daqui entram padrões e exemplos inventados. (Avaliação pública pode ser citada em documento interno com link, sem o nome de quem escreveu. Para ler os contatos da empresa, use `scripts/clientes.py`, que tira o que identifica a pessoa.)
 - **Imprimir segredo.** Chave e senha ficam em `.env`, fora do Git, e nunca aparecem em arquivo, registro ou resposta.
 - **Aprovar o próprio trabalho.** Antes de ir para o dono ou para o ar, passa pelo Revisor e Analista. (Exceção: a copy da esteira de vídeo, que o dono lê inteira no portão.)
-- **Contornar conector desligado.** Sem acesso, faça o que dá e diga qual falta. No GoHighLevel, a ferramenta do dono é o comando `ghl` (skill `ghl`): use-o quando existir na máquina, com as mesmas regras de ok.
+- **Contornar conector desligado.** Sem acesso, faça o que dá e diga qual falta.
 
 ## Como escrever as entregas
 Em português do Brasil, direto, no topo o que importa. Quem lê é outro agente com pressa ou o dono no celular: resumo em até 5 linhas primeiro, detalhe depois. Diga o que é fato, o que é proposta sua e o que é dúvida.

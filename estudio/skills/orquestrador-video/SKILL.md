@@ -41,9 +41,9 @@ Mais agente não é mais qualidade. Paralelize só depois que as decisões que t
 Cada portão tem: o que mostrar ao dono, o que ele aprova e o que fica **travado**. Checklist completa em `references/portoes.md`.
 
 ### P0 — Briefing (você, sem dono se o pedido já for claro)
-Escreva `BRIEFING.md` no projeto (crie com `bash novo-projeto.sh <marca> <nome>`): quantidade, formato (9:16, 16:9, 4:5), duração (reels até 1min30), destino (Reels, YouTube, anúncio), marca e regras (`MARCA.regras`, preços oficiais, o que não pode prometer), voz (ElevenLabs? quem gera?), música, legenda (só se pedir), isca/CTA, padrão técnico (resolução, fps, bitrate, LUFS), prazo. **Padrão do dono para vídeo editado: 1080p, 30 qps, bitrate alto em CBR** (seção 3.1); 4K ou 60 qps só se ele pedir para a peça. Faltou algo que muda o trabalho? Pergunte **tudo de uma vez**, em lista curta. Marca nova: siga o CLAUDE.md (pasta da marca antes de tudo).
+Escreva `BRIEFING.md` no projeto (crie com `bash novo-projeto.sh <marca> <nome>`): quantidade, formato (9:16, 16:9, 4:5), duração (reels até 1min30), destino (Reels, YouTube, anúncio), marca e regras (`MARCA.regras`, preços oficiais, o que não pode prometer), voz (ElevenLabs? quem gera?), música, legenda (só se pedir), isca/CTA, padrão técnico (resolução, fps, bitrate, LUFS), prazo. **Padrão do estúdio para vídeo editado: 1080p, 30 qps, bitrate alto em CBR** (seção 3.1); 4K ou 60 qps só se ele pedir para a peça. Faltou algo que muda o trabalho? Pergunte **tudo de uma vez**, em lista curta. Marca nova: siga o CLAUDE.md (pasta da marca antes de tudo).
 
-### 3.1 Padrão técnico do estúdio (regra do dono)
+### 3.1 Padrão técnico do estúdio (regra do estúdio)
 Todo vídeo editado sai em **1920×1080 (ou 1080×1920), 30 qps, H.264 High em CBR de 20 Mb/s** (`nal-hrd=cbr`, minrate = maxrate; média sozinha deu 7,7 Mb/s), BT.709, AAC 320 kb/s 48 kHz, `+faststart`, -14 LUFS e pico ≤ -1 dBFS. 4K ou 60 qps só quando o dono pedir para aquela peça (o 4K60 deixava o render ~8× mais lento). Esse padrão vai no `BRIEFING.md`, no contrato de cada agente (item 7) e no `formato` do `workflow-serie.js`; o revisor mede no arquivo final.
 
 ### P1 — Pauta e roteiro (dono aprova)
@@ -51,12 +51,12 @@ Todo vídeo editado sai em **1920×1080 (ou 1080×1920), 30 qps, H.264 High em C
 **Trava:** o que cada peça diz e a ordem. Texto de voz alterado depois = voz nova = tempos novos = cenas regravadas.
 
 ### P2 — Direção de arte (dono aprova)
-Rode a skill **direcao-de-arte**: um cartão por peça (paleta com UM destaque, 3 fontes, textura, como o produto aparece, linguagem de movimento, música) em `ESTILOS.md`, com vizinhos que não repetem família (claro/escuro, paleta) — o dono pediu variar e fundo claro na maioria. Junte **1 styleframe por peça** (foto parada do momento-chave, já com fonte e cor reais) numa folha só. É o styleframe das produtoras: aprova o visual sem gastar render.
+Rode a skill **direcao-de-arte**: um cartão por peça (paleta com UM destaque, 3 fontes, textura, como o produto aparece, linguagem de movimento, música) em `ESTILOS.md`, com vizinhos que não repetem família (claro/escuro, paleta) — o cliente pediu variar e fundo claro na maioria. Junte **1 styleframe por peça** (foto parada do momento-chave, já com fonte e cor reais) numa folha só. É o styleframe das produtoras: aprova o visual sem gastar render.
 **Trava:** paleta, fontes, linguagem de movimento por peça.
 
 ### P3 — Piloto (dono aprova)
 Faça **uma peça inteira** até o arquivo final, de preferência a mais representativa (a que usa o kit, a voz e a música). Ela fixa o **padrão técnico** que os agentes vão copiar: mixagem (música ~21 dB abaixo da voz, `gerar_reel.py` mede), -14 LUFS, pico ≤ -1 dBFS, CBR do bitrate pedido, fontes locais (`base/fontes/` + `@font-face`), zona segura, fecho, nomes de arquivo. Rode a revisão completa no piloto antes de mostrar.
-**Trava:** padrão técnico e de acabamento. O que o dono disser no piloto vira regra no briefing de todos os agentes (no cliente A, "variar mais, sem roxo, sem ícones redondinhos, mais fundo claro" veio daqui e mudou o `ESTILOS.md` antes da produção — muito mais barato do que depois).
+**Trava:** padrão técnico e de acabamento. O que o dono disser no piloto vira regra no briefing de todos os agentes (num cliente, "variar mais, sem roxo, sem ícones redondinhos, mais fundo claro" veio daqui e mudou o `ESTILOS.md` antes da produção — muito mais barato do que depois).
 
 ### P4 — Produção (sem dono; você coordena)
 Antes de disparar: os arquivos compartilhados prontos e congelados (seção 4), um briefing por agente (`references/briefing-agente.md`), o plano de grupos e a fila de render. Dispare (Agent ou Workflow). Enquanto rodam, não edite nada que eles leem.
@@ -87,9 +87,9 @@ Use o modelo `references/briefing-agente.md`. Campos obrigatórios, todos no pro
 
 1. **Missão e peças**: quais (ex.: 05, 06, 07) e o objetivo de cada uma em uma frase.
 2. **O que ler**: caminhos exatos (skills, `nivel.md`, `armadilhas.md`, doutrina de movimento, `ESTILOS.md` na seção da peça, `VOZES.md`, kit, piloto, regras da marca).
-3. **Arquivos que pode criar** — nomes **exatos** (`r05-estilo.css`, `r05a-<nome>.html`, `r05b-fecho.html`, `cenas/r05a-<nome>.mp4`, `reels/05.json`). No cliente A, sem nome exato saiu `r08-a-terminal` ao lado de `r08a-…`.
+3. **Arquivos que pode criar** — nomes **exatos** (`r05-estilo.css`, `r05a-<nome>.html`, `r05b-fecho.html`, `cenas/r05a-<nome>.mp4`, `reels/05.json`). Num cliente, sem nome exato saiu `r08-a-terminal` ao lado de `r08a-…`.
 4. **O que NÃO pode tocar**: kit, marca, arquivos compartilhados, peças dos outros, git, montagem final.
-5. **Scratchpad próprio**: `<scratchpad>/<prefixo-da-peça>/` para fotos e rascunhos. No cliente A dois agentes escreveram no mesmo caminho e um apagou o do outro.
+5. **Scratchpad próprio**: `<scratchpad>/<prefixo-da-peça>/` para fotos e rascunhos. Num cliente dois agentes escreveram no mesmo caminho e um apagou o do outro.
 6. **Render em fila**: uma gravação por vez **no computador inteiro**, não por agente (5 agentes "um por vez" = 5 ao mesmo tempo). O `kit/hf.mjs` e o `kit/gerar_reel.py` já esperam a vez sozinhos (trava global em `~/.cache/motion-studio-fila-render`); outros renders pesados (Remotion direto, `render.py`) devem passar pela fase em fila do Workflow.
 7. **Padrões técnicos** do piloto (1080p30 CBR 20 Mb/s salvo pedido, fontes locais, zona segura).
 8. **Conferência própria obrigatória** (folha com ≥ 12 tempos por cena principal, incluindo cada palavra-chave; um quadro de cada MP4; duração com `ffprobe`).
@@ -104,7 +104,7 @@ Divida **por peça** (cada agente leva suas peças do HTML à cena gravada) e **
 |---|---|
 | Fala | transcrição do final bate com `VOZES.md`; voz inteira, sem corte |
 | Mixagem | -14 LUFS (Reels) ±1; pico ≤ -1 dBFS; voz − música ≈ 18–21 dB (trecho com voz × fecho só com música) |
-| Imagem | 1080p e 30 qps (ou o que o dono pediu para a peça); bitrate medido ≥ o pedido (CBR 20 Mb/s); sem quadro preto no começo |
+| Imagem | 1080p e 30 qps (ou o que o cliente pediu para a peça); bitrate medido ≥ o pedido (CBR 20 Mb/s); sem quadro preto no começo |
 | Sincronia | cada título/troca cai na palavra certa (confira os `W()` de palavra curta ou repetida — usar índice da ocorrência) |
 | Fontes | as fontes do cartão aparecem nas fotos (nada de serif genérica) |
 | Legibilidade e hierarquia | skill **hierarquia-visual** na folha: uma leitura por tela, título ≥ 84 px em 9:16, ≤ 3–4 palavras, contraste |
@@ -154,7 +154,7 @@ O revisor **não edita** nada. Só lê, mede e devolve o veredito com evidência
 - `references/entrega-modelo.md` — modelo de `ENTREGA.md`.
 
 ## 10. Modo leve (máquina e tokens), sem perder qualidade
-Origem: o dono, em 17/10/2026, disse "meus tokens foram sugados" e "o computador travou de tanto que o aplicativo tá pesado". Ele usa um MacBook Air M4 sem ventoinha, com 16 GB.
+Muitos agentes gravando juntos gastam tokens e travam o computador, sobretudo um notebook sem ventoinha.
 
 | O que pesava | Regra |
 |---|---|

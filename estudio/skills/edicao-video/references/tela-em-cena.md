@@ -1,6 +1,6 @@
 # 01 — Tela encolhida com motion em volta ("a tela diminui e o After Effects acontece ao redor")
 
-Pedido do dono: *"seguir mostrando a tela, mas a tela diminui para uma tela menor e, em volta dessa tela, ter um motion como se fosse realmente um After Effects. Aparece alguma coisa em volta: pequenos motions, cards e tal aparecem na frente da tela."*
+Princípio do estúdio: a tela continua visível, menor, e pequenos motions e cards aparecem em volta dela.
 
 Hoje (aula SLA v2) a tela aparece sempre em tela cheia (com zoom) e os motions entram **em tela cheia, tapando a tela** (costura empurrão → cena → curva). Este estudo é o meio-termo: **a gravação continua rodando, menor, num cartão, e o motion mora na margem que sobra e na frente do cartão**.
 

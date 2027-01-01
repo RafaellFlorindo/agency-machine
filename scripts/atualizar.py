@@ -24,9 +24,9 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 import maquina  # noqa: E402
 RECEBE = "atualizacoes"
-# o que é de quem usa. As pastas de exemplo são da máquina
+# o que é de quem usa. A marca de exemplo é da máquina; painel/avatares.json só existe em instalação antiga
 DADOS = ["config.json", "empresa", "producoes", "trabalhos", "entrada", "painel/avatares.json", "estudio/marcas", "estudio/projetos", "estudio/entrada", "estudio/aprendizado"]
-EXEMPLOS = [":(exclude)estudio/marcas/exemplo", ":(exclude)estudio/projetos/2026-12-exemplo-demo-ghl"]
+EXEMPLOS = [":(exclude)estudio/marcas/exemplo"]
 
 
 BUSCA = threading.Lock()  # o painel procura versão sozinho: duas buscas juntas brigam pelo mesmo arquivo do Git
@@ -144,7 +144,7 @@ def zerar() -> None:
     for d in (d for d in DADOS if "." not in d):
         (REPO / d).mkdir(parents=True, exist_ok=True)
         for x in (REPO / d).iterdir():
-            if x.name not in (".gitkeep", "exemplo", "2026-12-exemplo-demo-ghl"):
+            if x.name not in (".gitkeep", "exemplo"):
                 shutil.rmtree(x) if x.is_dir() and not x.is_symlink() else x.unlink()
     (REPO / "empresa" / "relatorios").mkdir()
     (REPO / "empresa" / "relatorios" / ".gitkeep").touch()
@@ -153,7 +153,6 @@ def zerar() -> None:
     c = json.loads((REPO / "config.json").read_text(encoding="utf-8"))
     c.update(marca_padrao=None, avatar_padrao=None, voz_padrao=None, comecou=False, ias={"copy": "claude", "roteiro": "claude", "equipe": "claude", "pesquisa": "claude", "capa": "antigravity"})  # uma conta só já faz o primeiro vídeo
     (REPO / "config.json").write_text(json.dumps(c, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    (REPO / "painel" / "avatares.json").write_text('{"atualizado": "", "avatares": [], "vozes": []}\n', encoding="utf-8")
     identidade(REPO)
     salvar_dados("instalação: empresa em branco")
     git("config", "agency.zerada", "sim")

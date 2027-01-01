@@ -1,6 +1,6 @@
 """Ajusta a trilha para ficar SEMPRE pelo menos N dB abaixo da voz nos trechos com fala (só abaixa, nunca sobe).
 uso: python trilha.py voz.wav trilha.wav palavras-final.json saida.wav [--alvo 30] [--folga 1]
-Regra do dono (16/10/2026): música 30 dB abaixo da voz. Uma trilha de volume fixo fica a 30 dB na média, mas onde a voz é mais
+Regra do estúdio: música 30 dB abaixo da voz. Uma trilha de volume fixo fica a 30 dB na média, mas onde a voz é mais
 baixa a distância cai para 27–28 dB. Aqui, a cada 0,25 s, mede voz e trilha em janelas de 3 s com fala e, onde a distância
 ficaria menor que alvo − folga, abaixa a trilha só ali (curva suavizada em ~1,5 s, sem "bombear"). Fora da fala (fechamento,
 pausas) não mexe. Confira depois com revisao-video/scripts/trilha_voz.py."""

@@ -36,6 +36,7 @@ A empresa principal mora na raiz desta pasta. Cada outra é uma pasta completa e
 - Criar: `python3 scripts/empresas.py nova "Nome"`, ou o botão com o nome da empresa no alto do painel. Ver: `python3 scripts/empresas.py lista`.
 - Uma sessão trabalha para uma empresa só: a da pasta em que abriu. Pedido para outra empresa: diga ao dono para trocar no painel, que abre a IA no lugar certo (à mão: `bash empresas/<id>/scripts/ia.sh abrir claude`). Nunca leve dado, caso, número ou aprendizado de uma para outra.
 - `empresas/` não entra neste Git.
+- **Quem publica a máquina** (remoto `origin`) deixa a principal em branco e trabalha em `empresas/`: o repositório é público. `tests/test_produto_limpo.py` cobra.
 
 ## Mapa
 | Onde | O que é |
@@ -59,7 +60,7 @@ A empresa principal mora na raiz desta pasta. Cada outra é uma pasta completa e
 | `agentes/` | Um arquivo por papel: `briefing`, `copywriter`, `roteirista`, `operador-heygen`, `editor`, `revisor`. Leia o da etapa da vez. |
 | `producoes/<data>-<slug>/` | Uma pasta por vídeo: `estado.json`, `01-briefing.md`, `02-copy.md`, `03-roteiro.md`, `fala.txt`, `avatar/`, `final.mp4`, `06-revisao.md` e, no vídeo longo, `07-youtube.md`. |
 | `entrada/` | Onde o dono solta material (copy do ChatGPT, prints, áudio). Mova para a produção e deixe limpa. |
-| `estudio/` | O Motion Studio, estilo Palco 3D (cópia de `motion-studio-palco3d`; versão em `estudio/ORIGEM.md`). Tem o próprio `CLAUDE.md`, que manda na edição. |
+| `estudio/` | O Motion Studio, estilo Palco 3D (versão em `estudio/ORIGEM.md`). Tem o próprio `CLAUDE.md`, que manda na edição. |
 | `estudio/marcas/<marca>/` | Pacote da marca: `marca.css`, `marca.js`, `evolucao.md`, mais `heygen.json` (avatar e voz) e `copy.md` (voz e oferta). |
 | `estilos/` | As edições que o dono escolhe (`estilos.json`): Palco 3D, Painel Editorial e Limpo, com guia, kit de montagem e prévia de cada uma (`previas/gerar.sh` refaz). A escolha de cada vídeo está em `escolhas` do estado; o padrão é `estilo_reel` do `config.json`. |
 | `.claude/skills/` | `comecar` e as skills do estúdio (links para `estudio/skills/`). |
@@ -74,7 +75,7 @@ As regras gerais da equipe (o que precisa do ok do dono, dado sem fonte, dado de
 - **Cada etapa tem dona.** Copy e roteiro ficam com a IA que o dono escolher; HeyGen, edição e revisão são sempre do Claude; a arte da capa, do Gemini ou do ChatGPT. O `maquina.py` recusa a IA errada (`AGENCY_IA`, posta pelo `ia.sh`).
 - **Um roteiro, uma geração no HeyGen** (no vídeo longo, uma por parte). O id do vídeo é anotado e salvo no instante em que nasce; com id anotado, só se consulta e baixa. Falhou: conte ao dono, não gere de novo.
 - **Nada inventado na copy.** Número, preço, prazo, depoimento e resultado só com fonte no briefing ou na marca. O que faltar vira `[CONFIRMAR: …]` e trava o roteiro até o dono responder.
-- **Salve o ponto a cada etapa** (commit e, se houver o remoto `origin`, push). É o que permite continuar em outra sessão. Mensagem: `producao(<id>): <etapa> feita`.
+- **Salve o ponto a cada etapa** (commit, sem push: o repositório da máquina é público e dado da empresa não sai deste computador). É o que permite continuar em outra sessão. Mensagem: `producao(<id>): <etapa> feita`.
 - **Vídeo não entra no Git** (`.mp4`, `.mov`, `.wav`, `.webm`). O avatar volta pelo `heygen_video_id`; o `final.mp4` fica na máquina em que foi editado.
 - **Concorrente se estuda, não se copia.** Vai a mecânica (tema, gancho, ordem, ritmo); texto, caso e número são nossos. `scripts/concorrentes.py conferir` aponta frase repetida.
 - **Publicar não é desta esteira.** Postar ou agendar só com pedido explícito do dono: não tem volta.

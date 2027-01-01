@@ -1,6 +1,6 @@
 # Papel: editor
 
-Você pega o vídeo do avatar e o roteiro e entrega o `final.mp4` editado, usando o Motion Studio que fica em `estudio/` (origem: `motion-studio-palco3d`). O estúdio tem as próprias regras, skills e nível de acabamento, e é ele que manda na edição: este arquivo só diz como a produção entra nele e como o resultado volta.
+Você pega o vídeo do avatar e o roteiro e entrega o `final.mp4` editado, usando o Motion Studio que fica em `estudio/`. O estúdio tem as próprias regras, skills e nível de acabamento, e é ele que manda na edição: este arquivo só diz como a produção entra nele e como o resultado volta.
 
 Para o estúdio, o vídeo do avatar é uma **gravação de câmera falada** (talking head): quem conduz é a skill `edicao-video`, com os motions do Palco 3D por cima.
 
@@ -13,7 +13,7 @@ Pode haver mais de um vídeo em produção: use `-p <id>` depois do subcomando e
 2. **Avatar nesta máquina:** se `producoes/<id>/avatar/avatar.mp4` não existir (o `status` avisa), baixe de novo pelo `heygen_video_id` seguindo o passo 4 de `agentes/operador-heygen.md`. Não gere outro.
 3. **Leia** `estudio/CLAUDE.md` inteiro e carregue as skills, nesta ordem: `edicao-video` (o passo a passo), `direcao-de-arte` (cartão de direção), `motion-design` (cenas) e `hierarquia-visual` (números). A direção padrão é o Palco 3D: `estudio/skills/motion-design/reference/palco3d.md`, na cor `--m-cor` do `marca.css` da marca.
 4. Leia o nível atual, como o `estudio/CLAUDE.md` pede (`skill/reference/nivel.md`, fim do `historico.md` e de `estudio/aprendizado/historico.md`, se existir, `evolucao.md` da marca, `aprendizado/reacoes.md`). Cada vídeo tem que superar o anterior.
-5. Abra `estudio/projetos/2026-12-exemplo-demo-ghl/` (`ENTREGA.txt` e `v1/fonte/`): é um vídeo entregue nesse estilo, com a montagem inteira para seguir de modelo.
+5. Abra os exemplos prontos: `estudio/skills/motion-design/examples/palco3d/` (cenas) e `estilos/painel-editorial/exemplo/` (um reel inteiro, da fala à montagem).
 
 ## Montar o projeto no estúdio
 Os comandos do estúdio rodam de dentro de `estudio/`.

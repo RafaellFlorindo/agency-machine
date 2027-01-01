@@ -1,6 +1,6 @@
 # 03 — A gramática do editor: qual recurso usar em cada frase
 
-Pedido do dono (16/10/2026): *"um editor faria um vídeo para ele não ficar sempre usando o mesmo estilo de coisa, para sempre variar no que está usando. Ex.: 'nesse momento eu vou colocar um motion, nesse aqui um card, nesse aqui eu vou jogar um textinho na tela'."*
+Princípio do estúdio: variar o recurso a cada momento do vídeo (um motion aqui, um card ali, um texto curto depois), como faz um editor.
 
 Este estudo responde **como o editor decide**, frase por frase, entre corte seco, zoom, tela em cena, anotação, card parcial, texto de ênfase, motion em tela cheia, câmera em destaque, B-roll/print, tela dividida e respiro. Ele complementa o estudo 1 (`pesquisa/<estudo>/`): lá estão o **como** de cada recurso (`tela-em-cena.md`, `anotacoes.md`, `oficio-youtube.md`). Aqui está o **quando**.
 
@@ -64,7 +64,7 @@ As porcentagens de tempo vêm da contagem das 120 amostras e são **aproximadas*
 - **Todo substantivo vira imagem:** citação, pessoa, ferramenta, número. Termo técnico vira **rótulo grande em caixa alta com seta à mão sobre a própria tela** ("TRIGGER"), nunca uma cena separada.
 - **Aparte vira carimbo**, como "NOT SPONSORED" e "CODE NOT REQUIRED".
 - **A tela nunca ocupa o quadro inteiro.** É sempre um cartão sobre fundo escuro, ou seja, "tela em cena" permanente e discreta.
-- A densidade de meme é do tom do canal. Para a cliente B não serve, mas **rótulo de termo e carimbo de aparte servem**.
+- A densidade de meme é do tom do canal. Para a cliente não serve, mas **rótulo de termo e carimbo de aparte servem**.
 
 ### 2.2 Kevin Stratvert · ChatGPT Work (0:00–4:00)
 | Tempo | Fala (pelos capítulos e pela imagem) | Função | Recurso |
@@ -197,7 +197,7 @@ As porcentagens de tempo vêm da contagem das 120 amostras e são **aproximadas*
 - **Corte motivado:** troca-se de imagem quando a fala traz informação nova que pede imagem nova, ou por um gesto ou som ([IU C229, aula 9](https://jkmedia.sitehost.iu.edu/C229/Lecture9_sp25.docx); [SSW, use cutaways](https://www.ssw.com.au/rules-legacy/use-cutaways)).
 - **B-roll literal e B-roll conceitual.** O literal mostra o que foi nomeado: é seguro e se lê na hora, mas cansa se for só ele. O conceitual é para a frase sem objeto, como "minha equipe demora" ([Async, b-roll matching](https://async.com/blog/match-b-roll-to-your-video/)). Na aula de software, o "literal" é a própria tela ou um recorte dela, e o "conceitual" é o motion.
 - **Texto na tela = só palavra-chave.** Texto que repete a narração piora retenção e transferência (redundância, Mayer, Heiser & Lonn 2001, [PDF](https://www.csus.edu/indiv/e/eppersonm/hist107/documents/mayer,%20heiser,%20&%20lonn%20(2001).pdf)). A exceção é texto **curto, que destaca a ação ou o termo e fica junto do que descreve** ([resumo dos princípios](https://www.digitallearninginstitute.com/blog/mayers-principles-multimedia-learning)). Daí a regra de 1–4 palavras.
-- **Sinalização e contiguidade** (Mayer, já em `anotacoes.md`): destaque no elemento, na palavra (−0,3 a +0,2 s), um por vez. Ajuda mais quem sabe pouco, que é o público do cliente B.
+- **Sinalização e contiguidade** (Mayer, já em `anotacoes.md`): destaque no elemento, na palavra (−0,3 a +0,2 s), um por vez. Ajuda mais quem sabe pouco, que é o público de um cliente.
 - **Interrupção de padrão:** os blogs de retenção falam em "algo muda a cada 15–30 s", "B-roll a cada 30–60 s" e até "a cada 3–7 s" ([faceless.so](https://faceless.so/blog/retention-first-editing-12-cuts-that-hook-viewers); [Autonolab](https://blog.autonolab.com/blog/2025-10-01-pattern-interrupts-resetting-attention-every-30-seconds/); [Subscribr](https://subscribr.ai/youtube-strategy/editing-talking-head-videos-engaging)). São números **sem estudo publicado** e servem como **alarme**, não como meta. A nossa medição confirma a faixa: 5–8 s em vídeo de rosto e ~20–25 s em tutorial de tela.
 - **Gráfico conta como profissionalismo:** 42% dos espectadores põem "gráficos profissionais (texto, sobreposição, rodapé)" entre as 3 coisas mais importantes num vídeo instrucional, e 87% preferem uma pessoa real a um avatar ([TechSmith Video Viewer Study 2024](https://assets.techsmith.com/docs/TechSmith-Video-Viewer-Study-2024.pdf)).
 - **Fireship:** "se o quadro não entretém, ensina ou faz a transição, corta" ([guia de estilo Fireship](https://skills.sh/jarmen423/skills/fireship-video-style), fonte secundária). Para nós: **se o recurso não ensina, sai** (coerência de Mayer, d = 0,86).
@@ -245,7 +245,7 @@ Leitura: **1º** é o padrão. **2º** quando o 1º não cabe (tela mexendo, já
 | 14 | **Benefício / consequência** ("já pega estatísticas", "para de perder lead") | card parcial (pop-up no pé, lado oposto da câmera) | bolha cresce | texto de ênfase de 1–3 palavras | resume o "para quê" sem tirar a tela | motion em tela cheia (o benefício não é conceito novo) |
 | 15 | **Exemplo / caso** ("por exemplo, eu mando 'estamos verificando'") | recorte do exemplo real na tela (levanta/lupa) | B-roll ou print (real ou réplica marcada como ilustração) | tela em cena com recorte | exemplo é concreto: mostre o objeto (B-roll literal) | inventar visual genérico (stock) numa aula de software |
 | 16 | **Prova / resultado ao vivo** ("mandou oficialmente agora") | tela cheia + lupa no número/mensagem real | selo de estado ao lado | o elemento que chegou salta como card | a prova é a tela; o recurso só aponta | desenhar por cima o que a tela já mostra |
-| 17 | **Espera / tempo morto** (cliques calados, carregando) | corte (com fusão se a tela muda) | contador/selo ao lado | — | regra do dono: nada de 4× | acelerar; enfeitar o tempo morto |
+| 17 | **Espera / tempo morto** (cliques calados, carregando) | corte (com fusão se a tela muda) | contador/selo ao lado | — | regra do estúdio: nada de 4× | acelerar; enfeitar o tempo morto |
 | 18 | **Transição de capítulo / re-gancho** ("agora nas automações") | marcador de capítulo + fusão de página | mapa recorrente voltando com o item aceso (Nate) | câmera em destaque dizendo o que está em jogo | o aluno pula e volta (Guo); o mapa diz onde ele está | capítulo sem frase que relembre o que está em jogo |
 | 19 | **Piada / aparte / emoção / celebração** ("tudo certinho, funcionou") | bolha cresce / punch-in | nada (deixar a tela mostrar) | carimbo (Fireship "NOT SPONSORED"), se o tom da marca deixar | emoção é do rosto | meme numa aula de marca séria |
 | 20 | **Resumo / fechamento** | motion com 3 linhas + marca | card + área livre para a tela final | câmera em destaque | fecha o arco (≤ 20 s), tela final livre | sinalizar o fim e enrolar |
@@ -259,7 +259,7 @@ Leitura: **1º** é o padrão. **2º** quando o 1º não cabe (tela mexendo, já
 
 Base: `projetos/<projeto>/v1/aula-sla-v2.mp4` (5:08). Os tempos são do **vídeo editado v2** e vêm de `fonte/palavras-final.json`. Gerei `frases.py` de novo, porque o `frases-final.txt` da pasta ainda está na v1 e tem tempos diferentes.
 
-O que a tela mostra em cada trecho saiu de uma folha de contato da v2 (um quadro a cada 4 s). Os motions, capítulos e o selo atuais **ficam**: o dono aprovou com ★★. O plano só preenche os vãos com variedade.
+O que a tela mostra em cada trecho saiu de uma folha de contato da v2 (um quadro a cada 4 s). Os motions, capítulos e o selo atuais **ficam**: o cliente aprovou com ★★. O plano só preenche os vãos com variedade.
 
 Legenda dos recursos: **M** motion em tela cheia · **Z** zoom · **TC** tela em cena · **AN** anotação · **TX** texto de ênfase · **CP** card parcial · **CAM** câmera em destaque (punch-in ou bolha cresce) · **BR** B-roll/print · **CAP** capítulo · **0** nada.
 
@@ -337,7 +337,7 @@ Legenda dos recursos: **M** motion em tela cheia · **Z** zoom · **TC** tela em
 ### 6.1 Texto pronto para o SKILL.md (substitui o começo do passo 10 e cria o 9b)
 
 ```markdown
-9b. **Mapa de recursos** (pedido do dono, 16/10/2026: "nesse momento um motion, nesse um card, nesse um textinho"). Antes de produzir qualquer motion, escreva `fonte/mapa-recursos.md`: uma linha por frase de `palavras-final.json` (ou por grupo de frases da mesma ideia) com **tempo · frase · função · recurso · por quê**. Funções e recursos em `references/gramatica.md` (matriz função × recurso, 1º/2º/3º, e a escada de intensidade 0–5).
+9b. **Mapa de recursos** (regra do estúdio). Antes de produzir qualquer motion, escreva `fonte/mapa-recursos.md`: uma linha por frase de `palavras-final.json` (ou por grupo de frases da mesma ideia) com **tempo · frase · função · recurso · por quê**. Funções e recursos em `references/gramatica.md` (matriz função × recurso, 1º/2º/3º, e a escada de intensidade 0–5).
    - Leia a **função** da frase antes de pensar no visual: definição, termo de UI, passo, valor, "esse aqui", estado, enumeração, comparação, aviso, opinião, benefício, exemplo, prova, espera, capítulo, emoção, fechamento, ligação.
    - **Mesma função = mesmo recurso** no vídeo inteiro. A variedade vem das funções mudando.
    - Degrau proporcional ao peso da ideia; **motion em tela cheia ≤ ~1/min**; **chamadas (anotação, texto, card, bolha, tela em cena) ≤ 3/min**; depois de um degrau 4–5, a frase seguinte fica em 0–1.

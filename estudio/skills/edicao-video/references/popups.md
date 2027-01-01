@@ -1,6 +1,6 @@
 # 01 — Pop-ups, cards e overlays parciais por cima da gravação (sem trocar a tela)
 
-Pedido do dono (16/10/2026): *"nem sempre eu quero que você faça edição colocando motion na tela inteira. Às vezes eu quero que você jogue um pop-up, alguma mensagem assim por cima da tela, que não troque a tela inteira."*
+Princípio do estúdio: nem todo motion ocupa a tela inteira. Às vezes basta um pop-up ou uma mensagem por cima, sem trocar a tela.
 
 Complementa, sem repetir: `edicao-video/references/tela-em-cena.md` (a tela ENCOLHE e coisas acontecem em volta) e `references/anotacoes.md` (holofote, lupa, elemento que levanta, seta, passos: tudo APONTA para algo que está na tela). Aqui a tela **fica inteira, do mesmo tamanho**, e um objeto pequeno entra num canto, diz uma coisa e sai. Já existem no `componentes.tsx`: `Capitulo` (etiqueta acima da câmera) e `SeloStatus` (estado no alto, ao centro).
 
@@ -482,7 +482,7 @@ Tempos no vídeo editado (`v1/fonte/palavras-final.json`; atenção: o `frases-f
 - Pop-up de 215 a 240 s (teste ao vivo): já tem `SeloStatus` + lupa; um terceiro elemento vira ruído. Se quiser algo ali, só um `Selo` `TESTE AO VIVO` no `sup-esq` e tirar a bolinha do `SeloStatus`.
 - `Alerta` "SLA FICA DE FORA" em 278,4 s **só se** a seta do `anotacoes.md` Ex. 3 não for usada (as duas juntas = dois destaques). Se for usar: `lado: "dir"`, x 1824, y 300, rótulo `CUIDADO`, grito `NÃO MARQUE O SLA.`, apoio `ele não responde o lead`, até 288,5 s (fim do "Por quê?").
 - `Citacao` em 253,5–258,3 s ("você para de perder os seus leads por não **atender**"): ficaria bonita, mas cola no motion "A pegadinha" (258,48 s) com 0,2 s de folga — abaixo dos 0,3 s mínimos. Só se o motion andar 0,5 s.
-- Sticker/emoji: aula de cliente (cliente B) — não.
+- Sticker/emoji: aula de cliente — não.
 
 ---
 

@@ -67,7 +67,7 @@ Pare só nestes casos:
 Os portões da produção estão em `portoes` do estado (padrão: só `copy`). Num portão:
 
 1. Mostre a entrega inteira no chat, não um resumo: o dono aprova o texto que vai virar vídeo, então precisa ler o texto.
-2. **Confira se já há avatar:** `escolhas.avatar_id` no status ou `estudio/marcas/<marca>/heygen.json`. Se não houver nenhum, peça a escolha junto com a aprovação (nomes em `painel/avatares.json`; no painel dá para ver as fotos) e grave com `maquina.py escolher`. Sem isso a esteira pararia de novo logo depois.
+2. **Confira se já há avatar:** `escolhas.avatar_id` no status ou `estudio/marcas/<marca>/heygen.json`. Se não houver nenhum, peça a escolha junto com a aprovação (nomes em `painel/fotos/avatares.json`; no painel dá para ver as fotos) e grave com `maquina.py escolher`. Sem isso a esteira pararia de novo logo depois.
 3. Diga o que acontece depois do ok ("aprovando, eu escrevo o roteiro, gero o avatar no HeyGen e edito, sem parar de novo").
 4. Encerre a vez e espere.
 
@@ -84,7 +84,7 @@ Quando o dono responder:
 Depois de cada etapa concluída e de cada aprovação:
 
 ```bash
-git add producoes/<id> estudio/projetos estudio/marcas config.json entrada && git commit -q -m "producao(<id>): <etapa> <feita|aprovada>" && { git push -q 2>/dev/null || true; }
+git add producoes/<id> estudio/projetos estudio/marcas config.json entrada && git commit -q -m "producao(<id>): <etapa> <feita|aprovada>"
 ```
 
 Só o que é desta produção: `git add -A` levaria junto o trabalho pela metade de outro agente. É isso que deixa outra sessão continuar daqui. Vídeo (`.mp4`, `.mov`, `.wav`) não entra no Git (o `.gitignore` cuida); o avatar é baixado de novo pelo `heygen_video_id` quando faltar.

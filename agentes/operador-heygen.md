@@ -13,7 +13,7 @@ Use o conector do HeyGen (ferramentas `mcp__claude_ai_HeyGen__*`; em algumas má
 - **Não existe:** siga para o passo 2.
 
 ## 2. Avatar e voz
-Se o status trouxer `escolhas.avatar_id`, o dono já escolheu quem fala neste vídeo (no painel ou no chat): use esse `avatar_id` e a `voice_id` das escolhas (sem ela, a `voz_padrao` do avatar em `painel/avatares.json`) e pule para o passo 3.
+Se o status trouxer `escolhas.avatar_id`, o dono já escolheu quem fala neste vídeo (no painel ou no chat): use esse `avatar_id` e a `voice_id` das escolhas (sem ela, a `voz_padrao` do avatar em `painel/fotos/avatares.json`) e pule para o passo 3.
 
 Sem `avatar_id` nas escolhas, vale o avatar da marca (se houver só `voice_id`, use essa voz com ele). Leia `estudio/marcas/<marca>/heygen.json`:
 
@@ -36,14 +36,14 @@ Nunca troque de avatar por conta própria: é o rosto de uma pessoa real falando
    - `avatarId` e `voiceId` do `heygen.json`;
    - `script`: o conteúdo do `fala.txt`;
    - `aspectRatio`: a `proporcao` do estado (`9:16` no reel, `16:9` no longo);
-   - no reel com avatar deitado (`orientacao: landscape` em `painel/avatares.json`), use `fit: cover`: o HeyGen corta as laterais. Confira no vídeo pronto se o rosto ficou inteiro e centrado;
+   - no reel com avatar deitado (`orientacao: landscape` em `painel/fotos/avatares.json`), use `fit: cover`: o HeyGen corta as laterais. Confira no vídeo pronto se o rosto ficou inteiro e centrado;
    - `resolution`: a do `heygen.json` (padrão `1080p`);
    - `title`: o id da produção.
    Não peça legenda queimada nem fundo: a edição cuida disso.
 4. **Na mesma hora**, antes de esperar:
    ```bash
    python3 maquina.py anotar heygen_video_id=<videoId>
-   git add producoes/<id> estudio/marcas && git commit -q -m "producao(<id>): avatar pedido ao HeyGen" && { git push -q 2>/dev/null || true; }
+   git add producoes/<id> estudio/marcas && git commit -q -m "producao(<id>): avatar pedido ao HeyGen"
    ```
    Se a sessão cair agora, a próxima acha o id e não paga por outro vídeo.
 

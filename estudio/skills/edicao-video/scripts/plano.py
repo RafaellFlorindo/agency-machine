@@ -8,7 +8,7 @@ Gera ao lado do edicao.json:
   cortes.txt          relatório legível: cada corte/aceleração com o texto e o motivo
 Regras:
   - silêncio longo → corta, deixando um respiro antes/depois (com a tela mexendo também: o resultado aparece logo depois
-    e a fala segue; acelerar no meio de uma frase quebra o sentido — o dono reprovou). Aceleração só com "acelerar": {"ativo": true}
+    e a fala segue; acelerar no meio de uma frase quebra o sentido — o cliente reprovou). Aceleração só com "acelerar": {"ativo": true}
   - emenda em que a tela muda de verdade ganha "fusao" (o render funde 0,25 s em vez de pular)
   - cada borda de corte é puxada para o ponto mais baixo do áudio por perto (sem cortar sílaba nem dar estalo).
   - SINCRONIA POR CONSTRUÇÃO: no fim, toda borda vai para o quadro mais próximo da grade de "fps" (padrão 30): cada trecho tem

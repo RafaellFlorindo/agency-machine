@@ -1,6 +1,6 @@
 # Palco 3D — a direção padrão do estúdio (dezembro de 2026)
 
-O dono mandou um vídeo de referência e pediu: "quero melhorar o repo para ficar assim, só que mudar a cor padrão, sem ser de roxo".
+Direção tirada de um vídeo de referência, com a cor trocada para a da marca.
 Este arquivo é a leitura medida daquele vídeo e o jeito de fazer igual com o kit. **Copie a gramática, nunca o conteúdo:** nada do rosto, do logo, das frases ou da cor da referência entra numa peça.
 
 Ferramenta: `kit/palco3d.js` (a lista de objetos e opções está no topo do arquivo). Comece de `kit/modelo-palco3d.html`. Exemplos: `examples/palco3d/`.
@@ -99,7 +99,7 @@ node gravar.mjs --html cena.html --eventos sons.json
 python som.py sons.json fx.wav
 ```
 
-Conflito com as regras da casa: na referência os efeitos ficam 15 dB abaixo da voz, mas o dono já reclamou de 15 dB (nivel 87). **Com voz por cima, vale a regra dele: ~24 dB.** Os 15 dB servem para trecho sem fala. E se ele pedir trilha no corpo, valem os 30 dB de `edicao-video/references/som.md`.
+Conflito com as regras da casa: na referência os efeitos ficam 15 dB abaixo da voz, mas o cliente já reclamou de 15 dB (nivel 87). **Com voz por cima, vale a regra dele: ~24 dB.** Os 15 dB servem para trecho sem fala. E se ele pedir trilha no corpo, valem os 30 dB de `edicao-video/references/som.md`.
 
 ## 8. Palavra atrás da pessoa
 

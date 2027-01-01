@@ -42,7 +42,7 @@ Não temos onde colar imagens, então o moodboard é escrito e preciso. Cada ref
 Referências
 - Cor e papel: risografia em duas tintas (repertório #9) — pegar o desalinhamento de 2–4 px, não os personagens.
 - Movimento: skillry twoclipping-496100 — "cada cena feita da anterior; nada some, funde ou corta".
-- Produto: nosso reel cliente A 07 — interface desmontada em camadas, cursor grande.
+- Produto: nosso reel 07 — interface desmontada em camadas, cursor grande.
 ```
 
 Fontes de referência, nesta ordem:

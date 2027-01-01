@@ -43,9 +43,9 @@ Movimento sempre dentro da motion-doctrine: corrente única, corte no meio do mo
 | 32 | Revelação de objeto no branco de estúdio (keynote de cotas) | ☀ | produto físico ou "premium", especificações, números |
 | 33 | **Palco 3D (padrão do estúdio)** | ◐ | YouTube, tutorial, software, explicador, gancho com rosto |
 
-Os estilos 28 e 29 têm skill própria que executa a técnica: **editorial-film-edit** e **paper-collage-film**. Os 30–32 vieram dos 3 motions do portfólio do portfólio (outubro de 2026, `projetos/<projeto>/ESTILOS.md`), e **o dono amou**. Use-os como referência de acabamento.
+Os estilos 28 e 29 têm skill própria que executa a técnica: **editorial-film-edit** e **paper-collage-film**. Os 30–32 vieram dos 3 motions do portfólio (outubro de 2026, `projetos/<projeto>/ESTILOS.md`), e **o cliente amou**. Use-os como referência de acabamento.
 
-O **33 é a direção padrão** quando o pedido não aponta outra (pedido do dono, dez/2026).
+O **33 é a direção padrão** quando o pedido não aponta outra (regra do estúdio).
 
 Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 
@@ -59,7 +59,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** a tela vira grade tipográfica (colunas com fio de 2 px, caixa-alta pequena); pictogramas quadrados de traço 3 px.
 - **Movimento:** corrente ESQUERDA; assinatura: um bloco protagonista anda pela grade e as colunas se reorganizam ("nudge"). Texto entra em cascata alinhado à esquerda.
 - **Usar quando:** processo, pipeline, B2B, números. **Não usar:** emoção calorosa, público infantil, marca muito colorida que perderia identidade.
-- **Ref.:** nosso reel cliente A 03; skillry `twoclipping-402193`.
+- **Ref.:** nosso reel 03; skillry `twoclipping-402193`.
 
 ### 2. Bauhaus construtivo ☀
 - **Sentimento:** construção, lógica, otimismo.
@@ -89,7 +89,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** pouquíssimos elementos no vazio; ícones em traço 1 px, quase nenhum.
 - **Movimento:** dolly lateral contínuo; pausa longa (0,75 s) antes do clímax.
 - **Usar quando:** a dor do tema é o silêncio, o esquecimento, a espera. **Não usar:** mais de uma vez seguida na série (o dono acha escuro demais).
-- **Ref.:** nosso reel cliente A 06.
+- **Ref.:** nosso reel 06.
 
 ### 5. Tipografia cinética gigante (neo-grotesco) ☀
 - **Sentimento:** convicção, energia, manifesto.
@@ -109,7 +109,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** o cupom imprime a conta (ferramentas e preços), rasga e revela o produto.
 - **Movimento:** impressão linha a linha (cupom sobe), rasgo como corte.
 - **Usar quando:** preço, "pare de pagar várias ferramentas", comparação de custo. **Não usar:** marca premium/luxo, assunto sensível.
-- **Ref.:** nosso reel cliente A 10.
+- **Ref.:** nosso reel 10.
 
 ### 7. Neo-brutalismo de interface ☀
 - **Sentimento:** direto, jovem, divertido.
@@ -139,7 +139,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** a tela impressa em duas cores, levemente fora de registro; retratos em pontinhos.
 - **Movimento:** 15 fps "em dois" nos elementos impressos; o desalinhamento só aumenta no impacto.
 - **Usar quando:** equipe, comunidade, evento, marca criativa. **Não usar:** quando a cor exata da marca é obrigatória em tudo.
-- **Ref.:** nosso reel cliente A 14; tabela de tintas Riso (SAIC/MCAD).
+- **Ref.:** nosso reel 14; tabela de tintas Riso (SAIC/MCAD).
 
 ### 10. Xerox / zine / colagem ☀
 - **Sentimento:** caos, urgência, bastidor.
@@ -149,7 +149,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** "antes" em recortes tortos; "depois" limpo e alinhado.
 - **Movimento:** 12–15 desenhos/s no caos, 30 qps liso no depois (a diferença de quadros conta a história); acúmulo em pilha.
 - **Usar quando:** antes × depois, caos de planilhas/WhatsApp. **Não usar:** a peça inteira em xerox: cansa; é ótimo como "antes".
-- **Ref.:** nosso reel cliente A 05; skillry `koldo2k-778767`, `leowenai-125931`.
+- **Ref.:** nosso reel 05; skillry `koldo2k-778767`, `leowenai-125931`.
 
 ### 11. Pop art (pontos ben-day) ☀
 - **Sentimento:** exagero, humor, "boom".
@@ -179,7 +179,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** fluxo como planta com cotas e carimbo; o desenho "se preenche" e vira a tela real.
 - **Movimento:** traço desenhado (`stroke-dashoffset`) na palavra; pan entre pranchas.
 - **Usar quando:** automação, integração, "como funciona por dentro". **Não usar:** emoção/história pessoal.
-- **Ref.:** nosso reel cliente A 04.
+- **Ref.:** nosso reel 04.
 
 ### 14. Terminal âmbar (CRT) ☾
 - **Sentimento:** máquina trabalhando, competência.
@@ -189,7 +189,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** log que "compila" e vira card; só caracteres (`▸ ● ✓`).
 - **Movimento:** digitação no tempo da voz, terminal rola para cima.
 - **Usar quando:** IA, telefone, automação invisível. **Não usar:** público leigo assustado com tecnologia; mais de uma peça seguida escura.
-- **Ref.:** nosso reel cliente A 08.
+- **Ref.:** nosso reel 08.
 
 ### 15. Painel de aeroporto (split-flap) ☾
 - **Sentimento:** pontualidade, movimento organizado.
@@ -199,7 +199,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** agenda como quadro de partidas; status muda plaquinha a plaquinha.
 - **Movimento:** flip das plaquinhas em cascata (o som ajuda muito).
 - **Usar quando:** agenda, horários, confirmações, filas. **Não usar:** conteúdo sem lista/horário.
-- **Ref.:** nosso reel cliente A 11.
+- **Ref.:** nosso reel 11.
 
 ### 16. Caderno à mão + marca-texto ☀
 - **Sentimento:** aula, proximidade, "deixa eu te mostrar".
@@ -209,7 +209,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** prints colados no caderno, circulados à caneta; setas desenhadas.
 - **Movimento:** traço desenhando no tempo da palavra; marca-texto passando.
 - **Usar quando:** dica, tutorial, aula, passo a passo. **Não usar:** oferta premium, lançamento "caro".
-- **Ref.:** nosso reel cliente A 12.
+- **Ref.:** nosso reel 12.
 
 ### 17. Papelaria e recorte (kraft) ☀
 - **Sentimento:** artesanal, cuidado, negócio local.
@@ -219,7 +219,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** formulário, envelope, etiqueta de papel; o objeto dobra e vira a próxima cena.
 - **Movimento:** dobra, voo, encaixe; corrente PARA CIMA.
 - **Usar quando:** formulário, contato, pequenos negócios. **Não usar:** tecnologia "pesada".
-- **Ref.:** nosso reel cliente A 09.
+- **Ref.:** nosso reel 09.
 
 ### 18. Keynote claro (produto em uma tomada só) ☀
 - **Sentimento:** sofisticação, facilidade.
@@ -229,7 +229,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** interface desmontada em camadas; uma forma muda de tamanho/raio e vira cada módulo; ícones de traço 1,75 px uniformes.
 - **Movimento:** "uma forma que nunca corta"; cursor dispara cada mudança; câmera estilo Screen Studio.
 - **Usar quando:** tour de produto, lançamento de recurso. **Não usar:** muitas vezes seguidas (vira "SaaS genérico").
-- **Ref.:** Apple keynotes, filmes da Linear; nosso reel cliente A 07; skillry `twoclipping-496100`, `annacher-433425`.
+- **Ref.:** Apple keynotes, filmes da Linear; nosso reel 07; skillry `twoclipping-496100`, `annacher-433425`.
 
 ### 19. Produto premium no escuro ☾
 - **Sentimento:** valor, confiança silenciosa.
@@ -239,7 +239,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** a tela em camadas com profundidade; o número principal resolve nítido primeiro.
 - **Movimento:** empurrões lentos de 1,5–3 s, metade da velocidade "padrão".
 - **Usar quando:** preço, oferta, finanças. **Não usar:** como padrão (é exatamente o que toda IA faz).
-- **Ref.:** prompt Taxtello (skillry `daniel-haida-636937`); dourado de oferta do cliente A.
+- **Ref.:** prompt Taxtello (skillry `daniel-haida-636937`); dourado de oferta de um cliente.
 
 ### 20. Sala de controle (dados ao vivo) ☾
 - **Sentimento:** visão do todo, controle.
@@ -249,7 +249,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** fluxos (Sankey) correndo até o painel real.
 - **Movimento:** fluxos que andam continuamente; números que resolvem.
 - **Usar quando:** relatório, origem das vendas. **Não usar:** sem dado real para mostrar (vira "dashboard falso").
-- **Ref.:** nosso reel cliente A 13.
+- **Ref.:** nosso reel 13.
 
 ### 21. Madrugada: a tela é a única luz ◐
 - **Sentimento:** solidão → alívio.
@@ -259,7 +259,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** um celular em close de foto de produto; nenhum ícone.
 - **Movimento:** câmera contínua lenta (Z para frente); o relógio "23:04" rola até "07:00".
 - **Usar quando:** "fora do horário", urgência noturna. **Não usar:** sem uma virada para o claro.
-- **Ref.:** nosso reel cliente A 02; skillry `jake11moran-414633`.
+- **Ref.:** nosso reel 02; skillry `jake11moran-414633`.
 
 ### 22. Explicador de dados (The Pudding / 3Blue1Brown) ☀
 - **Sentimento:** "entendi", honestidade.
@@ -348,7 +348,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** o produto (ex.: cartão de metal) é o personagem e atravessa a tipografia; uma palavra gigante por corte (um verbo: PAGUE. VIAJE. INVISTA.).
 - **Movimento:** corrente da esquerda para a direita; assinatura: o produto gira 360° e "corta" a palavra, que se refaz atrás dele; corte seco no meio do giro e soco de câmera, a cada 2 tempos da música (118–124 BPM).
 - **Usar quando:** lançamento de produto, fintech, app, cartão, assinatura. **Não usar:** gradiente, ícone de app colorido, mão segurando o produto, globo 3D genérico.
-- **Ref.:** motion **Filme A** (portfólio, out/2026, o dono amou); filme do cartão Nomad; Apple Card, Revolut Metal.
+- **Ref.:** motion **Filme A** (portfólio, out/2026, o cliente amou); filme do cartão Nomad; Apple Card, Revolut Metal.
 
 ### 31. Abertura de série de suspense (título de cinema) ☾
 - **Sentimento:** tensão, mistério, prestígio.
@@ -358,7 +358,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** só tipo, luz e textura; recortes de tipo ("00:00", uma linha de mapa em vermelho); um selo no fim.
 - **Movimento:** aproximação lenta para dentro do escuro; assinatura: o título monta letra por letra vindo de muito perto, com brilho vermelho, e encaixa no impacto; transições por fade ao preto e flash de luz (um fósforo que acende abre a peça).
 - **Usar quando:** abertura de série, curso, podcast ou evento que quer parecer "original de streaming". **Não usar:** rosto ou personagem, nada que lembre um logo real (sem "N" vermelho), mais de uma peça escura seguida.
-- **Ref.:** motion **Filme C "MEIA-NOITE"** (portfólio, out/2026, o dono amou); Kyle Cooper (Se7en), Stranger Things, True Detective.
+- **Ref.:** motion **Filme C "MEIA-NOITE"** (portfólio, out/2026, o cliente amou); Kyle Cooper (Se7en), Stranger Things, True Detective.
 
 ### 32. Revelação de objeto no branco de estúdio (keynote de cotas) ☀
 - **Sentimento:** precisão, calma, desejo.
@@ -368,7 +368,7 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 - **Produto e ícones:** um objeto de vidro e alumínio em 3D real (three.js com transmissão, gravado pelo HyperFrames), girando devagar; linhas de cota técnicas se desenham em volta e viram os números ("4,2 mm", "38 h", "1 botão").
 - **Movimento:** giro lento e câmera em órbita; corte no meio do giro; um acento da música em cada número (100–110 BPM, minimal), com respiro. Abre com uma palavra minúscula no branco ("Um.") que amplia.
 - **Usar quando:** produto físico, hardware, "premium", especificação que vende. **Não usar:** produto que imite um real (iPhone, AirPods), gradiente, render brilhoso "de IA", texto menor que 30 px. Diferença para o 18: aqui o herói é o objeto e o número, não a interface.
-- **Ref.:** motion **Filme B** (portfólio, out/2026, o dono amou); keynotes da Apple, Teenage Engineering, Nothing.
+- **Ref.:** motion **Filme B** (portfólio, out/2026, o cliente amou); keynotes da Apple, Teenage Engineering, Nothing.
 
 ### 33. Palco 3D (padrão do estúdio) ◐
 - **Sentimento:** claro, seguro, caro sem esforço.
@@ -387,4 +387,4 @@ Fundos claros: 21 de 33. Use isso a favor da preferência do dono.
 
 - **Um estilo por peça.** Exceção planejada: a virada (antes num estilo, depois em outro — Xerox → limpo; Madrugada → manhã).
 - **Pegue a lógica, não a superfície.** Do suíço, a grade; do riso, o desalinhamento; do blueprint, a cota. Copiar só a cor vira fantasia.
-- **Adapte o destaque à marca** quando ela tiver cor forte, mas sem perder o estilo (no cliente A o roxo apareceu como destaque no keynote, como tinta no riso e como virada no brutalista).
+- **Adapte o destaque à marca** quando ela tiver cor forte, mas sem perder o estilo (num cliente o roxo apareceu como destaque no keynote, como tinta no riso e como virada no brutalista).

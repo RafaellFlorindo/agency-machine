@@ -117,7 +117,8 @@ class Painel(unittest.TestCase):
         self.assertEqual(antes, depois)
 
     def test_avatar_leva_nome_e_voz(self):
-        cat = json.loads((REPO / "painel" / "avatares.json").read_text())["avatares"]
+        arq = REPO / "painel" / "fotos" / "avatares.json"
+        cat = json.loads(arq.read_text())["avatares"] if arq.exists() else []
         if not cat:
             self.skipTest("sem catálogo")
         i = self.novo("Vídeo com avatar escolhido", avatar_id=cat[0]["id"])

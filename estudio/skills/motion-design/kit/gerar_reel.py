@@ -7,7 +7,7 @@ Cada <projeto>/reels/NN.json:
    "voz": {"arquivo": "vozes/reel-02.mp3", "inicio": 0.0},                                    ← opcional: com voz, a música é medida e fica
    "musica_abaixo_da_voz": 21,                                                                ←   21 dB abaixo dela (o "volume" da música é ignorado)
    "sfx": [[11.0, "whoosh", 0.25], [3.2, "mouse-click", 0.15]],                              ← [segundo, nome em public/sfx, volume]
-   "w": 1080, "h": 1920, "fps": 60, "bitrate": "20M"}   ← bitrate fixo alto (o dono pediu); padrão 20M
+   "w": 1080, "h": 1920, "fps": 60, "bitrate": "20M"}   ← bitrate fixo alto (o cliente pediu); padrão 20M
 Modelo de componentes: $K/remotion-reel/src/reel.tsx (copiado para o projeto). Mídias entram em public/ por hard link."""
 import sys, os, json, glob, shutil, subprocess
 P = os.path.abspath(sys.argv[1]); R = os.path.join(P, 'remotion'); K = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -39,7 +39,7 @@ for jf in sorted(glob.glob(os.path.join(P, 'reels', '*.json'))):
         t += d
     dur = t
     # mixagem pela medida, não pelo chute: a música fica ABAIXO_DA_VOZ dB abaixo da voz (padrão 21: fala clara por cima)
-    # e os efeitos acompanham o nível da voz (foram pensados para uma voz a ~-19 LUFS). O dono reclamou de música alta.
+    # e os efeitos acompanham o nível da voz (foram pensados para uma voz a ~-19 LUFS). O cliente reclamou de música alta.
     m, v = C.get('musica'), C.get('voz')
     Lv = lufs(os.path.join(P, v['arquivo'])) if v else None
     k_sfx = min(1.0, 10 ** ((Lv + 19) / 20)) if v else 1.0
@@ -79,7 +79,7 @@ if '--render' in sys.argv:
     n = sys.argv[sys.argv.index('--render') + 1]; br = next(r[5] for r in reels if r[0] == n)
     # vídeo final vai direto para prontos/ (pasta só com os vídeos que o dono recebe); reels/ guarda só as configurações
     os.makedirs(os.path.join(P, 'prontos'), exist_ok=True); bruto = os.path.join(R, 'out', f'reel-{n}-bruto.mov'); final = os.path.join(P, 'prontos', f'reel-{n}.mp4')
-    # 1) Remotion → ProRes HQ (quase sem perda); 2) H.264 CBR (bitrate constante = br: o dono pediu bitrate alto; o x264 só respeita mínimo em CBR)
+    # 1) Remotion → ProRes HQ (quase sem perda); 2) H.264 CBR (bitrate constante = br: o cliente pediu bitrate alto; o x264 só respeita mínimo em CBR)
     #    — com só "--video-bitrate" o codificador gastava bem menos em cena fácil (saíram de 7,7 a 23 Mb/s).
     subprocess.run(['npx', 'remotion', 'render', f'Reel{n}', bruto, '--codec=prores', '--prores-profile=hq', '--log=error'], cwd=R, check=True)
     med = subprocess.run(['ffmpeg', '-v', 'info', '-i', bruto, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr

@@ -1,6 +1,6 @@
 # 04 — Sistema de variedade criativa (variar sempre, sem perder identidade nem qualidade)
 
-Pedido do dono (out/2026): o editor (IA + skills) deve "sempre variar no que está usando e sempre ter essa criatividade" — não repetir o mesmo estilo de vídeo para vídeo nem dentro do vídeo — mantendo identidade e qualidade.
+Princípio do estúdio: o editor (IA + skills) deve "sempre variar no que está usando e sempre ter essa criatividade" — não repetir o mesmo estilo de vídeo para vídeo nem dentro do vídeo — mantendo identidade e qualidade.
 
 Lido antes: `CLAUDE.md`; `direcao-de-arte` (SKILL.md, repertorio-estilos, serie, rubrica, anti-ia); `motion-design/reference/nivel.md` e `historico.md`; `aprendizado/reacoes.md`; memórias `reels-variedade` e `motions-nivel-portfolio`; post-mortem da aula SLA; motions da SLA v2 (`projetos/<projeto>/v1/fonte/motions2/`).
 
@@ -27,7 +27,7 @@ Lido antes: `CLAUDE.md`; `direcao-de-arte` (SKILL.md, repertorio-estilos, serie,
 - **Ali Abdaal** (shorts): núcleo fixo de grade P&B + 1 cor de destaque, legenda manuscrita à esquerda, ritmo de 2–5 s por plano. ([SendShort](https://sendshort.ai/guides/ali-abdaal-style/))
 - **MKBHD**: o próprio time mostra como corta (masterclass de Final Cut); a identidade é luz, enquadramento e grade constantes. ([FCP Cafe](https://fcp.cafe/news/20241014.md))
 
-**Para nós:** o núcleo é o que o dono já aprovou como "o topo" (nível do portfólio: 3 papéis de fonte, um destaque, grito encaixado, costura, qualidade 1080p30). O resto gira.
+**Para nós:** o núcleo é o que o dono já aprovou como régua (nível do portfólio: 3 papéis de fonte, um destaque, grito encaixado, costura, qualidade 1080p30). O resto gira.
 
 ### P2. Organizar o repertório por FUNÇÃO (como um pacote de TV)
 Pacotes de grafismo de TV vêm organizados por função: abertura, vinheta de entrada/saída (bumper), tarja (lower third, em 3 variações), transição, tela dividida, créditos. ([Videohive](https://www.videohive.net/item/upup-broadcast-package/5697347), [NewscastStudio — ABC](https://www.newscaststudio.com/2023/10/02/abc-owned-graphics-package-2023/2/))
@@ -52,7 +52,7 @@ Mudar tudo de uma vez impede de saber o que deu certo e arrisca a qualidade. **R
 
 ### P7. Memória com penalidade por recência (como sistemas de recomendação)
 Recomendadores equilibram "relevante" × "novo": o MMR escolhe item a item pela relevância **menos** a semelhança com o que já foi escolhido; há também diversidade temporal (o que mudou desde a última vez). ([Shaped](https://shaped.ai/blog/the-anatomy-of-a-modern-ranking-architectures-part-4), [RecSys ML](https://recsysml.substack.com/p/diversity-of-recommendations))
-**Para nós:** registro do que usamos + peso que cai com o uso recente + bônus para o que o dono amou (mas com retorno modificado).
+**Para nós:** registro do que usamos + peso que cai com o uso recente + bônus para o que o cliente amou (mas com retorno modificado).
 
 ### P8. Plano no papel antes de cortar, crítica do problema
 - **Paper edit**: no documentário, o corte é feito primeiro na transcrição e só depois no programa — economiza tempo e alinha a visão. ([Scribe](https://scribe.org/node/1048), [Chicago Media Works](https://www.chicagomediaworks.com/2instructworks/3editing_doc/3docedit_scriptmpl/3editing_docpaperwordedit.html))
@@ -74,7 +74,7 @@ Recomendadores equilibram "relevante" × "novo": o MMR escolhe item a item pela 
 | Camada | Fixo (identidade) | Gira (variedade) |
 |---|---|---|
 | Estúdio (todo vídeo) | Qualidade (1080p30, 16–20 Mb/s, -14 LUFS, ≤ 40 ms), 3 PAPÉIS de fonte (grito/voz/máquina), UM destaque de cor, grito encaixado pela largura, costura (nada "do nada"), sem sinais de IA, didático antes de bonito | Todo o resto |
-| Marca/curso (ex.: aulas cliente B) | Logo, cores da marca, regras de texto, **trio Archivo / Instrument Serif / JetBrains Mono** (o dono aprovou como "o topo"; numa série de aulas vira a cara do curso, como as fontes da Vox), posição da câmera do professor, formato do capítulo-base | Objeto-conceito, luz/fundo base, estilo do repertório nos diagramas, gesto-assinatura, costura, tipo de tela em cena, anotações, abertura, fechamento, trilha |
+| Marca/curso (ex.: aulas) | Logo, cores da marca, regras de texto, **trio Archivo / Instrument Serif / JetBrains Mono** (o cliente aprovou como régua; numa série de aulas vira a cara do curso, como as fontes da Vox), posição da câmera do professor, formato do capítulo-base | Objeto-conceito, luz/fundo base, estilo do repertório nos diagramas, gesto-assinatura, costura, tipo de tela em cena, anotações, abertura, fechamento, trilha |
 | Outras marcas / YouTube sem marca | Só o núcleo do estúdio | Também o trio tipográfico (pool do `repertorio-estilos.md`) |
 
 Observação: a memória `motions-nivel-portfolio` e o `nivel.md` 30 fixam o trio Archivo/Serif/Mono. Isso fica como **identidade** — a variedade mora nos outros eixos. Se o dono quiser trocar fontes também nas aulas, vira uma estreia declarada.
@@ -145,10 +145,10 @@ Números = linhas do cardápio (pesquisa/<estudo>/04-variedade-criativa.md §3a)
 
 | Data | Tipo | Projeto · vídeo | Fundo base | Estilo do repertório | Objeto-conceito | Abertura | Assinatura de movimento | Gestos de entrada (%) | Costura | Tela em cena / anotações | Capítulo (forma) | Fechamento | Trilha | Restrição declarada | Estreia | Reação |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 07/10/2026 | aula | cliente B IA ON/OFF v3 | escuro | — | — | — | corte no meio do movimento | fade+sobe (padrão) | xfade/corte | — | barra alfa | card fim | — | — | HyperFrames + Remotion | aguardando |
-| 15/10/2026 | aula | cliente B SLA v1 | tinta | — | anel do tempo | 1 câmera dentro da cena | anel girando | cards padrão | anel atravessa | 19 selo status | barra alfa | anel + resumo | nenhuma | — | câmera dentro da cena | ★★ "ficou muito bom" |
-| 16/10/2026 | aula | cliente B SLA v2/v2.1 | tinta + cor do estado | — (mundo CSS 3D) | 5 cronômetro 3D (mostrador = régua) | 1 câmera dentro da cena + 3 grito por palavra | 8 cor do estado invade a partir do relógio | 25 máscara+largura (~70 %), 13 número | 22 relógio atravessa | 6 mundo CSS 3D trilhos; 10 RESPONDIDO→NO VÁCUO; 19 selo | barra alfa | 29 relógio NO PRAZO + resumo 3 linhas mono | Mixkit -25 dB | "nível portfólio" | 5 objeto 3D em aula | ★★ "melhorou pra caralho" (3 pedidos) |
-| 10/10/2026 | portfolio | Filme A / MEIA-NOITE / Filme B | cor plena / cinema escuro / branco estúdio | 30 / 31 / 32 | cartão / fósforo / objeto vidro | 3 palavra gigante | objeto entre letras / película / cotas→números | 25, 26, 27 | 21 match cut | — | — | logo | trilhas próprias | 1 destaque por peça | desfoque real | ★★★ "o topo" |
+| 07/10/2026 | aula | IA ON/OFF v3 | escuro | — | — | — | corte no meio do movimento | fade+sobe (padrão) | xfade/corte | — | barra alfa | card fim | — | — | HyperFrames + Remotion | aguardando |
+| 15/10/2026 | aula | SLA v1 | tinta | — | anel do tempo | 1 câmera dentro da cena | anel girando | cards padrão | anel atravessa | 19 selo status | barra alfa | anel + resumo | nenhuma | — | câmera dentro da cena | ★★ |
+| 16/10/2026 | aula | SLA v2/v2.1 | tinta + cor do estado | — (mundo CSS 3D) | 5 cronômetro 3D (mostrador = régua) | 1 câmera dentro da cena + 3 grito por palavra | 8 cor do estado invade a partir do relógio | 25 máscara+largura (~70 %), 13 número | 22 relógio atravessa | 6 mundo CSS 3D trilhos; 10 RESPONDIDO→NO VÁCUO; 19 selo | barra alfa | 29 relógio NO PRAZO + resumo 3 linhas mono | Mixkit -25 dB | "nível portfólio" | 5 objeto 3D em aula | ★★ "melhorou pra caralho" (3 pedidos) |
+| 10/10/2026 | portfolio | Filme A / MEIA-NOITE / Filme B | cor plena / cinema escuro / branco estúdio | 30 / 31 / 32 | cartão / fósforo / objeto vidro | 3 palavra gigante | objeto entre letras / película / cotas→números | 25, 26, 27 | 21 match cut | — | — | logo | trilhas próprias | 1 destaque por peça | desfoque real | ★★★ |
 ```
 
 **Regra de não repetir (janela por eixo, só entre vídeos do mesmo tipo e mesma marca):**
@@ -165,7 +165,7 @@ Números = linhas do cardápio (pesquisa/<estudo>/04-variedade-criativa.md §3a)
 | Trilha (a mesma faixa) | últimos 5 | trilha-tema do canal (declarar) |
 | Gesto de entrada dominante (> 50 %) | último | — |
 
-**Reprise do que o dono amou (★★★):** pode voltar depois da janela, **sempre modificado por um operador SCAMPER** (ex.: o "objeto entre as letras" volta como objeto 2D de papel, não 3D). Escrever no plano: "reprise de X, modificada por Y".
+**Reprise do que o cliente amou (★★★):** pode voltar depois da janela, **sempre modificado por um operador SCAMPER** (ex.: o "objeto entre as letras" volta como objeto 2D de papel, não 3D). Escrever no plano: "reprise de X, modificada por Y".
 
 **Sorteio com peso (quando houver empate entre opções boas):**
 `peso = base × 0,5^(usos nos últimos 5 do mesmo tipo) × bônus`, com `bônus` = 1,5 para ★★★, 1,2 para ★★, 0,5 para ✗; peso 0 dentro da janela de proibição. Sortear entre as 3 opções do plano pelo peso **só** quando a nota de "ensina" empatar — a função vem antes da novidade. (Um `aprendizado/sortear.py` de 30 linhas pode ler a tabela; opcional.)
@@ -222,7 +222,7 @@ Números = linhas do cardápio (pesquisa/<estudo>/04-variedade-criativa.md §3a)
 #### Texto pronto para colar — `edicao-video/SKILL.md` (novo passo 4b, depois da decupagem narrativa)
 
 ```markdown
-4b. **Plano de variedade (antes de qualquer motion)** — o dono pediu "sempre variar e ter criatividade", sem perder identidade.
+4b. **Plano de variedade (antes de qualquer motion)** — o cliente pediu "sempre variar e ter criatividade", sem perder identidade.
    Leia as últimas 5 linhas do mesmo tipo em `~/motion-studio/aprendizado/repertorio-usado.md` e escreva a lista do proibido
    (janela por eixo: objeto 5 vídeos, assinatura 3, estilo de diagrama 3, abertura 2, fundo base 1, fechamento 1, trilha 5).
    Escreva 3 opções em `fonte/PLANO-EDICAO.md` — A conservadora, B troca ≥ 3 eixos, C provocada (1 carta oblíqua + 1 operador
@@ -288,7 +288,7 @@ Calibração: se o dono disser "tá parecido com o outro" com Frescor ≥ 4 → 
 
 ## 4. Exemplo preenchido — próxima aula do dono (GoHighLevel genérica, ~5 min)
 
-Tema ainda não definido; uso como exemplo **"Workflow de boas-vindas: lead preenche o formulário → recebe WhatsApp → entra no pipeline → equipe ganha tarefa"** (trocar pelo tema real quando a gravação chegar em `entrada/`; o procedimento é o mesmo). Marca suposta: cliente B (curso). Se for YouTube sem marca, o trio de fontes também pode girar.
+Tema ainda não definido; uso como exemplo **"Workflow de boas-vindas: lead preenche o formulário → recebe WhatsApp → entra no pipeline → equipe ganha tarefa"** (trocar pelo tema real quando a gravação chegar em `entrada/`; o procedimento é o mesmo). Marca suposta: a de um curso. Se for YouTube sem marca, o trio de fontes também pode girar.
 
 ### Passo 1 — memória
 - Últimas aulas: SLA v2 (tinta + cor do estado; cronômetro 3D; mundo CSS 3D com trilhos; abertura com câmera dentro da cena; RESPONDIDO → NO VÁCUO; fechamento relógio + resumo mono; Mixkit), SLA v1 (anel, câmera dentro da cena), IA ON/OFF v3.
@@ -316,7 +316,7 @@ Tema ainda não definido; uso como exemplo **"Workflow de boas-vindas: lead pree
 | Nome | "A caixa de correio" | "Linha de metrô" | "De trás para a frente" |
 | Conceito | Um envelope 3D de metal atravessa a aula e é entregue no fim | O workflow é uma linha de metrô: o lead é um passageiro que embarca no formulário e desce em cada estação | Começa com o celular do lead vibrando com a mensagem; a aula volta etapa por etapa até o formulário |
 | Objeto | envelope 3D (three.js) | cartão de embarque do lead (papel, 2D, dados inventados: "Ana Ribeiro") | celular-objeto (réplica) |
-| Fundo base | tinta | **osso claro**, linha na cor do destaque cliente B | branco de estúdio → tinta na virada |
+| Fundo base | tinta | **osso claro**, linha na cor do destaque da marca | branco de estúdio → tinta na virada |
 | Estilo | 3D objeto | 26 Sinalização de metrô (Vignelli) | 18 Keynote claro + 22 explicador |
 | Abertura | envelope chega de perto da câmera | mapa da linha desenhando (4 estações = 4 capítulos) | resultado primeiro (rec. 2) |
 | Assinatura | envelope que se abre | o ponto que corre pela linha e "acende" a estação na palavra | rebobinar: cada etapa se desmonta em ordem inversa |
@@ -329,7 +329,7 @@ Tema ainda não definido; uso como exemplo **"Workflow de boas-vindas: lead pree
 **B com a abertura de C.** B ensina melhor (workflow = sequência de etapas = linha com estações; o aluno vê onde está em cada capítulo), troca 4 eixos da SLA (fundo tinta → osso; 3D → plano Vignelli; assinatura cor-invade → ponto que corre; objeto metal → papel) e cumpre o "tentar no próximo" do post-mortem. A abertura de C (resultado primeiro) resolve o gancho em ≤ 15 s. A perdeu: repete o "objeto 3D que atravessa" pela 2ª vez seguida (tipicidade 0,55). C inteira perdeu: o "rebobinar" é estreia arriscada junto com a tela em cena (2 estreias).
 
 ### Passo 6 — `fonte/PLANO-EDICAO.md` (resumo)
-Núcleo: Archivo/Instrument Serif/JetBrains Mono; destaque = cor do cliente B só na linha do metrô e no ponto; logo cliente B no fecho; 1080p30, -14 LUFS.
+Núcleo: Archivo/Instrument Serif/JetBrains Mono; destaque = cor de um cliente só na linha do metrô e no ponto; logo da marca no fecho; 1080p30, -14 LUFS.
 Restrição declarada: **nenhuma caixa/card em motion** — tudo é linha, ponto, rótulo e grito.
 
 | Tempo | Momento | Recurso (nº) | Gesto | Fundo | Costura para o próximo |
@@ -346,7 +346,7 @@ Restrição declarada: **nenhuma caixa/card em motion** — tudo é linha, ponto
 | 3:25 | por que a tarefa importa (quem atende) | motion: linha bifurca (lead segue / equipe recebe tarefa), grito "NINGUÉM ESQUECE." | 25 máscara + largura | **tinta** (único escuro, marca a virada) | o ponto da bifurcação vira o cursor do teste |
 | 3:40 | capítulo 4 — teste ao vivo | 15 tela em cena variante 2.8 (tela de lado + selo "ENVIADO · 3 s") — mas sem o `SeloStatus` da SLA: o selo é um bilhete de metrô carimbado | — | tela + osso | — |
 | 4:10 | a mensagem chega no celular | 17 lupa no celular gravado | — | tela | — |
-| 4:30–5:00 | fechamento | 29 nova composição: a linha inteira com as 4 estações acesas, o cartão de embarque "CHEGOU." e o logo cliente B; resumo vai para a descrição (nivel 57) | 28 onda letra a letra | osso | — |
+| 4:30–5:00 | fechamento | 29 nova composição: a linha inteira com as 4 estações acesas, o cartão de embarque "CHEGOU." e o logo da marca; resumo vai para a descrição (nivel 57) | 28 onda letra a letra | osso | — |
 
 Trilha: outra faixa (não Mixkit da SLA), -25 dB sob a voz, sobe só nos 30 s finais.
 
@@ -360,7 +360,7 @@ Trilha: outra faixa (não Mixkit da SLA), -25 dB sob a voz, sobe só nos 30 s fi
 - Distância do anterior: fundo base, estilo, assinatura, objeto, abertura, capítulo, fechamento, trilha = 8 eixos. Núcleo intacto (mesmas 3 fontes, um destaque, costura). ✔
 
 ### Passo 7 — linha para o registro (depois de entregar)
-`| AAAA-MM-DD | aula | cliente B workflow boas-vindas | osso | 26 metrô | cartão de embarque (papel) | 2 resultado primeiro | ponto que corre e acende a estação | 25 50 %, 26, 27, 28 | ponto da notificação → linha; bifurcação → cursor | 15 ×2 (estreia), 16, 17, 18, 20 | estação acesa | linha inteira acesa + CHEGOU. | <faixa> -25 dB | nenhuma caixa | tela em cena | <reação> |`
+`| AAAA-MM-DD | aula | workflow boas-vindas | osso | 26 metrô | cartão de embarque (papel) | 2 resultado primeiro | ponto que corre e acende a estação | 25 50 %, 26, 27, 28 | ponto da notificação → linha; bifurcação → cursor | 15 ×2 (estreia), 16, 17, 18, 20 | estação acesa | linha inteira acesa + CHEGOU. | <faixa> -25 dB | nenhuma caixa | tela em cena | <reação> |`
 
 ---
 

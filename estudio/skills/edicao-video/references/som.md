@@ -4,7 +4,7 @@
 Na referência aprovada pelo dono (dez/2026) o corpo não tem música: só voz e efeitos. Neste estilo, trilha no gancho, na vinheta e na tela final; no corpo, só se ele pedir, e aí valem as regras abaixo. Detalhes: `motion-design/reference/palco3d.md` §7.
 
 ## Trilha por baixo da voz (aula, tutorial, YouTube)
-- **REGRA DO DONO (16/10/2026): música 30 dB abaixo da voz durante a fala** (mediana ≥ 30; nenhuma janela de 3 s abaixo de 28).
+- **REGRA DO ESTÚDIO (16/10/2026): música 30 dB abaixo da voz durante a fala** (mediana ≥ 30; nenhuma janela de 3 s abaixo de 28).
   Histórico: reprovou 18 dB ("alta"), aprovou 25 dB e depois pediu 30 como regra (aula SLA v3).
   Como: trilha base ~-44 LUFS sob voz de -14 + `scripts/trilha.py voz.wav trilha-base.wav palavras-final.json trilha.wav --alvo 30` (abaixa só onde a voz é mais baixa, até 8 dB) e conferir com `revisao-video/scripts/trilha_voz.py … --alvo 30 --minimo 28`.
 - Medir em **LUFS de curto prazo (3 s) só nas janelas com fala** (tirar de `palavras-final.json`),

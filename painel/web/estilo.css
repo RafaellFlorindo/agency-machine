@@ -1,4 +1,4 @@
-/* Mesma linguagem do Deed Radar (identidade Cromo): 60% grafite, 30% estrutura escura, 10% cromo.
+/* Identidade: 60% grafite, 30% estrutura escura, 10% cromo.
    Iridescência só em borda fina e título de destaque. Neon = pronto. Âmbar = esperando você. */
 @property --giro{syntax:"<angle>";inherits:false;initial-value:0deg}
 @property --volta{syntax:"<angle>";inherits:false;initial-value:180deg}

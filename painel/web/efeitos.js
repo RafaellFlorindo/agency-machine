@@ -1,5 +1,5 @@
 'use strict';
-// A cara do painel, na mesma linguagem do Deed Radar: ícones, marca, curvas de nível, hélice de luz e a busca (⌘K).
+// A cara do painel, ícones, marca, curvas de nível, hélice de luz e a busca (⌘K).
 // Carrega antes do app.js; usa h(), D e as rotas de lá só depois que a tela abre.
 function vestir(modo) {
   try { if (modo) localStorage.setItem('aparencia', modo); document.documentElement.dataset.tema = localStorage.getItem('aparencia') || 'escuro'; } catch { document.documentElement.dataset.tema = modo || 'escuro'; }

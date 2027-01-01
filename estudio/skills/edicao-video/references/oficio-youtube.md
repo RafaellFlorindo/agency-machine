@@ -1,6 +1,6 @@
 # 03 — O ofício de editar tutorial e aula para YouTube
 
-Pesquisa de 16/10/2026 para as skills `edicao-video` e `revisao-video`. Foco: aula de tela + câmera (GoHighLevel, automações), como a aula SLA do cliente B.
+Pesquisa de 16/10/2026 para as skills `edicao-video` e `revisao-video`. Foco: aula de tela + câmera (GoHighLevel, automações), como a aula SLA de um cliente.
 
 Como ler a força de cada fonte:
 - **[forte]**: estudo, documentação oficial ou norma.
@@ -14,10 +14,10 @@ Cada regra diz se vale para TUTORIAL: **sim**, **adaptar** ou **não** (só para
 ## 1. Resumo em 5 linhas
 
 1. Tutorial não é vlog. Estudos com 6,9 milhões de sessões mostram que o aluno de tutorial assiste só 2–3 min e depois **pula e volta**. Por isso capítulos, gancho que confirma o título e ritmo de **informação nova** pesam mais que corte rápido.
-2. Música por baixo da voz: as referências dizem **no mínimo 15–20 dB abaixo** (WCAG: ≥ 20 dB). Para aprender, a pesquisa (Mayer) diz que música **atrapalha**. Os **25 dB** que o dono aprovou estão certos para aula: vira o nosso padrão (22–28 dB, nunca menos de 20), medido por script e reprovado na revisão.
+2. Música por baixo da voz: as referências dizem **no mínimo 15–20 dB abaixo** (WCAG: ≥ 20 dB). Para aprender, a pesquisa (Mayer) diz que música **atrapalha**. Os **25 dB** que o cliente aprovou estão certos para aula: vira o nosso padrão (22–28 dB, nunca menos de 20), medido por script e reprovado na revisão.
 3. Os primeiros 30 s são uma métrica oficial do YouTube ("Intro"). Nos primeiros 10–15 s o vídeo tem que provar o título (mostrar o resultado ou a dor) e dizer o que vem. O pipeline já faz a promessa, mas não mostra o resultado na abertura e ninguém confere isso.
 4. O que mais falta: (a) **medir a trilha** e fazer o ducking por script; (b) a revisão achar **tomada repetida distante** e **motion com elementos sobrepostos**, que foram as duas reclamações; (c) entregar os **capítulos para a descrição** e a legenda .srt; (d) uma **checklist de retenção** com números.
-5. Proposta: 9 melhorias em arquivos concretos (seção 4). As três primeiras atacam exatamente o que o dono pediu para mudar na aula SLA.
+5. Proposta: 9 melhorias em arquivos concretos (seção 4). As três primeiras atacam exatamente o que o cliente pediu para mudar na aula SLA.
 
 ---
 
@@ -106,7 +106,7 @@ Os key moments só aparecem em vídeo com ≥ 60 s e ≥ 100 views ([YouTube Hel
 | C1 | Capítulos na descrição: o primeiro em **00:00**, no mínimo **3**, em ordem crescente, cada um com **≥ 10 s**. | 00:00 · ≥ 3 · ≥ 10 s | sim | [forte] [YouTube Help, capítulos](https://support.google.com/youtube/answer/9884579) |
 | C2 | Tutorial é usado para pular e rever (R4). Capítulos transformam "não achei, vou embora" em "pulo para a parte". Os números de "+X% de retenção" que circulam (8–64%) são de blogs e não confiáveis; a lógica do Guo basta. | — | sim | [forte] Guo 2014 · [fraca] [TimeSkip](https://timeskip.io/blog/how-to-increase-youtube-watch-time) |
 | C3 | Capítulo na tela + capítulo na descrição com **o mesmo nome**. A gente já faz o da tela. | — | sim | — |
-| C4 | Legenda longa: em vídeo longo, o espectador prefere legenda **que se liga e desliga** (.srt enviado ao YouTube). Legenda queimada fixa numa aula irrita. Isso bate com a regra do dono (legenda corrida só se pedir). | — | sim | [fraca] [OpenClip](https://openclip.app/learn/burned-in-captions.md) |
+| C4 | Legenda longa: em vídeo longo, o espectador prefere legenda **que se liga e desliga** (.srt enviado ao YouTube). Legenda queimada fixa numa aula irrita. Isso bate com a regra do estúdio (legenda corrida só se pedir). | — | sim | [fraca] [OpenClip](https://openclip.app/learn/burned-in-captions.md) |
 | C5 | A legenda automática erra muito (60–90%). Enviar .srt próprio (temos `palavras-final.json` com tempo por palavra) melhora acessibilidade e busca. | — | sim | [fraca/média] [Swarthmore](https://kb.swarthmore.edu/wiki/Auto-Captioning_Video_in_YouTube) · [UConn](https://accessibility.its.uconn.edu/youtube) |
 
 ---
@@ -155,7 +155,7 @@ Nada disto foi aplicado. É proposta para o dono aprovar. Os textos sugeridos es
 
 ## Trilha por baixo da voz (aula, tutorial, YouTube)
 - **Nível: 25 dB abaixo da voz durante a fala** (faixa 22–28). Nunca menos de 20 dB (WCAG 1.4.7).
-  O dono reprovou 18 dB ("alta") e aprovou 25 dB (aula SLA, 16/10/2026).
+  O cliente reprovou 18 dB ("alta") e aprovou 25 dB (aula SLA).
 - Medir em **LUFS de curto prazo (3 s) só nas janelas com fala** (tirar de `palavras-final.json`),
   não no integrado do arquivo inteiro: o integrado esconde trecho em que a música sobe.
 - **Ducking por script** (`scripts/trilha.py`): a trilha desce com a fala e sobe só em buraco ≥ 2 s

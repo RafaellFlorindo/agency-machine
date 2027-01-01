@@ -1,6 +1,6 @@
 # 02 — Anotações e destaques por cima da gravação de tela (tutoriais de software)
 
-Pesquisa de 16/10/2026 para a skill **edicao-video** (aulas CRM/cliente B e YouTube). Ponto de partida: o que o estúdio já tem
+Pesquisa de 16/10/2026 para a skill **edicao-video** (aulas e YouTube). Ponto de partida: o que o estúdio já tem
 (`zoom.py` até 1,6×, `atividade.json` a cada 1/4 s, `SeloStatus`/`Capitulo` no Remotion, `spot()`/`cam()`/`cursor()`/`wipe()` no
 `kit/comum.js`) e o último vídeo (`projetos/<projeto>/v1/`, aula SLA v2).
 
@@ -12,7 +12,7 @@ começar usando (sem fonte externa, ajustar depois de ver no vídeo).
 
 ## 1. Resumo em 5 linhas
 
-1. O que separa um tutorial "claro" de um "bonito" é **sinalização sincronizada com a fala**: um destaque por vez, aparecendo até 0,3 s da palavra, perto do alvo (Mayer: sinalização d = 0,69, contiguidade temporal d = 1,31, espacial d = 0,82; ajuda mais quem sabe pouco — o público do cliente B).
+1. O que separa um tutorial "claro" de um "bonito" é **sinalização sincronizada com a fala**: um destaque por vez, aparecendo até 0,3 s da palavra, perto do alvo (Mayer: sinalização d = 0,69, contiguidade temporal d = 1,31, espacial d = 0,82; ajuda mais quem sabe pouco — o público de um cliente).
 2. As ferramentas de mercado (Screen Studio, FocuSee, Cursorful, Tella, Recordly, OpenScreen, Screenize) convergiram para o mesmo pacote: zoom que segue o clique (1,5–2,5× para clique, 2,2–2,8× para campo digitado), entrada de zoom em ~1–1,5 s com curva `cubic-bezier(.16,1,.3,1)`, cursor suavizado e clique visível em 140–350 ms.
 3. O que elas **não** fazem e nós podemos fazer (porque montamos no Remotion com a transcrição): anotação puxada pela palavra falada — holofote, lupa, elemento que levanta, seta + rótulo e passo numerado — com o retângulo do elemento achado pela `atividade.json` + OCR, guardado no **tempo editado** e convertido pela vista do zoom quadro a quadro.
 4. Nosso gargalo técnico é a nitidez: zoom acima de 1,6× numa captura 1080p pixela; para lupa e elemento que levanta, recorte do **bruto** (não da camada de tela já ampliada), congelado em PNG quando o elemento não muda; e peça captura 1440p/4K.

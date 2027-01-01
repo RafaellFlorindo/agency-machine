@@ -1,6 +1,6 @@
 # Unidade × variedade numa série
 
-O problema: 15 reels iguais cansam o feed (o dono pediu para variar); 15 reels sem nada em comum não constroem marca. A solução dos estúdios de identidade é um **sistema**: um núcleo pequeno que nunca muda e variáveis que mudam com regra.
+O problema: 15 reels iguais cansam o feed (o cliente pediu para variar); 15 reels sem nada em comum não constroem marca. A solução dos estúdios de identidade é um **sistema**: um núcleo pequeno que nunca muda e variáveis que mudam com regra.
 
 - Pentagram (campanha do Channel 5): sistema modular "altamente flexível, que comporta conteúdos muito diferentes mantendo forte consistência visual em vários formatos", com modelos que a equipe aplica com confiança.
 - Figma (Config): "restringir o conceito, não a execução"; paleta grande gerida por variáveis ("para nada parecer cansado"); o logo "você reconhece, mas ele se comporta um pouco diferente a cada ano".
@@ -49,7 +49,7 @@ Confira com `scripts/conferir-serie.py ESTILOS.md`.
 - **Fecho como componente** (`FECHO()`) que veste a paleta e as fontes da peça.
 - **Bíblia antes, agentes depois:** com o `ESTILOS.md` pronto, cada agente produz um grupo de peças em paralelo sem conversar com os outros — a unidade está no documento.
 
-## 5. Matriz da série cliente A (exemplo aprovado: "gostei demais")
+## 5. Matriz da série de exemplo (exemplo aprovado)
 
 | # | Luz | Fundo | Título | Material | Produto | Corrente |
 |---|---|---|---|---|---|---|
@@ -68,4 +68,4 @@ Confira com `scripts/conferir-serie.py ESTILOS.md`.
 | 14 | claro | papel | Anybody (larga) | impresso (riso) | impresso | Z trás |
 | 15 | escuro | índigo | Bebas Neue | tecido (jeans) | objeto (celular no bolso) | cima |
 
-Leitura crítica (para a próxima série): 7 de 14 claros contando o amarelo e o kraft (50 %) — abaixo da meta de 60 % que o dono pediu depois; 11 e 13 são escuros separados só pelo 12. As correntes 12 e 13 repetem (para baixo) em vizinhos, e 03/04 também (esquerda) — passou porque o resto mudou muito, mas é o primeiro lugar para variar. Na próxima, trocar um dos escuros técnicos por um claro (ex.: Sinalização de metrô ou Explicador de dados do repertório).
+Leitura crítica (para a próxima série): 7 de 14 claros contando o amarelo e o kraft (50 %) — abaixo da meta de 60 % que o cliente pediu depois; 11 e 13 são escuros separados só pelo 12. As correntes 12 e 13 repetem (para baixo) em vizinhos, e 03/04 também (esquerda) — passou porque o resto mudou muito, mas é o primeiro lugar para variar. Na próxima, trocar um dos escuros técnicos por um claro (ex.: Sinalização de metrô ou Explicador de dados do repertório).

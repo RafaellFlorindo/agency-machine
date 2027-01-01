@@ -6,7 +6,7 @@ Por que existe: nas 14 amostras da v2 da prospecção o fim era sempre o mesmo, 
 - @;
 - "imagens ilustrativas".
 
-Nove das 11 refeitas fecharam com "congela + painel sobe". O dono: *"Todos os vídeos têm 'chama no zap'. Isso fica extremamente repetitivo."* (17/10/2026). Fonte: `pesquisa/<estudo>/04-gancho-fechamento.md` e `01-variedade.md`.
+Nove das 11 refeitas fecharam com "congela + painel sobe". O mesmo "chama no zap" em todos os vídeos fica repetitivo. Fonte: `pesquisa/<estudo>/04-gancho-fechamento.md` e `01-variedade.md`.
 
 ## Cinco princípios (valem para todos)
 1. **O fechamento é a última cena da história**, feita com um objeto do nicho. Não é um cartão por cima.

@@ -10,6 +10,6 @@ Você é o Operador (`equipe/OPERADOR.md`). Faça a instalação da equipe nesta
    Sobre a marca visual, pergunte cores, fonte e logo. Tendo, crie `estudio/marcas/<marca>/` a partir de `exemplo` e grave o nome em `marca_padrao` do `config.json`; não tendo, deixe em aberto.
 4. Grave o `perfil.md`. Cada regra que ele disser no caminho ("nunca prometa X") vai também para `empresa/decisoes.md`.
 5. Confira os conectores que os canais dele pedem e diga quais estão ligados e quais faltam (ele liga nas configurações de conectores do Claude).
-6. Termine com: o que ficou preenchido, o que ficou em aberto e os 3 primeiros trabalhos que você recomenda, em ordem. Salve o ponto (commit e push).
+6. Termine com: o que ficou preenchido, o que ficou em aberto e os 3 primeiros trabalhos que você recomenda, em ordem. Salve o ponto (commit).
 
 Pedido do dono, se veio junto: $ARGUMENTS

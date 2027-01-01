@@ -29,7 +29,7 @@ OUT = op('--saida', os.path.join(os.path.dirname(_d), 'revisao', _n) if os.path.
 J = lambda p: os.path.join(OUT, p)
 norm = lambda s: re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFD', s.lower()).encode('ascii', 'ignore').decode())
 PADRAO = op('--padrao', 'edicao' if '--edl' in a else 'nenhum')
-# padrão de entrega do vídeo editado (regra principal do dono, 15/10/2026) — os mesmos números de edicao-video/scripts/padrao.py
+# padrão de entrega do vídeo editado (regra principal do estúdio) — os mesmos números de edicao-video/scripts/padrao.py
 ALVO = {'w': 1920, 'h': 1080, 'fps': 30, 'mbps': (16, 20.5), 'abr': 300, 'sr': 48000, 'lufs': (-15, -13), 'tp': -1.0}
 rel, reprova = [], []
 

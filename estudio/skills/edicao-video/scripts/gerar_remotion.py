@@ -7,7 +7,7 @@ Escreve: <pasta>/src/{index.ts, Root.tsx, componentes.tsx (do modelo da skill), 
 Aula.tsx tem UM nó JSX por clipe (câmera, cena, capítulo, efeito): no Remotion Studio cada um pode ser movido/aparado à mão.
 Escreve também <pasta>/renderizar.sh: Remotion (vídeo + áudio PCM, uma passada) na fila global → finalizar.py → padrão de entrega.
 SINCRONIA: cada trecho da câmera usa os inteiros do edl (from = q0, durationInFrames = nq, trimBefore = q_in) — nada de
-round(ini*fps) e round(in*fps) separados (davam até 21 ms de desvio e 1 quadro sem câmera entre trechos na v3 do cliente B)."""
+round(ini*fps) e round(in*fps) separados (davam até 21 ms de desvio e 1 quadro sem câmera entre trechos na v3 de um cliente)."""
 import sys, os, json, shutil, subprocess
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

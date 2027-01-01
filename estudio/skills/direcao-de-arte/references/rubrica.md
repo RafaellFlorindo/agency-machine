@@ -9,7 +9,7 @@ Use na folha de fotos (antes de gravar) e no vídeo final. Quem dá a nota não 
 - nenhum critério ≤ 2;
 - nenhum ⛔ técnico da revisao-video.
 
-**Dois jogos de pesos** (desde 17/10/2026). Escolha a coluna pelo tipo da peça:
+**Dois jogos de pesos.** Escolha a coluna pelo tipo da peça:
 - **Aula/edição:** aula, YouTube, VSL com apresentador, edição de gravação.
 - **Anúncio/série:** reel, anúncio, amostra de prospecção, motion sem voz, série-vitrine.
 
@@ -42,7 +42,7 @@ Os pesos mudaram porque a v2 da prospecção (média ~6,3/10) tirou nota boa em 
 Use estas âncoras para calibrar os quatro critérios novos. Em cada um: o que tirou 4/10 (nota 2, reprova) e o que tirou 8/10 (nota 4).
 
 **4 · Tipografia que atua**
-- **4/10:** 14 Marca (exemplo) (farmácia, v2). Título Nunito em cartão branco no topo-esquerda, sempre igual (um lower-third de TV), 4–5 níveis de texto e 13 falhas no `conferir_hierarquia` (rótulos de 24 px a 3,9:1). O dono: "parece Canva".
+- **4/10:** 14 Marca (exemplo) (farmácia, v2). Título Nunito em cartão branco no topo-esquerda, sempre igual (um lower-third de TV), 4–5 níveis de texto e 13 falhas no `conferir_hierarquia` (rótulos de 24 px a 3,9:1). Reação: "parece Canva".
 - **8/10:** 11 Hamburgueria (exemplo) (hamburgueria). BRASA vazado com o fogo filmado dentro, esticado 2× na altura; o "3" de ~700 px cortado pelas chamas; o preço como carimbo. É a única da v2 em que a letra atua de verdade.
 - **Meio-termo (6/10):** 13 Marca (exemplo). "2,10 m" mede o sofá filmado, mas a cota está em 40 px.
 
@@ -53,11 +53,11 @@ Use estas âncoras para calibrar os quatro critérios novos. Em cada um: o que t
   - "congela + painel sobe" em 9/11;
   - os últimos quadros de 02, 03, 05, 06, 09, 12, 13 e 14 intercambiáveis.
 
-  O dono: "isso fica extremamente repetitivo". Peça isolada: 06 Estúdio (exemplo), "poderia ser de qualquer um".
-- **8/10:** os 3 motions do portfólio do portfólio (Filme A / Filme B / Filme C). Cada peça é de um tipo de trabalho diferente (cor plena / branco de estúdio / cinema escuro), e cada uma tem o fecho próprio ("peça o seu.", "chega dia 23.", "a cidade NÃO dorme."). Na série de marca: os 15 reels cliente A ("gostei demais").
+  Reação: "isso fica extremamente repetitivo". Peça isolada: 06 Estúdio (exemplo), "poderia ser de qualquer um".
+- **8/10:** os 3 motions do portfólio (Filme A / Filme B / Filme C). Cada peça é de um tipo de trabalho diferente (cor plena / branco de estúdio / cinema escuro), e cada uma tem o fecho próprio ("peça o seu.", "chega dia 23.", "a cidade NÃO dorme."). Na série de marca: os 15 reels de um cliente.
 
 **12 · Mistura vídeo × design**
-- **4/10:** 12 Confeitaria (exemplo) e 09 Moda (exemplo) (v2). Vídeo de banco em tela cheia com uma serif por cima, grau de design 0–1. O calendário virou etiqueta de 40 px. O dono: "agora você está só colocando os vídeos e escrevendo em cima".
+- **4/10:** 12 Confeitaria (exemplo) e 09 Moda (exemplo) (v2). Vídeo de banco em tela cheia com uma serif por cima, grau de design 0–1. O calendário virou etiqueta de 40 px. Reação: "agora você está só colocando os vídeos e escrevendo em cima".
 - **2/10, no outro extremo:** 12 confeitaria da v1, bolo em vetor com 0 % de vídeo ("muita cara de IA").
 - **8/10:** 11 Hamburgueria (exemplo), com vídeo e design meio a meio:
   - cor plena como chão;
@@ -72,7 +72,7 @@ Use estas âncoras para calibrar os quatro critérios novos. Em cada um: o que t
   - VSL do curso (08/10): música alta sob a voz, "não dá para entender o que o cara está falando";
   - v2 da prospecção: trilha com corte a cada 2 batidas e a mesma energia em 10 de 11 peças de 13–14 s.
 - **8/10:** ainda não há amostra medida neste critério. Referência provisória:
-  - Aula SLA v3: música 30 dB abaixo da voz, "tá top demais";
+  - Aula SLA v3: música 30 dB abaixo da voz (aprovada);
   - motions do portfólio: trilha própria por peça e corte na batida.
 
   A primeira peça da v3 que cumprir a coluna 5 vira a âncora; atualize aqui.

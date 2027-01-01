@@ -11,7 +11,7 @@ export const meta = {
 }
 
 // ---------------------------------------------------------------------------
-// MODELO do orquestrador-video. Baseado no script real dos 15 reels do cliente A
+// MODELO do orquestrador-video. Baseado no script real dos 15 reels de um cliente
 // (cliente-a-reels-cenas), com o que faltou nele: trava GLOBAL de gravação (lá cada
 // agente gravava "um por vez", mas 5 agentes = 5 gravações juntas), scratchpad
 // por prefixo, nomes exatos, montagem e revisão independente dentro do fluxo.
@@ -19,12 +19,12 @@ export const meta = {
 // Chame com args (objeto JSON de verdade, não string):
 // {
 //   "projeto": "~/motion-studio/projetos/<projeto>",
-//   "nome": "cliente A CRM · 15 reels",
+//   "nome": "Marca · 15 reels",
 //   "scratch": "<scratchpad da sessão>",
 //   "piloto": "r01a-ferramentas",                       // em base/, padrão de código e qualidade
 //   "marcaJs": "~/motion-studio/marcas/<marca>/marca.js",
 //   "regras": "nunca citar GoHighLevel; só dados inventados; nenhum número de resultado inventado",
-//   "formato": { "w": 1080, "h": 1920, "fps": 30, "bitrate": "20M", "lufs": -14,   // padrão do dono: 1080p30 CBR alto
+//   "formato": { "w": 1080, "h": 1920, "fps": 30, "bitrate": "20M", "lufs": -14,   // padrão do estúdio: 1080p30 CBR alto
 //                "zona": "y 230-1300 e x < 900 (coluna de botões à direita)" },
 //   "pastaFinais": "reels",                             // onde gerar_reel.py escreve reel-NN.mp4
 //   "grupos": [["02","03","04"],["05","06","07"],["08","09","10"],["11","12","13"],["14","15"]],
@@ -39,7 +39,7 @@ export const meta = {
 const A = args || {}
 if (!A.projeto || !A.grupos || !A.pecas || !A.scratch) throw new Error('args precisa de projeto, scratch, grupos e pecas')
 const P = A.projeto
-// padrão do dono (15/10/2026): 1080p, 30 qps, bitrate alto em CBR; 4K ou 60 qps só se ele pedir para a peça
+// padrão do estúdio: 1080p, 30 qps, bitrate alto em CBR; 4K ou 60 qps só se ele pedir para a peça
 const F = A.formato || { w: 1080, h: 1920, fps: 30, bitrate: '20M', lufs: -14, zona: 'y 230-1300 e x < 900' }
 // caminhos num lugar só (o Workflow roda sem variáveis de ambiente; ideia da cópia de um colaborador)
 const HOME = process.env.HOME || '~'

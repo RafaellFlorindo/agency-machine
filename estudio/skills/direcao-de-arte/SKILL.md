@@ -7,7 +7,7 @@ description: Diretor de arte do Motion Studio. Decide o CONCEITO VISUAL de cada 
 
 O diretor de arte não anima. Ele decide **o que a peça parece e por quê**, escreve isso de um jeito que quem anima não precisa adivinhar, e depois olha o resultado com olho frio e manda ajustar. A skill **motion-design** executa; a **revisao-video** mede o técnico; esta aqui cuida da ideia visual e do gosto.
 
-Por que existe: os vídeos feitos com IA caem sozinhos no mesmo lugar (fundo escuro, gradiente roxo, Inter, cartão com ícone redondinho, brilho, tudo flutuando). Isso não é falta de técnica, é falta de **decisão**. A série de 15 reels do cliente A ("gostei demais") só ficou boa porque cada reel teve uma direção de arte escrita antes (`~/.claude/skills/motion-design/examples/serie-reels-cliente-a/ESTILOS.md`). Esta skill transforma aquilo em processo.
+Por que existe: os vídeos feitos com IA caem sozinhos no mesmo lugar (fundo escuro, gradiente roxo, Inter, cartão com ícone redondinho, brilho, tudo flutuando). Isso não é falta de técnica, é falta de **decisão**. A série de 15 reels de um cliente só ficou boa porque cada reel teve uma direção de arte escrita antes (`~/.claude/skills/motion-design/examples/serie-reels-cliente-a/ESTILOS.md`). Esta skill transforma aquilo em processo.
 
 ## Quando entra
 
@@ -19,16 +19,18 @@ Por que existe: os vídeos feitos com IA caem sozinhos no mesmo lugar (fundo esc
 
 Leia antes: `skill/reference/nivel.md` (o mínimo do estúdio), `skill/reference/inspiracao.md` (o que os melhores têm em comum), o `evolucao.md` da marca e a memória do dono. **Cada vídeo tem que superar o anterior** — e "superar" em direção de arte é ter uma ideia visual mais clara, não mais efeitos.
 
-## Preferências do dono (fixas)
+## Padrões do estúdio
+
+Valem até o dono dizer outra coisa; o que ele disser fica em `aprendizado/reacoes.md` e no `evolucao.md` da marca.
 
 - **Variar a direção de arte** entre peças de uma série; logo e nome da marca ficam, o resto pode mudar.
-- **Maioria em fundo claro** (ele achou escuro demais). Escuro só quando o conceito pede (madrugada, silêncio, cinema).
+- **Maioria em fundo claro**. Escuro só quando o conceito pede (madrugada, silêncio, cinema).
 - **Nada de ícones redondinhos coloridos repetidos** (o "ícone-app" do reel 01 não volta).
 - Legenda corrida só quando ele pedir (VSL/anúncio). Texto dentro dos motions sim.
-- Ele assiste sem som no VS Code: a imagem tem que contar a história sozinha.
+- Muita gente assiste sem som: a imagem tem que contar a história sozinha.
 - **Padrão técnico de vídeo editado: 1080p, 30 qps, bitrate alto (CBR 20 Mb/s).** 4K ou 60 qps só se ele pedir. Direção de arte que depende de 60 qps (movimento liso demais) não é padrão.
-- **Direção padrão (dez/2026):** estilo 33, Palco 3D. Ele mandou a referência e pediu o estúdio "assim", com outra cor padrão, "sem ser de roxo". Ícone extrudado só quando é o substantivo da frase; ícone redondinho decorativo continua proibido.
-- **O que ele amou (out/2026):** os 3 motions do portfólio do portfólio (estilos 30, 31 e 32 do repertório): cada peça de um tipo de trabalho diferente, vizinhos sem repetir a família (cor plena, escuro de cinema, branco de estúdio), um destaque só, 3 fontes com papel fixo (grito / voz itálica / mono) e uma assinatura de movimento por peça. É a régua atual.
+- **Direção padrão:** estilo 33, Palco 3D, na cor da marca; roxo nunca é o padrão. Ícone extrudado só quando é o substantivo da frase; ícone redondinho decorativo continua proibido.
+- **Régua de acabamento:** os 3 motions do portfólio (estilos 30, 31 e 32 do repertório): cada peça de um tipo de trabalho diferente, vizinhos sem repetir a família (cor plena, escuro de cinema, branco de estúdio), um destaque só, 3 fontes com papel fixo (grito / voz itálica / mono) e uma assinatura de movimento por peça. É a régua atual.
 
 **Estilos com skill própria:** quando o cartão escolhe **Editorial de arquivo** [28], a técnica é da skill **editorial-film-edit** (sobre a gravação já cortada pela edicao-video); quando escolhe **Colagem de papel rasgado** [29], da skill **paper-collage-film**. O cartão de direção continua sendo daqui; elas executam.
 
@@ -73,7 +75,7 @@ O conceito bom cabe numa frase, dá para desenhar o quadro de abertura na cabeç
 
 Use o modelo `assets/cartao-direcao.md`. Campos obrigatórios:
 
-**Primeiro, as seis travas de repertório** (desde 17/10/2026: a v2 da prospecção tinha 14 fontes e **uma linguagem só**, porque o cartão travava o estilo e não o tipo de vídeo):
+**Primeiro, as seis travas de repertório** (a v2 da prospecção tinha 14 fontes e **uma linguagem só**, porque o cartão travava o estilo e não o tipo de vídeo):
 
 | Campo | O que escrever | De onde vem |
 |---|---|---|
@@ -110,11 +112,11 @@ Depois, passe o cartão para a **motion-design** (cada cena cita o cartão no to
 
 Uma série tem que parecer **a mesma marca** e **peças diferentes**. A Figma resume: *restrinja o conceito, não a execução*. Detalhe e matriz em `references/serie.md`.
 
-**Núcleo fixo (nunca muda):** logo e nome, regras de texto da marca, voz/narrador, qualidade técnica (1080p30, CBR 20 Mb/s, -14 LUFS; 4K/60 só se o dono pedir), zona segura, dados inventados, tamanho mínimo de letra. Do fecho, fica só o rodapé pequeno (@, "imagens ilustrativas", "dados de exemplo"). Numa série **de uma marca só** (os 15 reels do cliente A), o CTA pode ser fixo. Numa **série-vitrine** (amostras para nichos diferentes, prospecção, portfólio), o fechamento e o CTA também variam.
+**Núcleo fixo (nunca muda):** logo e nome, regras de texto da marca, voz/narrador, qualidade técnica (1080p30, CBR 20 Mb/s, -14 LUFS; 4K/60 só se o dono pedir), zona segura, dados inventados, tamanho mínimo de letra. Do fecho, fica só o rodapé pequeno (@, "imagens ilustrativas", "dados de exemplo"). Numa série **de uma marca só** (os 15 reels de um cliente), o CTA pode ser fixo. Numa **série-vitrine** (amostras para nichos diferentes, prospecção, portfólio), o fechamento e o CTA também variam.
 
 **Variáveis (mudam por peça):** **linguagem do cardápio**, % vídeo × design, paleta, família tipográfica, textura/material, como o produto aparece, conjunto de ícones, linguagem de movimento e corrente, **fechamento e CTA** (série-vitrine), assinatura sonora e música.
 
-**Série = vitrine de repertório** (pedido do dono, 17/10/2026: "não repetir o tipo de vídeo, sempre usar tipos diferentes para a pessoa ver que a gente tem bagagem, independentemente do tema"):
+**Série = vitrine de repertório** (regra do estúdio):
 - **Nenhum vizinho repete a linguagem nem o fechamento.** Nunca 3 peças seguidas na mesma família (V · V+ · M · D · 3D · F).
 - Numa série de ≥ 6 peças, cada família aparece pelo menos 1 vez, e a % de vídeo cobre de ≤ 20 % até ≥ 80 %.
 - Uma linguagem só volta na série depois de 6 peças, e modificada por um operador SCAMPER.
@@ -184,8 +186,8 @@ Refazer cedo é barato. Na dúvida, refaça a partir dos quadros parados, não d
 - `references/cardapio-linguagens.md` — 30 linguagens de vídeo curto (relação vídeo × design, letra, som, estrutura em segundos, nichos, kit, referência real, risco de IA). Código `L01–L30` no cartão.
 - `references/fechamentos.md` — 20 fechamentos/CTAs com objeto do nicho, verbo e canal (`F01–F20`), mais as regras legais de dentista, farmácia, estética e ótica.
 - `references/rubrica.md` — 13 critérios com pesos por tipo de peça (aula/edição × anúncio/série), travas e âncoras reais.
-- `references/repertorio-estilos.md` — 33 direções de arte prontas (a 33, Palco 3D, é o padrão quando o pedido não aponta outra) (paleta, fontes Google exatas, textura, movimento, quando usar e quando não); 28–29 com skill própria, 30–32 dos motions do portfólio que o dono amou.
-- `references/serie.md` — unidade × variedade, matriz de rotação, exemplo cliente A.
+- `references/repertorio-estilos.md` — 33 direções de arte prontas (a 33, Palco 3D, é o padrão quando o pedido não aponta outra) (paleta, fontes Google exatas, textura, movimento, quando usar e quando não); 28–29 com skill própria, 30–32 dos motions do portfólio que o cliente amou.
+- `references/serie.md` — unidade × variedade, matriz de rotação, exemplo.
 - `references/critica.md` — método de crítica, checklist com números, modelos de ordem de ajuste.
 - `references/anti-ia.md` — sinais de "feito por IA" e o antídoto de cada um.
 - `assets/cartao-direcao.md` — modelo do cartão (copie para `fonte/DIRECAO.md`).

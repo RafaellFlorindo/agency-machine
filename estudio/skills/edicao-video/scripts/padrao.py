@@ -1,4 +1,4 @@
-"""Padrão de entrega do vídeo editado (regra principal do dono, 15/10/2026) e peças comuns dos scripts.
+"""Padrão de entrega do vídeo editado (regra principal do estúdio) e peças comuns dos scripts.
   1920×1080 · 30 fps constante · H.264 High · 18 Mb/s constante (CBR, nunca abaixo de 16) · AAC 320 k 48 kHz · -14 LUFS · BT.709
 Sincronia por construção: bruto normalizado (normalizar.py) → cortes no quadro de 30 fps (plano.py) → áudio em PCM até o fim
 (uma única codificação AAC, no final). Importe daqui; não copie os números para outro lugar."""

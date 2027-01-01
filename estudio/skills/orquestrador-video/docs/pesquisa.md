@@ -33,7 +33,7 @@ Data: 08/10/2026. Papel: diretor de produção (orquestrador) do Motion Studio.
 ## As 10 lições mais valiosas
 1. **Portão aprovado trava a etapa.** Roteiro → direção de arte → piloto → produção. Mudança depois do portão desfaz tudo o que veio depois (produtoras cobram por isso; nós pagamos em render). Diga ao dono o custo em uma linha e junte os ajustes numa lista só.
 2. **Styleframe antes de animar.** Uma foto parada por peça com fonte e cor reais aprova o visual sem gastar gravação (é o "sketch pass" do HyperFrames e o styleframe das produtoras).
-3. **Piloto completo antes de paralelizar.** Ele fixa o padrão técnico (mixagem medida, CBR, LUFS, fontes locais, nomes) e traz a reação do dono quando ainda é barato mudar. No cliente A, "variar mais e fundo claro" veio do piloto.
+3. **Piloto completo antes de paralelizar.** Ele fixa o padrão técnico (mixagem medida, CBR, LUFS, fontes locais, nomes) e traz a reação do dono quando ainda é barato mudar. Num cliente, "variar mais e fundo claro" veio do piloto.
 4. **Congele o que é compartilhado antes do disparo.** Agentes paralelos não se veem; o que não estiver escrito eles decidem cada um de um jeito (Cognition). `ESTILOS.md`, kit, fontes, tempos das vozes e o piloto são a "memória comum".
 5. **Uma escrita por arquivo.** Arquivo compartilhado só o diretor edita; cada agente só toca o que tem o prefixo dele; o revisor só lê. Pedido de mudança comum vem no relatório.
 6. **Contrato com nomes exatos e critério de pronto no disco.** Objetivo, leituras, arquivos permitidos (nomes literais), proibidos, rascunho, fila, padrão técnico, conferência, formato de resposta e "pronto = estes arquivos existem". Confira o disco, não a mensagem.

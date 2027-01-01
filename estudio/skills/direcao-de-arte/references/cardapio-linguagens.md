@@ -1,6 +1,6 @@
 # Cardápio de linguagens de vídeo curto [30]
 
-Para que serve: **cada amostra de uma série mostra um TIPO de vídeo diferente**. O dono quer "mostrar bagagem independentemente do tema" (17/10/2026). Na v2 da prospecção a série tinha 14 fontes diferentes e uma linguagem só (vídeo em tela cheia + título no topo + "Chama no WhatsApp"). Por isso pareceu um molde trocando de cor.
+Para que serve: **cada amostra de uma série mostra um TIPO de vídeo diferente**. A série mostra repertório, seja qual for o tema. Na v2 da prospecção a série tinha 14 fontes diferentes e uma linguagem só (vídeo em tela cheia + título no topo + "Chama no WhatsApp"). Por isso pareceu um molde trocando de cor.
 
 **Linguagem ≠ estilo.** O **estilo** (`repertorio-estilos.md`, 32 estilos) define paleta, fontes e textura. A **linguagem** define outras coisas:
 - a relação entre vídeo real e design (quem é palco, quem é recheio);
@@ -306,7 +306,7 @@ Contagem: M 6 · D 7 · V 2 · V+ 7 · 3D 4 · F 4. As que já foram aprovadas p
 - **Estrutura (10 s):** 0–0,5 primeira palavra · 0,5–8 uma palavra por batida (≈ 12–16 palavras), com platôs de 1 s a cada 4 · 8–10 carimbo.
 - **Nichos:** ✓ barbearia, hamburgueria · ✗ dentista (ritmo agressivo).
 - **Kit:** `analisar_musica.py` (batidas e compassos), `clip-path inset` duplo, `troca`.
-- **Referência:** site do dono ("tipografia gigante e corte seco, CORTA. no ácido", 10/10) · DIA Studio ([It's Nice That](https://www.itsnicethat.com/features/dia-mitch-paone-meg-donohoe-graphic-design-animation-typography-180918)).
+- **Referência:** DIA Studio ([It's Nice That](https://www.itsnicethat.com/features/dia-mitch-paone-meg-donohoe-graphic-design-animation-typography-180918)).
 - **Estilos:** 5, 30, 1.
 - **Risco de IA:** médio: corte sem gesto "pisca" (reprovado). Evitar: o corte é a letra fatiada, nunca flash; platô de leitura a cada 4 palavras (regra 18 do gosto do dono).
 
@@ -452,7 +452,7 @@ Contagem: M 6 · D 7 · V 2 · V+ 7 · 3D 4 · F 4. As que já foram aprovadas p
 - **Kit:** vídeo estático do Pexels + rosto 2D em SVG com `tq` (a); `shader.js`, bitcrush no `som.py` (b).
 - **Referência:** Ryanair no TikTok ([Socialinsider](https://socialinsider.io/blog/ryanair-social-media-strategy)) · Duolingo ([Shorty](https://shortyawards.com/14th/duolingo-tiktok-2)) · Nutter Butter ([The Drum](https://www.thedrum.com/awards-case-study/how-nutter-butter-revived-its-brand-with-a-surreal-nutterverse-campaign)).
 - **Estilos:** 27, 10.
-- **Risco de IA:** **o maior do cardápio**. O dono reprovou personagem em código e "rosto desenhado". Só como a amostra ousada da série (no máximo 1), só com o rosto mínimo (dois pontos e um traço) sobre produto filmado, e só depois de mostrar 1 quadro para ele.
+- **Risco de IA:** **o maior do cardápio**. O cliente reprovou personagem em código e "rosto desenhado". Só como a amostra ousada da série (no máximo 1), só com o rosto mínimo (dois pontos e um traço) sobre produto filmado, e só depois de mostrar 1 quadro para ele.
 
 ---
 

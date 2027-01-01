@@ -39,7 +39,7 @@ COMUM = {".agents", ".claude", ".codex", "agentes", "equipe", "estilos", "painel
 COMUM_NO_ESTUDIO = {".ferramentas", "CLAUDE.md", "ORIGEM.md", "README.md", "instalar.sh", "novo-projeto.sh", "skills", "skill", "skill-arte", "skill-edicao", "skill-hierarquia", "skill-orquestrador", "skill-revisao"}
 VALIDO = re.compile(r"[a-z0-9][a-z0-9-]{0,59}")
 SEM_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # o painel é nesta máquina: proxy da rede não entra
-MODELOS = (("marcas", "exemplo"), ("projetos", "2026-12-exemplo-demo-ghl"))
+MODELOS = (("marcas", "exemplo"),)
 GUARDA = """# só o que é desta empresa; a equipe e as ferramentas são atalhos
 /*
 !/.gitignore
@@ -56,7 +56,6 @@ GUARDA = """# só o que é desta empresa; a equipe e as ferramentas são atalhos
 !/estudio/projetos/
 !/estudio/aprendizado/
 /estudio/marcas/exemplo
-/estudio/projetos/2026-12-exemplo-demo-ghl
 .env*
 .DS_Store
 *.tmp

@@ -9,7 +9,7 @@ uso: python compor_fundo.py conteudo.mov fundo.mp4 saida.mov [--fade 0.4] [--fur
   --fade        entrada e saída da peça inteira (alfa), em segundos
   --inicio      de que segundo do fundo começar (varia o fundo entre cenas)
   saída .mov = ProRes 4444 com alfa; saída .mp4 = H.264 opaco a 40 Mb/s (VideoToolbox no Mac, NVENC no Windows, x264 se faltar).
-  Padrão do dono: 1080p30 (--fps 30); o tamanho final é o do conteúdo."""
+  Padrão do estúdio: 1080p30 (--fps 30); o tamanho final é o do conteúdo."""
 import sys, os, subprocess, tempfile
 import numpy as np, cv2
 

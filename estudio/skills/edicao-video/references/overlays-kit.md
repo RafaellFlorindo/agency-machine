@@ -21,7 +21,7 @@ Estudo de 16/10/2026. Base lida antes de escrever: `edicao-video/remotion/` (pac
 | Elemento | Regra | De onde vem |
 |---|---|---|
 | Voz | -14 LUFS integrado, pico ≤ -1 dBTP | padrão de entrega do estúdio |
-| Trilha sob a voz | 25 dB abaixo (faixa 22–28) | `edicao-video/references/som.md` (o dono aprovou 25 dB e reprovou 18 dB) |
+| Trilha sob a voz | 25 dB abaixo (faixa 22–28) | `edicao-video/references/som.md` (o cliente aprovou 25 dB e reprovou 18 dB) |
 | Whoosh de transição | 15–20 dB abaixo | `som.md` atual |
 | **SFX de overlay (pop, swoosh, notificação)** | **12–18 dB abaixo da voz**, medido no **M máx (janela de 400 ms)** só do efeito. Com a voz em -14 LUFS, o alvo é **M máx entre -26 e -32 LUFS** | guias de mixagem de fala: vinhetas e efeitos 10–15 dB abaixo da fala ([busca](https://www.sageaudio.com/articles/mastering-dialogue-for-podcasts)); o HyperFrames usa SFX a volume 0,35 e trilha a 0,12 (≈ -18 dB) "por baixo da narração" (`media-use/audio/references/sfx.md` e `bgm.md`). Proposta nossa: mais baixo que o 0,35 deles, porque aula não é anúncio |
 | Tiques em sequência (lista, contador) | 18–24 dB abaixo, cada tique seguinte ×0,85 | proposta nossa (repetição cansa: ver 2.3) |
@@ -470,7 +470,7 @@ Também muda: o `import` no topo do `Aula.tsx` ganha `import { RenderOverlay, So
 - **Um nó por overlay e um por som** no `Aula.tsx` (o mesmo princípio de hoje: "um nó JSX por clipe"). Na linha do tempo aparecem `overlay 03 · popup · Meta: vence em 5 min` e `som · pop · 55.67s`, e cada um pode ser movido, aparado ou apagado à mão.
 - **Texto e estilo:** as props ficam escritas no próprio nó (JSON legível). Trocar `"estilo": "papel"` e salvar recarrega o Studio na hora (`npm run dev`).
 - **Desenhar um overlay novo:** a composição `Galeria` recebe as props por um **schema Zod** (`<Composition schema={...} defaultProps={...}>`), e o painel de props do Studio vira um formulário (texto, estilo, lado, cor, som liga/desliga). O Studio consegue gravar os `defaultProps` de volta no arquivo (edição visual de props; conferir a versão exata em remotion.dev/docs/visual-editing e a versão do `zod` que a 4.0.534 pede antes de instalar). O que for aprovado na Galeria vira o `exemplo` do `registro.json`.
-- Variar de vídeo para vídeo: cada vídeo escolhe **uma família** (`overlays_estilo`) e 3–5 tipos. A linha no `evolucao.md` da marca registra "overlays: editorial · popup, sublinhado, lista". O gerador pode ler a última linha e avisar se repetir a mesma família duas vezes seguidas (o dono já reclamou de vídeos parecidos).
+- Variar de vídeo para vídeo: cada vídeo escolhe **uma família** (`overlays_estilo`) e 3–5 tipos. A linha no `evolucao.md` da marca registra "overlays: editorial · popup, sublinhado, lista". O gerador pode ler a última linha e avisar se repetir a mesma família duas vezes seguidas (o cliente já reclamou de vídeos parecidos).
 
 ### 6.6 Como testar (antes de usar num vídeo)
 

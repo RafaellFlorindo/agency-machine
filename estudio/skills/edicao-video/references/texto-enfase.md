@@ -1,6 +1,6 @@
 # 02 — Texto de ênfase por cima da gravação (o "textinho na tela")
 
-Pesquisa de 16/10/2026. Pedido do dono: além do motion em tela cheia, às vezes "jogar um textinho na tela" por cima da gravação (tela + câmera de tutorial). **Não é legenda corrida** (essa só quando ele pedir). É uma palavra ou número que aparece quando é dito e some.
+Pesquisa de 16/10/2026. Princípio do estúdio: além do motion em tela cheia, às vezes "jogar um textinho na tela" por cima da gravação (tela + câmera de tutorial). **Não é legenda corrida** (essa só quando ele pedir). É uma palavra ou número que aparece quando é dito e some.
 
 Ponto de partida: `skill/reference/tipografia-que-funciona.md`, `nivel.md` 30–60, `hierarquia-visual/SKILL.md`, `edicao-video/references/anotacoes.md` (holofote, lupa, seta, passos: **este estudo não repete isso**, cuida só do TEXTO) e a aula SLA v2 (`projetos/<projeto>/v1/`).
 
@@ -78,7 +78,7 @@ Legenda das fontes: **[medido]** = medi aqui (quadro real + `conferir_hierarquia
 - **Função:** negar ou mostrar que algo rompeu ("rompeu com o ~~combinado~~", "SLA ~~fica~~ de fora", o "RESPONDIDO?" riscado do motion pegadinha).
 - **Tamanho:** linha de 0,08–0,1 em a 0,47 do corpo com lh .84 (nivel 50), medida com `Range` na largura real da palavra, passando 4 % de cada lado, girada −2 a −4°.
 - **Tempo:** a palavra aparece primeiro (≥ 0,6 s legível) e o risco anda em 0,3 s (p4out) **na palavra da negação**. Depois a palavra cai para 55 % de opacidade.
-- **Denuncia:** risco que não alcança a palavra toda, risco no meio de balão de conversa (nivel 50: o dono achou "bugado").
+- **Denuncia:** risco que não alcança a palavra toda, risco no meio de balão de conversa (nivel 50: o cliente achou "bugado").
 
 ### 2.8 Seta desenhada à mão + palavra
 - **Função:** dar nome a uma coisa da tela ("o gatilho"). Os números de seta e rótulo já estão em `anotacoes.md` 2.6.

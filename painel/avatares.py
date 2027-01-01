@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atualiza a lista de avatares e vozes do HeyGen que o painel mostra (painel/avatares.json).
+"""Atualiza a lista de avatares e vozes do HeyGen que o painel mostra (painel/fotos/avatares.json).
 
 O HeyGen é ligado na IA, não no painel, então quem busca é ela (comando /avatares):
 chama list_avatar_looks e list_voices, com ownership/type "private", e roda:
@@ -26,7 +26,7 @@ from urllib.parse import urlparse
 
 AQUI = Path(__file__).resolve().parent
 FOTOS = AQUI / "fotos"
-SAIDA = AQUI / "avatares.json"
+SAIDA = FOTOS / "avatares.json"
 
 
 def respostas(x):
@@ -128,7 +128,7 @@ def main() -> int:
         "vozes": [{"id": v["voice_id"], "nome": nv[v["voice_id"]], "idioma": v.get("language") or ""} for v in vozes],
     }
     SAIDA.write_text(json.dumps(saida, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"{len(prontos)} avatares e {len(vozes)} vozes em painel/avatares.json")
+    print(f"{len(prontos)} avatares e {len(vozes)} vozes em painel/fotos/avatares.json")
     return 0
 
 

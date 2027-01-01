@@ -1,13 +1,13 @@
 """Mede a distância trilha × voz SÓ nas janelas com fala (LUFS de curto prazo, 3 s). Reprova abaixo de 20 dB.
 uso: python trilha_voz.py voz.wav trilha.wav palavras-final.json [--alvo 30] [--minimo 28]
-Por quê: o dono achou a trilha "muito alta" a 18 dB e aprovou 25 dB (aula SLA, 16/10/2026). O LUFS integrado do arquivo
+Por quê: o cliente achou a trilha "muito alta" a 18 dB e aprovou 25 dB (aula SLA). O LUFS integrado do arquivo
 inteiro esconde trecho em que a música sobe; aqui cada janela de 3 s com fala é medida (voz e trilha separadas, mesmo tempo).
 Saída: mediana, pior janela (com o tempo), quantas abaixo do mínimo, e RESULTADO."""
 import sys, json, subprocess
 import numpy as np
 a = sys.argv[1:]; VOZ, TRI, PAL = a[0], a[1], a[2]
 op = lambda k, d: float(a[a.index(k) + 1]) if k in a else d
-ALVO, MIN = op('--alvo', 30), op('--minimo', 28)   # regra do dono (16/10/2026): música 30 dB abaixo da voz
+ALVO, MIN = op('--alvo', 30), op('--minimo', 28)   # regra do estúdio: música 30 dB abaixo da voz
 SR = 48000
 def carrega(p):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-ac', '1', '-ar', str(SR), '-af', 'highpass=f=60', '-f', 'f32le', '-'], capture_output=True, check=True).stdout

@@ -1,6 +1,6 @@
 # Painel Editorial
 
-Estilo de reel 9:16 com apresentador falando e painéis de informação, tirado de uma referência que o dono mandou em 31/12/2026 (reel de 91 s, `instagram.com/p/DhjYcQagnlb`). Copiamos a **mecânica** (ritmo, estrutura, tipos de peça). A fala, a marca, as cores e os textos da referência não são nossos e não entram em vídeo nenhum: cor e logo saem do `marca.css` e do `marca.js` da marca.
+Estilo de reel 9:16 com apresentador falando e painéis de informação, tirado de uma referência (reel de 91 s). Copiamos a **mecânica** (ritmo, estrutura, tipos de peça). A fala, a marca, as cores e os textos da referência não são nossos e não entram em vídeo nenhum: cor e logo saem do `marca.css` e do `marca.js` da marca.
 
 É um estilo opcional de reel: entra quando `estilo_reel` no `config.json` for `painel-editorial` ou quando o dono pedir. O padrão da esteira é o Palco 3D do estúdio.
 

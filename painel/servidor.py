@@ -153,7 +153,7 @@ def situacao_maquina() -> dict:
 
 
 def catalogo() -> dict:
-    d = json.loads(texto(REPO / "painel" / "avatares.json") or '{"avatares": [], "vozes": []}')
+    d = json.loads(texto(FOTOS / "avatares.json") or texto(REPO / "painel" / "avatares.json") or '{"avatares": [], "vozes": []}')
     for a in d["avatares"]:
         a["foto"] = (FOTOS / f"{a['id']}.jpg").is_file()
     for v in d["vozes"]:

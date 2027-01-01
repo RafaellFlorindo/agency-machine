@@ -22,17 +22,17 @@ Construído ao longo de vários vídeos (anúncio → explicador → antes/depoi
 18. **Anúncio em pé = feito para quem assiste sem som.** Legenda palavra a palavra queimada no vídeo (a palavra falada acende; palavras-chave da oferta em cor), conteúdo só dentro da zona segura (y 230–1300 em 1080×1920, longe da coluna de botões da direita) e gancho visível no quadro 0, sem entrada a partir do preto. Confira cada cena com a legenda e a zona por cima (`kit/conferir.py`).
 19. **Reaproveitar cena é bom, desde que retemporizada pela voz nova.** Troque `B(n)`/tempos fixos por `W('palavra')` e confira a frase: a cena antiga tem que desenhar o sentido da frase nova (troque o adesivo/título).
 20. **Liga/desliga com palavras coladas:** quando duas batidas caem a menos de 1 s ("liga ou desliga"), a resposta de cada estado aparece até ~0,3 s depois da palavra, senão some antes de ser lida.
-21. **Motion sai na resolução da entrega: 1920×1080 (ou 1080×1920) a 30 fps, taxa de bits alta** (regra do dono desde 13/10/2026; antes era 4K60). É o padrão do `hf.mjs` e do `gravar-todos.sh` (H.264 a 40 Mb/s). 60 fps ou 4K só quando o pedido disser (peça avulsa de portfólio ou anúncio). Texto pequeno de interface em réplica: SVG/HTML, nunca raster esticado.
+21. **Motion sai na resolução da entrega: 1920×1080 (ou 1080×1920) a 30 fps, taxa de bits alta** (regra do estúdio; antes era 4K60). É o padrão do `hf.mjs` e do `gravar-todos.sh` (H.264 a 40 Mb/s). 60 fps ou 4K só quando o pedido disser (peça avulsa de portfólio ou anúncio). Texto pequeno de interface em réplica: SVG/HTML, nunca raster esticado.
 22. **Capítulo e fechamento também são motion:** marcador discreto no começo de cada bloco (alfa, por cima, perto da câmera, com entrada e saída) e card de fechamento quando o vídeo termina "no ar".
 23. **Câmera contínua e objeto que vira a próxima cena.** Em vez de trocar slide, a câmera segue ou um elemento da cena cresce e vira a cena seguinte; corte com velocidade casada (nada parado no ponto de corte). Ver `reference/inspiracao.md`.
 24. **Tela de produto em camadas:** réplica dividida em regiões que animam com pequeno atraso (número resolve, gráfico desenha), nunca um print parado.
 25. **Contenção:** um destaque de cor, no máximo 3–4 palavras por tela, um estilo de movimento por vídeo. Nada de partícula, glitch ou 3D girando "porque dá".
-26. **Série de reels: uma direção de arte por peça.** Antes de produzir, um `ESTILOS.md` com paleta (fundo/tinta/UM destaque), 3 fontes, como o produto aparece e a linguagem de movimento de cada reel; vizinhos nunca repetem; a maioria em fundo CLARO (o dono achou escuro demais). O kit de telas é re-tematizado por CSS por reel (`rNN-estilo.css`). Ver `projetos/<projeto>/ESTILOS.md`.
-27. **Reels narrados: a voz manda.** Cena principal = duração da voz + 0,3 s, cada troca numa palavra (`W`), fecho no estilo do reel depois da voz; música MEDIDA e posta 21 dB abaixo da voz (fala sempre clara — o dono reclamou de música alta), -14 LUFS, CBR 20 Mb/s (`kit/gerar_reel.py`).
+26. **Série de reels: uma direção de arte por peça.** Antes de produzir, um `ESTILOS.md` com paleta (fundo/tinta/UM destaque), 3 fontes, como o produto aparece e a linguagem de movimento de cada reel; vizinhos nunca repetem; a maioria em fundo CLARO (o cliente achou escuro demais). O kit de telas é re-tematizado por CSS por reel (`rNN-estilo.css`). Ver `projetos/<projeto>/ESTILOS.md`.
+27. **Reels narrados: a voz manda.** Cena principal = duração da voz + 0,3 s, cada troca numa palavra (`W`), fecho no estilo do reel depois da voz; música MEDIDA e posta 21 dB abaixo da voz (fala sempre clara — o cliente reclamou de música alta), -14 LUFS, CBR 20 Mb/s (`kit/gerar_reel.py`).
 28. **Vídeo sem voz anda na batida da música.** Meça a faixa (`kit/batidas.py`: BPM, grade, drops), escolha a trilha pela ESTRUTURA (intro → drop → cheio → pausa → drop 2) casada com o roteiro, escreva as cenas em batidas (`bt(n)`, compasso `BR`), corte só em início de compasso, ponha os drops nas viradas do roteiro e confira o bumbo do áudio final contra os cortes (±30 ms). Tempo da cena reescalado pelo BPM (`ritmo.js`) = trocar música sem reescrever cena.
 29. **Talking head com motions de ênfase: a pessoa não vai e volta.** Serviços seguidos = um bloco só (a pessoa fica em cartão num canto e os motions trocam entre si); zoom lento contínuo nos trechos só de rosto; legenda presa embaixo da pessoa (cheia ou em cartão) para não cobrir o motion. (lição de um colaborador, out/2026)
 
-## O nível dos motions do portfólio e do site do portfólio (10–15/10/2026, "foda pra crlh")
+## O nível dos motions do portfólio e do site do portfólio (10–15/10/2026)
 Fontes: `$PORTF` = `~/motion-studio/projetos/<projeto>`, `$SITE` = `<site-do-portfólio>` (seções em `app/src/secoes/`, `app/CONTRATO.md`). Receitas completas em `reference/tipografia-que-funciona.md` e `examples/motions-jr/`.
 
 30. **Tipografia em 3 papéis fixos: Archivo variável (grito), Instrument Serif itálica (voz), JetBrains Mono (máquina).** Grito em wght 800–900, lh .8–.86, ls −.045 a −.06em. Voz em 400, lh 1, ls −.01em. Rótulo mono 500–700, CAIXA-ALTA, +.08em (+.28em no estilo cinema), nunca abaixo de 30 px. Fontes locais com `font-display:block`, carregadas antes do quadro 0. Nenhuma quarta fonte. (`$PORTF/02-filme-c/fonte/fontes.css`; `filme-a.html:126`)
@@ -52,7 +52,7 @@ Fontes: `$PORTF` = `~/motion-studio/projetos/<projeto>`, `$SITE` = `<site-do-por
 44. **Som desenhado por peça, mixado por caráter** (`kit/som.py`): whoosh com o PICO (62–78 % da duração) no corte, riser e whoosh reverso TERMINAM no drop. Peça enérgica: trilha × 0,8 + efeitos 0,2–0,42 (impacto até 0,95); peça calma: trilha × 0,55 + efeitos × 0,42. Final em −14 LUFS, pico −1,5 dBTP. (`$PORTF/0*/fonte/som.py`, `montar.sh`)
 45. **Película só onde o conceito pede** (`kit/pelicula.js`): semente pelo quadro de filme a 24 q/s, não pelo do vídeo. Referência MEIA-NOITE: grão α 0,42 em escala 1,5; riscos que vivem 0,6 s; até 4 partículas de poeira por quadro; flicker 0,025–0,095; oscilação ±2,2 px em x e ±1,6 px em y. Custa ~3× no render: grave o resto com ela desligada nas prévias.
 
-## Motions de aula e de YouTube no nível do portfólio (aula SLA v2, 16/10/2026; pedido do dono)
+## Motions de aula e de YouTube no nível do portfólio (aula SLA v2, 16/10/2026; regra do estúdio)
 46. **Vídeo editado também leva o nível do portfólio** (itens 30–45). Cards genéricos (chip arredondado, Inter, gradiente) pareceram "IA" ao lado do portfólio. Use a tipografia do portfólio: grito Archivo encaixado pela largura, voz em serif e rótulo em mono +.28em. Fundo em tinta, com a cor do ESTADO invadindo por um gesto (um círculo que nasce do objeto). Um objeto 3D que É o conceito da aula: na aula SLA, o cronômetro de metal cujo mostrador é a própria régua do SLA (verde, laranja, vermelho), com o ponteiro andando na palavra. O mesmo objeto atravessa a aula (abertura → régua → fechamento). Referência: `projetos/<projeto>/v1/fonte/motions2/` (`relogio3d.js`, `aula2.css`/`aula2.js` com `grito()`, `voz()`, `encaixa()`, `fundoSLA()`).
 47. **Didático antes de bonito:** cada motion desenha UMA ideia da fala, de um jeito que se entenda sem som. Exemplos: "o tempo máximo é 20 minutos" vira o ponteiro parando no vermelho + 20:00 + MÁXIMO.; "duas automações" vira um gatilho com dois trilhos coloridos; "o lead segue no vácuo" vira um RESPONDIDO? fantasma riscado e NO VÁCUO.
 48. **Encaixe pela largura na largura FINAL:** ponha o `font-stretch` final (ex.: 118 %) antes do `encaixa()`; medir em 100 e animar até 118 estoura a borda (aconteceu em todas as palavras da 1ª passada).
@@ -69,7 +69,7 @@ Fontes: `$PORTF` = `~/motion-studio/projetos/<projeto>`, `$SITE` = `<site-do-por
 57. **Fechamento = um grito + o objeto no estado final + a marca.** Lista de resumo vai para a descrição/fala.
 58. **Costura entre os motions de uma aula:** o objeto-conceito sai de um motion e entra no próximo no mesmo lugar e tamanho; velocidade casada no corte (pico no corte, desfoque 0→10→0 px em 0,3 s).
 59. **Pelo menos 2 de cada 6 motions em fundo claro** (osso #f2eefa) — o dono prefere claro; a alternância também marca capítulo.
-60. **Tela em cena e anotações** (pedido do dono, 16/10/2026): em aula/tutorial, a tela pode encolher para um cartão (0,75–0,84) com cards e elementos que saltam em volta, e anotações puxadas pela palavra (holofote, lupa, elemento que levanta, seta, passos). Regras e componentes em `edicao-video/references/tela-em-cena.md` e `anotacoes.md`.
+60. **Tela em cena e anotações** (regra do estúdio): em aula/tutorial, a tela pode encolher para um cartão (0,75–0,84) com cards e elementos que saltam em volta, e anotações puxadas pela palavra (holofote, lupa, elemento que levanta, seta, passos). Regras e componentes em `edicao-video/references/tela-em-cena.md` e `anotacoes.md`.
 
 ## Segunda pesquisa: pop-ups, texto, gramática do editor, variedade (16/10/2026 · `edicao-video/references/{popups,texto-enfase,gramatica,variedade,overlays-kit}.md`)
 61. **Nem tudo é motion em tela cheia.** Escada de intensidade: 0 nada/corte · 1 zoom · 2 anotação ou texto curto · 3 card/pop-up parcial ou câmera crescendo · 4 tela em cena ou dividida · 5 motion em tela cheia. O degrau acompanha o peso da ideia; degrau 5 ≤ ~1/min; depois de um degrau 4–5, a frase seguinte fica em 0–1. A aula SLA v2 usou só 3 recursos; o plano ideal da mesma aula usa 10.
@@ -79,10 +79,10 @@ Fontes: `$PORTF` = `~/motion-studio/projetos/<projeto>`, `$SITE` = `<site-do-por
 65. **Variedade com memória:** ler `~/motion-studio/aprendizado/repertorio-usado.md` (janela: objeto 5 vídeos, assinatura 3, abertura 2, fundo 1…), 3 rotas A conservadora / B troca ≥ 3 eixos / C provocada (carta oblíqua + SCAMPER), 1 estreia por vídeo, critério Frescor na rubrica. A IA e o juiz de IA preferem o típico: sem essa etapa, tudo sai parecido.
 66. **Som de UI = tempero:** pop/tick/notificação 12–18 dB abaixo da voz, 30–300 ms, só na entrada, ≤ 4/min, nunca em explicação técnica. Sintetizar (`kit/som.py`, funções novas propostas) ou CC0/Pixabay; do `@remotion/sfx` só os CC0 (whoosh, mouse-click, ui-switch, page-turn, whip, shutter-modern).
 
-67. **Música de fundo em vídeo com fala: 30 dB abaixo da voz** (regra do dono, 16/10/2026; antes 25). `edicao-video/scripts/trilha.py --alvo 30` + `trilha_voz.py`. Em motion sem fala, a trilha manda (ver memória "música na batida").
+67. **Música de fundo em vídeo com fala: 30 dB abaixo da voz** (regra do estúdio; antes 25). `edicao-video/scripts/trilha.py --alvo 30` + `trilha_voz.py`. Em motion sem fala, a trilha manda (ver memória "música na batida").
 
 ## Estudo 3 (16/10/2026): o que separa motion de animador de "cara de IA"
-Origem: o dono reprovou 8 das 14 amostras da prospecção. As 3 aprovadas tinham matéria real (fogo e chapa filmados, óculos 3D fotográfico, carro real) com corte na batida. Pesquisa em `~/motion-studio/pesquisa/<estudo>/` (GitHub, skills, fóruns, Ben Marriott, Daniel Schiffer, nichos). Kit novo: `kit/movimento.js`.
+Origem: o cliente reprovou 8 das 14 amostras da prospecção. As 3 aprovadas tinham matéria real (fogo e chapa filmados, óculos 3D fotográfico, carro real) com corte na batida. Pesquisa em `~/motion-studio/pesquisa/<estudo>/` (GitHub, skills, fóruns, Ben Marriott, Daniel Schiffer, nichos). Kit novo: `kit/movimento.js`.
 
 68. **Matéria real é obrigatória.** Cada peça tem vídeo real (Pexels), foto recortada ou 3D fotográfico como base. O vetor só anota por cima da matéria (cota, seta, marca-texto). Nunca vira o cenário inteiro. Proibido fazer em código algo orgânico ou que existe de verdade: bicho, rosto, comida, bolo, celular, planta baixa "de cartilha". Celular = vídeo de mão real com a tela composta por cima em perspectiva.
 69. **Título nunca pisca.** Toda troca de título ou cena tem um movimento-guia e a troca cai no quadro mais rápido dele (`troca()`, ~15 quadros com `forte`). Outras formas aceitas:
@@ -149,14 +149,12 @@ Origem: o dono reprovou 8 das 14 amostras da prospecção. As 3 aprovadas tinham
     Kit em `<pasta-da-série>/moldes/base/sfx/` + `montar2.py`.
 
 ## Aprovado de verdade (17/10/2026): a receita do portfólio, com o piloto "Por dentro."
-O dono reprovou v1, v2 e v3 da prospecção ("cara de IA", "só vídeo com texto", "muito propaganda"). Ele aprovou a peça feita pela receita dos motions do portfólio. Fonte: `reference/receita-jr.md`, `reference/licoes-refs-reels.md` e a régua em `<pasta-da-série>/moldes/02-celular/`.
+O cliente reprovou v1, v2 e v3 da prospecção ("cara de IA", "só vídeo com texto", "muito propaganda"). Ele aprovou a peça feita pela receita dos motions do portfólio. Fonte: `reference/receita-jr.md`, `reference/licoes-refs-reels.md` e a régua em `<pasta-da-série>/moldes/02-celular/`.
 
 81. **Partir da receita do portfólio, não de cardápio de anúncio:**
     - um objeto-herói desenhado com realismo fotográfico (PBR, ambiente feito em código, texturas ricas em canvas: placa com centenas de componentes, etiqueta impressa, metal escovado);
     - uma palavra ou número gigante por tela, uma linha em itálico e um rótulo mono;
     - fecho calmo, sem preço nem WhatsApp.
-
-    Pedido dele: "deixa o celular ainda mais real e esses desenhos também".
 82. **Som sintetizado gesto a gesto** (`midia/som.py` por peça) e **música nova escolhida a dedo**, com o ponto alto num momento da imagem. Efeito de biblioteca "não soa real", e música genérica ele "odeia". Nunca reaproveitar a trilha de outra peça.
 83. **Lições das referências dele:**
     - a cena troca pelo movimento;
@@ -173,7 +171,7 @@ O dono reprovou v1, v2 e v3 da prospecção ("cara de IA", "só vídeo com texto
     - a série segue em ondas de no máximo 2 agentes;
     - cada piloto é corrigido pelo próprio agente, com o contexto aberto;
     - comida, bicho e rosto entram sempre como vídeo real.
-86. **Vídeo longo de YouTube com personagem (série de exemplo (canal), 18/10/2026).** O dono aprovou o ato 1 e pediu o resto assim. O que funcionou:
+86. **Vídeo longo de YouTube com personagem (série de exemplo (canal), 18/10/2026).** O cliente aprovou o ato 1 e pediu o resto assim. O que funcionou:
     - rig SVG do anfitrião, reutilizável (`projetos/<projeto>/base/personagem.js`: poses e expressões que se misturam, traço a 12 fps);
     - um mundo contínuo, com câmera virtual, balão que vira cena e morph; nada de slides;
     - cada pose e expressão presa à palavra da fala;
@@ -183,5 +181,5 @@ O dono reprovou v1, v2 e v3 da prospecção ("cara de IA", "só vídeo com texto
     - uma montagem só, com a voz inteira e a música contínua 30 dB abaixo.
 
     Conferir a tira das emendas: texto que já começa visível no quadro 0 do ato "aparece do nada".
-87. **Efeito sonoro em vídeo narrado (YouTube): ~24 dB abaixo da voz e mais −6 dB enquanto a voz fala (ducking).** Em 15 dB, o dono reclamou que atrapalha a fala (série de exemplo (canal), 18/10/2026). O efeito volta no respiro sem fala. Isto vale para efeitos; a música continua a 30 dB.
+87. **Efeito sonoro em vídeo narrado (YouTube): ~24 dB abaixo da voz e mais −6 dB enquanto a voz fala (ducking).** Em 15 dB, o cliente reclamou que atrapalha a fala (série de exemplo (canal), 18/10/2026). O efeito volta no respiro sem fala. Isto vale para efeitos; a música continua a 30 dB.
 88. **Palco 3D é o piso para vídeo de software e YouTube** (dez/2026): o substantivo da frase vira objeto 3D com peso, a palavra entra quando é dita, o sopro cai no quadro do corte e o corpo não tem música. Ver `palco3d.md`.

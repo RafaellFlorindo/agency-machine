@@ -5,10 +5,10 @@ O dono notou "câmera desincronizada com a voz" em vídeos editados com motion p
 ## Como medir (sempre, na revisão)
 `revisao-video/scripts/sincronia.py final.mp4 --original bruto.mp4 --edl fonte/edl.json` (o `revisar.py` já roda e reprova acima de **±40 ms**).
 - **Por emenda:** em cada trecho do edl, janelas de até 4 s. Som: correlação cruzada da voz do final com a do bruto (busca ±0,3 s; mais que isso acha a mesma frase repetida que foi cortada). Imagem: a diferença entre quadros seguidos da região da câmera do final comparada com a do bruto, deslocando de 1 em 1 ms, usando o tempo real (pts) de cada quadro (busca ±1 s). **Atraso = δsom − δimagem** (+ = boca depois da voz).
-- **Lábio × voz:** movimento das células da câmera que mais acompanham a voz × envelope da voz. Na aula do cliente B (rosto pequeno, pouco movimento de boca) deu correlação baixa e fica "inconclusivo": é só conferência grosseira. Vale a medida por emenda.
+- **Lábio × voz:** movimento das células da câmera que mais acompanham a voz × envelope da voz. Na aula de um cliente (rosto pequeno, pouco movimento de boca) deu correlação baixa e fica "inconclusivo": é só conferência grosseira. Vale a medida por emenda.
 - Precisão: a webcam grava a 30 fps dentro de uma gravação de 60 (quadros repetidos aos pares), então ±1 quadro da webcam é o limite físico de qualquer medida; o resultado de um pipeline certo é ~0 ms.
 
-## Causas encontradas e medidas (aula do cliente B, 37 emendas)
+## Causas encontradas e medidas (aula de um cliente, 37 emendas)
 | Causa | Onde | Medido antes | Depois |
 |---|---|---|---|
 | **Gravação de taxa variável** (OBS perdendo quadro, gravação de tela, iPhone). O render escolhia o quadro do bruto por `int(s × fps)`, como se quadro fosse tempo. O ffmpeg tapa parte dos buracos repetindo quadro, mas não onde devia | `render.py` | teste com 27 quadros perdidos (1 a cada 10 s, como OBS sobrecarregado): pior **+53 ms**, média +19,6 ms → reprovado | `normalizar.py`: **-1,0 ms** pior, -0,1 média |
@@ -29,7 +29,7 @@ O dono notou "câmera desincronizada com a voz" em vídeos editados com motion p
 5. **Remotion com os inteiros do edl:** `from = q0`, `durationInFrames = nq`, `trimBefore = q_in` na `camera.mp4` (recortada do bruto normalizado, mesmo ritmo).
 6. **Revisão mede** e reprova > 40 ms.
 
-## Tempos da edição (aula do cliente B, bruto 4min25 → 2min53, Mac M4)
+## Tempos da edição (aula de um cliente, bruto 4min25 → 2min53, Mac M4)
 | Etapa | Antes (4K60, scripts antigos) | Depois (1080p30) |
 |---|---|---|
 | Normalizar bruto | — | 38 s (em paralelo com a transcrição) |

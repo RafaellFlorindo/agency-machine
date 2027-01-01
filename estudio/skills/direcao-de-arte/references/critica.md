@@ -40,7 +40,7 @@ Marque cada item: ✅ ok · ⚠️ deve ajustar · ⛔ bloqueia a entrega.
 6. **Nenhuma cor fora do cartão.** Conte: fundo, tinta, destaque, neutros derivados. Cor nova = ⚠️ (inventada no meio do caminho).
 7. **O destaque aparece só onde a regra manda** e em no máximo 1 lugar por quadro.
 8. **Fontes = as 3 do cartão**, nos papéis certos. Fonte de sistema aparecendo (fonte que não carregou) = ⛔.
-9. **Ícones do mesmo conjunto** (mesmo traço, mesmos cantos, mesma cor). Ícone redondinho colorido de app = ⛔ (pedido do dono).
+9. **Ícones do mesmo conjunto** (mesmo traço, mesmos cantos, mesma cor). Ícone redondinho colorido de app = ⛔ (regra do estúdio).
 10. **Textura na intensidade do cartão** e visível depois da compressão (grão que some no H.264 não existe; textura que suja o texto, sim, atrapalha).
 
 ### Composição
@@ -99,7 +99,7 @@ Limite: **duas rodadas** de ajuste na mesma cena. Na terceira, refaça a composi
 
 ## 6. Exemplos reais do estúdio
 
-- **Reel 01 cliente A (piloto):** reação do dono "gostei do estilo", mas "nem sempre roxo, nada de ícones redondinhos". Crítica que faltou antes: item 9 (conjunto de ícones) e a regra da série (a cor da marca não é o fundo de todas).
+- **Reel 01 (piloto):** o estilo agradou, mas o roxo e os ícones redondinhos se repetiam. Crítica que faltou antes: item 9 (conjunto de ícones) e a regra da série (a cor da marca não é o fundo de todas).
 - **Série 02–15:** escrita a bíblia inteira antes, cada reel com conceito próprio → "gostei demais dos resultados". Crítica que funcionou: conferir vizinhos e contar claro × escuro na tabela.
 - **Carimbo "IMPOSTO"** (VSL anterior) leu como "taxa": item 15 (ler como o espectador) — frase literal ganha de trocadilho.
 - **Música alta sob a voz:** não é direção de arte, mas a mesma lógica: medir em vez de achar (motion-design, `gerar_reel.py`).

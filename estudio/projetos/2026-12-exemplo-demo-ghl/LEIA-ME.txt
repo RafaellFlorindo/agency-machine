@@ -1,3 +1,0 @@
-Projeto: demo-ghl · marca: exemplo · criado em 28/12/2026
-Diário da marca: marcas/exemplo/evolucao.md
-Estrutura: base/ (kit + marca) · uma pasta por vídeo com fonte/ (cenas .html, roteiro.txt, palavras.json) e os .mp4 finais.

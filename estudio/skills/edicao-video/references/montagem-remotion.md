@@ -36,7 +36,7 @@ Cada ferramenta faz o que faz melhor; nenhuma faz o trabalho da outra.
 - Aula inteira (2min53): Remotion 219 s + finalizar 84 s = 303 s (antes, com áudio renderizado à parte, 593 s).
 - Sincronia: a câmera de cada trecho usa os inteiros do edl (`from = q0`, `durationInFrames = nq`, `trimBefore = q_in`) — ver `sincronia.md`. Cenas e capítulos: fim = `round((ini + dur)·fps)` (sem buraco de 1 quadro).
 
-## Câmera que muda de lugar (aula SLA do cliente B, 15/10/2026)
+## Câmera que muda de lugar (aula SLA de um cliente, 15/10/2026)
 - Gravação do Screen Studio: câmera grande no centro na abertura, depois canto direito, depois canto esquerdo. Mapeie com quadros a cada 0,1 s (a troca é um corte ou uma fusão de ~0,25 s) e meça cada retângulo no pixel.
 - `cameras` no `edicao.json` → `MolduraMovel` (um bloco por lugar; nos últimos 0,55 s voa até o próximo) + `TrechoCam` (recorte sem borda, `objectFit: cover`, `zoom` opcional). A troca de canto cai dentro de um corte: a câmera nunca mostra os quadros da fusão do original.
 - Abertura com a câmera em `destino` (grande ao lado do texto da cena 00): o slot da cena some junto com o voo. Jump cuts do rosto disfarçados com `punch` (1 / 1,1 alternado).
@@ -44,7 +44,7 @@ Cada ferramenta faz o que faz melhor; nenhuma faz o trabalho da outra.
 - `SeloStatus`: estado ao vivo por cima (ex.: SLA laranja → vermelho → verde durante o teste), troca na palavra.
 - Render: aula de 5min17 com 6 cenas, 64 trechos e 3 lugares de câmera = 408 s (Remotion + finalizar).
 
-## Camada Extras do projeto (aula SLA v3, 16/10/2026)
+## Camada Extras do projeto (aula SLA)
 Se existir `remotion/src/Extras.tsx`, o `gerar_remotion.py` importa `Extras`, `PalcoTela` e `PalcoCamera`: a tela entra dentro de `PalcoTela` (poses de tela em cena: cartão 0,62–0,66 com raio e sombra), a câmera dentro de `PalcoCamera` (anda junto com o cartão — esconde o remendo da câmera tapada — e cresce 1,5× ancorada no canto nas falas de opinião) e `<Extras/>` vai por cima de tudo (abertura-relâmpago, holofotes, rótulos, passos, texto, card, sons). Modelo completo: `remotion/exemplos/Extras-aula-sla.tsx`.
 - Coordenadas dos alvos: medidas no BRUTO com grade; nos trechos com anotação, `zoom_fixo` em 1× (começando ~0,5 s antes) para a tela = bruto.
 - Página que rola no clique (ex.: "Salvo"): o destaque some junto com o clique (aconteceu: o anel ficou num espaço vazio 0,2 s depois).

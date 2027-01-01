@@ -6,7 +6,7 @@
 | "É" arrastado continua depois do corte | Sem silêncio entre ele e a palavra, o ajuste recua para antes dele | Medir o vale e marcar `"exato"` |
 | Aceleração 4× "não fez sentido" | Caiu no meio de uma frase ("para [4×] um estágio") | Aceleração desligada por padrão; corte + fusão |
 | Anel branco em volta da câmera | Retângulo 1 px maior que a câmera pegou a borda clara do original | Medir o retângulo exato; `camera_recuo` 2 px |
-| Vídeo "pixelado" | Zoom de 1,6× sobre captura 1080p | Um único redimensionamento Lanczos, nitidez leve antes de ampliar, zoom máx. 1,6×; pedir captura maior (1440p/4K — o `normalizar.py` mantém a resolução do bruto). Entrega continua 1080p30 (regra do dono) |
+| Vídeo "pixelado" | Zoom de 1,6× sobre captura 1080p | Um único redimensionamento Lanczos, nitidez leve antes de ampliar, zoom máx. 1,6×; pedir captura maior (1440p/4K — o `normalizar.py` mantém a resolução do bruto). Entrega continua 1080p30 (regra do estúdio) |
 | Tela "pisca" na emenda | Corte entre duas telas diferentes | `fusao` (o plano marca quando a tela muda) |
 | Vários decodificadores em paralelo não geram nada | Disputa do decodificador de vídeo do Mac (videotoolbox) | Renders de teste um de cada vez |
 | `rm $P/...` bloqueado | Variável vazia viraria `/` | `"${P:?}"/arquivo` |
@@ -18,7 +18,7 @@
 | Quadro preto antes do fechamento | Card de fechamento começando depois do fim da camada de tela | O gerador limita o início do fechamento ao fim da tela |
 | 404 em arquivo da pasta public/ do Remotion | Symlink | Hard link (o gerador faz) |
 | Câmera desencontrada da voz, piorando ao longo do vídeo | Bruto com taxa VARIÁVEL (OBS perdendo quadro, gravação de tela, iPhone); o render contava quadros como se fossem tempo | `normalizar.py` antes de tudo (30 fps constante pelo tempo real de cada quadro); `render.py` recusa bruto fora do ritmo; `revisar.py` mede (ver `sincronia.md`) |
-| Câmera até 21 ms fora da voz e 1 quadro sem câmera entre trechos (Remotion, v3 do cliente B) | `from = round(ini·fps)` e `trimBefore = round(in·fps)` arredondados cada um para um lado; `durationInFrames = round(dur·fps)` deixava buraco | Cortes na grade de 30 fps desde o `plano.py` (`q_in`, `q0`, `nq` inteiros); o gerador usa os inteiros: trechos encostam por construção |
+| Câmera até 21 ms fora da voz e 1 quadro sem câmera entre trechos (Remotion, v3 de um cliente) | `from = round(ini·fps)` e `trimBefore = round(in·fps)` arredondados cada um para um lado; `durationInFrames = round(dur·fps)` deixava buraco | Cortes na grade de 30 fps desde o `plano.py` (`q_in`, `q0`, `nq` inteiros); o gerador usa os inteiros: trechos encostam por construção |
 | Motion de 60 fps andando em câmera lenta numa saída de 30 | Leitura quadro a quadro sem olhar o tempo | `fps=30` no filtro de leitura dos motions (render.py faz) |
 | "Telinha branca" de 1 quadro em alguns cortes (Remotion) | Soma dos arredondamentos de início + duração deixava 1 quadro sem clipe | Fim de cada clipe = `round((ini+dur)·fps)`; trechos da câmera com os inteiros do edl |
 | Dono: "cortou demais" | Pausas cortadas a partir de 0,38 s com 0,08–0,12 s de margem: fala sem respiro | Talking head de anúncio: cortar só pausa ≥ 0,5 s, margem 0,2 s antes / 0,15 s depois |

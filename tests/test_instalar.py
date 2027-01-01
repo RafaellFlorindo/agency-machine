@@ -55,7 +55,7 @@ class Instalar(unittest.TestCase):
         self.assertNotIn("Dono", (self.pasta / "empresa/perfil.md").read_text())
         conf = json.loads((self.pasta / "config.json").read_text())
         self.assertEqual((conf["comecou"], conf["avatar_padrao"], conf["ias"]["copy"]), (False, None, "claude"))
-        self.assertEqual(json.loads((self.pasta / "painel/avatares.json").read_text())["avatares"], [])
+        self.assertFalse((self.pasta / "painel/avatares.json").exists())
         self.assertFalse((self.pasta / "empresa/segredo.md").exists()); self.assertNotIn("gosto do dono", (self.pasta / "estudio/aprendizado/reacoes.md").read_text())
         self.assertEqual(self.git(self.pasta, "status", "--porcelain"), "")
         for cmd in (["pull", "--rebase", "--autostash"], ["push", "-q"]):  # o que a esteira roda a cada etapa: falha na hora, sem trazer nem mandar nada
