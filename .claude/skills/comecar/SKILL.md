@@ -48,9 +48,9 @@ Repita até a produção fechar ou bater num portão:
 | roteiro | `agentes/roteirista.md` | `03-roteiro.md` e `fala.txt` |
 | avatar | `agentes/operador-heygen.md` | `avatar/avatar.mp4` e o id do vídeo anotado |
 | edicao | `agentes/editor.md` | `final.mp4` e a pasta do projeto no estúdio |
-| revisao | `agentes/revisor.md` | `06-revisao.md` (e `07-youtube.md` no longo) |
+| revisao | `agentes/revisor.md` e `agentes/capa.md` | `06-revisao.md`, `capa.jpg` (e `07-youtube.md` no longo) |
 
-**Cada etapa tem dona.** O dono escolhe no painel quem escreve a copy e quem faz o roteiro (`ias` no status). Avatar, edição e revisão são sempre do Claude. O `maquina.py` recusa a etapa feita pela IA errada: confira `proxima.ia` antes de começar.
+**Cada etapa tem dona.** O dono escolhe no painel quem escreve a copy e quem faz o roteiro (`ias` no status). Avatar, edição e revisão são sempre do Claude. A arte da capa é do Gemini ou do ChatGPT, chamados pelo `scripts/capa.py` de dentro da revisão, sem trocar de sessão. O `maquina.py` recusa a etapa feita pela IA errada: confira `proxima.ia` antes de começar.
 
 **Vídeo `longo` é para o YouTube:** siga também `agentes/youtube.md` em todas as etapas.
 
@@ -95,6 +95,7 @@ Um dado que não pode se perder, como o id do vídeo no HeyGen, é anotado e sal
 
 Com `revisao` concluída a produção fecha sozinha. Entregue ao dono, em poucas linhas:
 - o caminho do `final.mp4`, com duração e resolução;
+- a capa (`capa.jpg`) e quem criou;
 - o veredito da revisão e o que ficou de ressalva, se ficou;
 - no vídeo longo, o título recomendado e onde está o `07-youtube.md`;
 - o que não foi feito (por exemplo: não postei em lugar nenhum).

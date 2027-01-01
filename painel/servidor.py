@@ -31,6 +31,8 @@ from urllib.parse import unquote, urlsplit
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(REPO), str(REPO / "scripts")]
+import capa  # noqa: E402
+import concorrentes  # noqa: E402
 import maquina  # noqa: E402
 import quadro  # noqa: E402
 import redacao  # noqa: E402
@@ -72,14 +74,19 @@ def dados_ia(ident: str) -> dict:
     return next((i for i in IAS if i["id"] == ident), IAS[0])
 
 
+TROCAM = (*maquina.PARTES, "capa", "equipe", "pesquisa")
+
+
 def partes() -> dict:
     """Quem faz cada parte, no padrão. A equipe de marketing também pode ficar com qualquer uma."""
-    return {p: maquina.ia_da_parte(p) for p in (*maquina.PARTES, "equipe")}
+    return {p: maquina.ia_da_parte(p) for p in TROCAM}
 
 
 def limpar_ias(d, validas) -> dict:
     if not isinstance(d, dict) or any(p not in validas or v not in maquina.IAS for p, v in d.items()):
-        raise Recusa("Só copy, roteiro e equipe trocam de IA. HeyGen e edição são sempre do Claude.")
+        raise Recusa("Essa parte não troca de IA. HeyGen e edição são sempre do Claude.")
+    if d.get("capa") and d["capa"] not in maquina.IAS_CAPA:
+        raise Recusa("A capa é feita pelo Gemini ou pelo ChatGPT.")
     return d
 
 
@@ -184,7 +191,44 @@ def trocar_secao(md: str, titulo: str, corpo: str) -> str:
 def resumo_video(pasta: Path, e: dict) -> dict:
     return {"id": e["id"], "titulo": e["titulo"], "marca": e["marca"], "formato": e["formato"], "duracao": e["duracao_alvo_s"],
             "situacao": e["situacao"], "tem_final": maquina.video_ok(pasta / maquina.FINAL), "etapas": {n: e["etapas"][n]["status"] for n in maquina.ORDEM}, "etapa": maquina.etapa_atual(e),
-            "escolhas": maquina.escolhas(e), "ias": {n: maquina.ia_da_etapa(e, n) for n in maquina.ORDEM}, "atualizado": e.get("atualizado_em", ""), "criado": e.get("criado_em", "")}
+            "escolhas": maquina.escolhas(e), "ias": {**{n: maquina.ia_da_etapa(e, n) for n in maquina.ORDEM}, "capa": maquina.ia_da_parte("capa", e.get("ias"))}, "tem_capa": (pasta / maquina.CAPA).is_file(), "atualizado": e.get("atualizado_em", ""), "criado": e.get("criado_em", "")}
+
+
+def vivo(pid) -> bool:
+    """A coleta e a capa rodam à parte: se o processo morreu, a tela não pode ficar esperando."""
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except (TypeError, ValueError, OSError):
+        return False
+
+
+def resumo_pesquisa(d: dict) -> dict:
+    if d["situacao"] == "coletando" and not vivo(d.get("pid")):
+        d = dict(d, situacao="parou", erro="A leitura parou no meio. Tente de novo.")
+    return dict(d, falta_instagram=concorrentes.falta_instagram(d))
+
+
+def pesquisa(ident: str) -> dict:
+    d = resumo_pesquisa(concorrentes.ler(ident))
+    existe = {e["id"] for _, e in maquina.todas()}
+    for i in d["ideias"]:
+        i["producao"] = i.get("producao") if i.get("producao") in existe else None
+    return dict(d, analise=texto(concorrentes.PESQUISAS / ident / "analise.md"))
+
+
+def a_parte(script: str, *args: str) -> int:
+    """Roda um script sem segurar o painel. O resultado aparece no arquivo que a tela acompanha."""
+    p = subprocess.Popen([sys.executable, str(REPO / "scripts" / script), *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=str(REPO), start_new_session=True)
+    threading.Thread(target=p.wait, daemon=True).start()
+    return p.pid
+
+
+def capas(pasta: Path) -> dict:
+    d = capa.ler(pasta)
+    if d["gerando"] and not vivo(d["gerando"].get("pid")):
+        d.update(gerando=None, erro="A criação da capa parou no meio. Tente de novo.")
+    return d
 
 
 def tudo() -> dict:
@@ -195,6 +239,7 @@ def tudo() -> dict:
             "estilos": maquina.estilos(), "heygen": catalogo(), "marcas": marcas(), "equipe": equipe(),
             "empresa_faltam": sum(1 for s in perfil()["secoes"] for c in s["campos"] if c["pendente"]),
             "problemas": [f"producoes/{i}/estado.json" for i in maquina.com_problema()] + [f"trabalhos/{i}/trabalho.md" for i in quadro.com_problema()],
+            "pesquisas": [{k: d.get(k) for k in ("id", "nome", "formato", "quantos", "situacao", "atualizado", "falta_instagram")} | {"videos": len(d["videos"]), "ideias": len(d["ideias"])} for d in map(resumo_pesquisa, concorrentes.todas())],
             "partes": partes(), "ias": [{"id": i["id"], "nome": i["nome"]} for i in IAS],
             "abre_claude": bool(comando_abrir())}
 
@@ -209,7 +254,7 @@ def video(ident: str) -> dict:
              correcoes=e["etapas"]["copy"].get("correcoes", []),
              textos={"briefing": texto(pasta / "01-briefing.md"), "roteiro": texto(pasta / "03-roteiro.md"), "fala": fala, "revisao": texto(pasta / "06-revisao.md"), "youtube": texto(pasta / maquina.YOUTUBE)},
              copy=ler_copy(copy, d["escolhas"].get("gancho")) if copy.strip() else None,
-             tem_avatar=maquina.video_ok(pasta / maquina.AVATAR), tem_final=maquina.video_ok(pasta / maquina.FINAL))
+             tem_avatar=maquina.video_ok(pasta / maquina.AVATAR), tem_final=maquina.video_ok(pasta / maquina.FINAL), capas=capas(pasta), texto_capa=capa.texto_da_capa(pasta, e["titulo"]), referencias=(pasta / "material" / "referencias.md").is_file())
     if d["copy"]:
         d["copy"]["conferencia"] = conferir_copy(d["copy"]["texto"], e["duracao_alvo_s"])
     if fala.strip():
@@ -344,7 +389,7 @@ def criar_video(d: dict) -> dict:
         raise Recusa("Essa marca não existe em estudio/marcas.")
     dur = inteiro(d.get("duracao") or maquina.config()["duracao_padrao_s"], 5, 3600, "Duração")
     pares = limpar_escolhas(d, formato)
-    ias = limpar_ias(d.get("ias") or {}, maquina.PARTES)
+    ias = limpar_ias(d.get("ias") or {}, (*maquina.PARTES, "capa"))
     ident = rodar(maquina.cmd_nova, ias=ias, titulo=titulo[:90], marca=marca, formato=formato, duracao=dur, pedido=pedido).splitlines()[0].split("producoes/")[1]
     try:
         if pares:
@@ -364,7 +409,7 @@ def titulo_de(pedido: str) -> str:
 def acao_video(ident: str, acao: str, d: dict) -> dict:
     pasta, e = maquina.escolher(ident)
     if acao == "escolher":
-        pares = limpar_escolhas(d, e["formato"]) + [f"ia_{p}={v}" for p, v in limpar_ias(d.get("ias") or {}, maquina.PARTES).items()]
+        pares = limpar_escolhas(d, e["formato"]) + [f"ia_{p}={v}" for p, v in limpar_ias(d.get("ias") or {}, (*maquina.PARTES, "capa")).items()]
         if not pares:
             raise Recusa("Nada para mudar.")
         rodar(maquina.cmd_escolher, producao=ident, pares=pares)
@@ -408,6 +453,18 @@ def acao_video(ident: str, acao: str, d: dict) -> dict:
             e = maquina.ler(pasta)
         gravar_texto(pasta / "02-copy.md", md)
         maquina.gravar(pasta, e, "copy: editada pelo dono no painel")
+    elif acao == "capa":
+        if capas(pasta)["gerando"]:
+            raise Recusa("Já tem uma capa sendo criada.", 409)
+        ia = limpar_ias({"capa": d.get("ia") or maquina.ia_da_parte("capa", e.get("ias"))}, ("capa",))["capa"]
+        frase = " ".join(str(d.get("texto") or "").split())[:40]
+        if not frase:
+            raise Recusa("Escreva o texto da capa.")
+        pid = a_parte("capa.py", "gerar", ident, "--ia", ia, f"--texto={frase}")
+        capa.mudar(pasta, lambda c: c.update(gerando={"pid": pid, "ia": ia}, erro=""))
+    elif acao == "usarcapa":
+        n = inteiro(d.get("n"), 1, 999, "Capa")
+        capa.mudar(pasta, lambda c: capa.usar(pasta, c, n))
     elif acao == "cancelar":
         rodar(maquina.cmd_cancelar, producao=ident)
     else:
@@ -428,7 +485,7 @@ def salvar_config(d: dict) -> dict:
     if "duracao_padrao_s" in d:
         c["duracao_padrao_s"] = inteiro(d["duracao_padrao_s"], 5, 3600, "Duração")
     if "ias" in d:
-        c["ias"] = {**partes(), **limpar_ias(d["ias"], (*maquina.PARTES, "equipe"))}
+        c["ias"] = {**partes(), **limpar_ias(d["ias"], TROCAM)}
         c.pop("ia", None)
     if "avatar_padrao" in d:
         cat = catalogo()
@@ -465,6 +522,9 @@ def abrir(d: dict) -> dict:
     if oque == "video":
         e = maquina.escolher(ident if re.fullmatch(ID, ident) else "-")[1]
         quem = maquina.ia_da_etapa(e, maquina.etapa_atual(e))
+    elif oque == "pesquisa":
+        # o Instagram é lido pelo vidIQ, que está ligado no Claude
+        quem = "claude" if concorrentes.falta_instagram(concorrentes.ler(ident)) else maquina.ia_da_parte("pesquisa")
     elif oque in ("trabalho", "instalar", "relatorio"):
         quem = maquina.ia_da_parte("equipe")
     else:
@@ -477,6 +537,8 @@ def abrir(d: dict) -> dict:
         if not re.fullmatch(ID, ident) or not (quadro.TRABALHOS / ident).is_dir():
             raise Recusa("Esse trabalho não existe.", 404)
         frase = ("" if claude else "Leia AGENTS.md. ") + f"Continue o trabalho trabalhos/{ident}"
+    elif oque == "pesquisa":
+        frase = f"/concorrentes {ident}" if claude else f"Leia AGENTS.md e siga .claude/commands/concorrentes.md para a pesquisa {ident}."
     elif oque in ("instalar", "avatares", "relatorio"):
         frase = f"/{oque}" if claude else f"Leia AGENTS.md e siga .claude/commands/{oque}.md."
     elif oque in ("ia-instalar", "ia-heygen", "ia-tudo", "ia-ferramentas"):
@@ -508,6 +570,45 @@ def novo_trabalho(d: dict) -> dict:
         raise Recusa("Conte em uma frase o que você precisa.")
     s = rodar(quadro.cmd_novo, titulo=titulo_de(pedido)[:90], area="varias", pedido=pedido)
     return {"id": s.split("trabalhos/")[1]}
+
+
+def nova_pesquisa(d: dict) -> dict:
+    perfis = d.get("perfis") or []
+    if not isinstance(perfis, list) or not all(isinstance(x, str) for x in perfis):
+        raise Recusa("Não entendi os perfis.")
+    r = concorrentes.criar(str(d.get("tema") or "")[:200], perfis, d.get("formato") or "reel", inteiro(d.get("quantos") or 10, 10, 30, "Quantos vídeos"))
+    acao_pesquisa(r["id"], "coletar", {})
+    return {"id": r["id"]}
+
+
+def acao_pesquisa(ident: str, acao: str, d: dict) -> dict:
+    p = resumo_pesquisa(concorrentes.ler(ident))
+    if acao == "coletar":
+        if p["situacao"] == "coletando":
+            raise Recusa("Já estou lendo esses perfis.", 409)
+        pid = a_parte("concorrentes.py", "coletar", ident)
+        concorrentes.mudar(ident, situacao="coletando", passo="Abrindo os perfis", erro="", pid=pid)
+    elif acao == "criar":
+        quais = [i for i in pesquisa(ident)["ideias"] if i["n"] in (d.get("ideias") or [])]
+        if not quais:
+            raise Recusa("Marque pelo menos uma ideia.")
+        conf, feitas = maquina.config(), {}
+        for i in quais:
+            if i["producao"]:
+                continue
+            dados = {"pedido": i["pedido"] + "\n\nGancho sugerido: " + i["gancho"], "titulo": i["titulo"], "formato": p["formato"], "ias": {k: v for k, v in partes().items() if k in (*maquina.PARTES, "capa")}}
+            dados["duracao"] = conf["duracao_padrao_s"] if p["formato"] == conf["formato_padrao"] else (480 if p["formato"] == "longo" else 45)
+            if any(a["id"] == conf.get("avatar_padrao") for a in catalogo()["avatares"]):
+                dados.update(avatar_id=conf["avatar_padrao"], voice_id=conf.get("voz_padrao") or "")
+            novo = criar_video(dados)["id"]
+            rodar(maquina.cmd_anotar, producao=novo, pares=[f"pesquisa={ident}"])
+            concorrentes.material(p, i, maquina.PRODUCOES / novo / "material")
+            feitas[i["n"]] = novo
+            concorrentes.mudar(ident, ideias=[dict(x, producao=feitas.get(x["n"], x.get("producao"))) for x in concorrentes.ler(ident)["ideias"]])
+        return dict(pesquisa(ident), criados=list(feitas.values()))
+    else:
+        raise Recusa("Ação desconhecida.", 404)
+    return pesquisa(ident)
 
 
 def acao_trabalho(ident: str, acao: str, d: dict) -> dict:
@@ -598,6 +699,15 @@ class Pedido(BaseHTTPRequestHandler):
             return self.json(perfil())
         if c == "/api/maquina":
             return self.json(situacao_maquina())
+        m = re.fullmatch(rf"/api/pesquisas/({ID})", c)
+        if m:
+            return self.json(pesquisa(m[1]))
+        m = re.fullmatch(rf"/midia/pesquisa/({ID})/([\w-]{{5,20}})\.jpg", c)
+        if m:
+            return self.arquivo(concorrentes.PESQUISAS / m[1] / "capas" / f"{m[2]}.jpg")
+        m = re.fullmatch(rf"/midia/capa/({ID})/(\d{{1,3}})\.jpg", c)
+        if m:
+            return self.arquivo(maquina.PRODUCOES / m[1] / "capas" / f"capa-{m[2]}.jpg")
         m = re.fullmatch(rf"/api/(videos|trabalhos)/({ID})", c)
         if m:
             if m[1] == "videos" and not (maquina.PRODUCOES / m[2] / "estado.json").is_file():
@@ -690,6 +800,11 @@ class Pedido(BaseHTTPRequestHandler):
                 return self.json(criar_video(d), 201)
             if c == "/api/trabalhos":
                 return self.json(novo_trabalho(d), 201)
+            if c == "/api/pesquisas":
+                return self.json(nova_pesquisa(d), 201)
+            m = re.fullmatch(rf"/api/pesquisas/({ID})/([a-z]+)", c)
+            if m:
+                return self.json(acao_pesquisa(m[1], m[2], d))
             if c == "/api/config":
                 return self.json(salvar_config(d))
             if c == "/api/empresa":

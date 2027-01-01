@@ -81,8 +81,8 @@ function helice() {
 const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function abrirBusca() {
   if (!D || document.querySelector('dialog[open]')) return;
-  const telas = [['painel', 'Painel', 'Produção', '#/'], ['novo', 'Novo vídeo', 'Produção', '#/novo'], ['equipe', 'Equipe', 'Marketing', '#/equipe'], ['empresa', 'Empresa', 'Conta', '#/empresa'], ['ajustes', 'Ajustes', 'Conta', '#/ajustes'], ['maquina', 'Começo guiado', 'Conta', '#/inicio']].map(x => ['Ir para', ...x]);
-  const tudo = [...D.videos.map(v => ['Vídeos', 'novo', v.titulo, v.formato === 'longo' ? 'YouTube' : 'curto', '#/video/' + v.id]), ...D.trabalhos.map(t => ['Trabalhos', 'equipe', t.titulo, SIT[t.situacao], '#/equipe/' + t.id])];
+  const telas = [['painel', 'Painel', 'Produção', '#/'], ['novo', 'Novo vídeo', 'Produção', '#/novo'], ['busca', 'Concorrentes', 'Produção', '#/concorrentes'], ['equipe', 'Equipe', 'Marketing', '#/equipe'], ['empresa', 'Empresa', 'Conta', '#/empresa'], ['ajustes', 'Ajustes', 'Conta', '#/ajustes'], ['maquina', 'Começo guiado', 'Conta', '#/inicio']].map(x => ['Ir para', ...x]);
+  const tudo = [...D.videos.map(v => ['Vídeos', 'novo', v.titulo, v.formato === 'longo' ? 'YouTube' : 'curto', '#/video/' + v.id]), ...D.pesquisas.map(p => ['Concorrentes', 'busca', p.nome, `${p.ideias} ideias`, '#/concorrentes/' + p.id]), ...D.trabalhos.map(t => ['Trabalhos', 'equipe', t.titulo, SIT[t.situacao], '#/equipe/' + t.id])];
   let res = [], sel = 0;
   const vai = r => { if (!r) return; dlg.close(); location.hash = r[4]; };
   const lista = h('div.achados', {role: 'listbox', id: 'achados', 'aria-label': 'Resultados'});
@@ -94,7 +94,7 @@ function abrirBusca() {
       return [...t, h('button', {type: 'button', id: 'achado' + i, role: 'option', tabIndex: -1, onmousemove: () => { if (sel !== i) { sel = i; marca(); } }, onclick: () => vai(r)}, icone(r[1]), h('span', {}, r[2]), h('small', {}, r[3]))]; }));
     if (!res.length) lista.append(h('p.vazio', {}, 'Nada com esse nome.')); marca();
   };
-  const campo = h('input', {type: 'search', placeholder: 'Buscar vídeo, trabalho ou tela', 'aria-label': 'Buscar', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'achados', oninput: procura, onkeydown: e => {
+  const campo = h('input', {type: 'search', placeholder: 'Buscar vídeo, pesquisa, trabalho ou tela', 'aria-label': 'Buscar', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'achados', oninput: procura, onkeydown: e => {
     if (e.key === 'ArrowDown') sel = Math.min(sel + 1, res.length - 1); else if (e.key === 'ArrowUp') sel = Math.max(sel - 1, 0); else if (e.key === 'Enter') { e.preventDefault(); return vai(res[sel]); } else return;
     e.preventDefault(); marca(); }});
   const dlg = h('dialog.busca', {'aria-label': 'Busca', onclick: e => { if (e.target === dlg) dlg.close(); }, onclose: () => dlg.remove()}, h('div.busca-campo', {}, icone('busca'), campo, h('kbd', {}, 'esc')), lista);

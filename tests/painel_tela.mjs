@@ -41,6 +41,15 @@ andar(p1, 'copy'); const p2 = nova('Três perguntas antes de contratar'); andar(
 const tr = py(Q, 'novo', 'Lançamento da mentoria').match(/trabalhos\/(\S+)/)[1];
 fs.writeFileSync(`${RAIZ}/trabalhos/${tr}/anuncios.md`, '# Anúncios\n\n| Título | Texto |\n|---|---|\n| <img src=x onerror=alert(1)> | **Oi** |\n'); py(Q, 'registrar', tr, 'copywriter-de-anuncios', '5 anúncios', '--arquivo', 'anuncios.md'); py(Q, 'perguntar', tr, 'copywriter-de-anuncios', 'Qual o preço da mentoria?');
 
+// uma pesquisa pronta, com miniaturas, e um vídeo com duas capas (cores lisas: nada de terceiros no teste)
+const PQ = '2026-12-31-clinicas-que-vendem', pp2 = `${RAIZ}/pesquisas/${PQ}/`; fs.mkdirSync(pp2 + 'capas', {recursive: true}); fs.mkdirSync(pp2 + 'falas');
+const cor = (c, t, f) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `color=c=${c}:s=${t}`, '-frames:v', '1', f]);
+const vids = ['teal', 'maroon', 'navy', 'olive', 'purple', 'gray'].map((c, n) => { const id = `video00000${n}`; cor(c, '320x480', `${pp2}capas/${id}.jpg`); return {id, rede: 'youtube', conta: '@clinicas', titulo: ['Ele esperou três horas pela resposta', 'O erro que esvazia a agenda', 'Quanto custa um paciente perdido', 'A mensagem que traz o paciente de volta', 'Três frases para a recepção', 'Agenda cheia em janeiro'][n], views: 90000 - n * 9000, nota: n === 5 ? 140 : 9 - n, anuncio: n === 5, duracao: 40, url: 'https://www.youtube.com/shorts/' + id, fala: n !== 4, capa: true}; });
+fs.writeFileSync(pp2 + 'analise.md', '## O que se repete\n- Abre com a cena do paciente esperando.\n'); fs.writeFileSync(pp2 + 'pesquisa.json', JSON.stringify({id: PQ, nome: '@clinicas', tema: '', perfis: [{rede: 'youtube', conta: '@clinicas', url: 'https://www.youtube.com/@clinicas', lidos: 48, mediana: 10000}], formato: 'reel', quantos: 10, situacao: 'pronta', passo: '', erro: '', avisos: [], videos: vids, criado: new Date().toISOString(), atualizado: new Date().toISOString(),
+  ideias: [['Três horas sem resposta', 'O paciente chamou às nove. Você viu ao meio-dia.'], ['O paciente que voltou', 'Uma mensagem trouxe ela de volta.'], ['A recepção que vende', 'Troque uma frase na recepção.']].map(([titulo, gancho], i) => ({n: i + 1, titulo, gancho, porque: 'O original abre numa cena que o dono vive toda semana, e isso vale para qualquer clínica.', pedido: 'Mostrar que demora perde paciente e pedir para comentar AGENDA.', referencias: [vids[i].id], producao: null}))}));
+fs.mkdirSync(pasta(p3) + 'capas'); ['teal', 'maroon'].forEach((c, n) => cor(c, '1080x1920', `${pasta(p3)}capas/capa-${n + 1}.jpg`)); fs.writeFileSync(pasta(p3) + 'capas/capas.json', JSON.stringify({opcoes: [1, 2].map(n => ({n, arquivo: `capa-${n}.jpg`, ia: n === 1 ? 'antigravity' : 'chatgpt', texto: 'VEJA ANTES'})), escolhida: 1, gerando: null, erro: ''}));
+fs.writeFileSync(RAIZ + '/yt', '#!/bin/sh\nsleep 4\n'); fs.chmodSync(RAIZ + '/yt', 0o755); env.AGENCY_YTDLP = RAIZ + '/yt';
+
 const srv = spawn('python3', [REPO + '/painel/servidor.py', '--porta', '0', '--sem-abrir'], {env});
 const url = await new Promise(r => srv.stdout.on('data', d => { const m = String(d).match(/http:\S+/); if (m) r(m[0]); }));
 const chrome = process.env.CHROME || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
@@ -56,7 +65,7 @@ const midia = a => a.waitForFunction(() => [...document.querySelectorAll('main v
 const foto = async (n, a = pg) => { await a.screenshot({path: `${FOTOS}/${n}.png`, fullPage: true}); };
 const clicar = async t => { const b = await pg.evaluateHandle(x => [...document.querySelectorAll('main button, main a, main summary')].find(e => e.textContent.trim().startsWith(x) && e.offsetParent), t); if (!b.asElement()) throw new Error('não achei: ' + t); await b.asElement().click(); await espera(250); };
 const sobra = async (n, l, a = pg) => { const s = await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(s <= 0, `${n} cabe em ${l}px${s > 0 ? ` (sobram ${s}px)` : ''}`); };
-const TELAS = [['videos', '#/'], ['inicio', '#/inicio'], ['novo', '#/novo'], ['copy', '#/video/' + p1], ['roteiro', '#/video/' + p2], ['pronto', '#/video/' + p3], ['equipe', '#/equipe'], ['trabalho', '#/equipe/' + tr], ['empresa', '#/empresa'], ['ajustes', '#/ajustes']];
+const TELAS = [['videos', '#/'], ['inicio', '#/inicio'], ['novo', '#/novo'], ['copy', '#/video/' + p1], ['roteiro', '#/video/' + p2], ['pronto', '#/video/' + p3], ['concorrentes', '#/concorrentes'], ['pesquisa', '#/concorrentes/' + PQ], ['equipe', '#/equipe'], ['trabalho', '#/equipe/' + tr], ['empresa', '#/empresa'], ['ajustes', '#/ajustes']];
 try {
   // as três rodadas só leem o painel: um navegador para cada, ao mesmo tempo (em aba de fundo o Chrome não carrega vídeo)
   const rodada = async (pre, tema, vista) => {
@@ -109,6 +118,14 @@ try {
   await pg.click('#g2'); await espera(4500); ok((await pg.$eval('#cp', e => e.value)).includes('noventa'), 'o texto digitado não some com a atualização automática');
   await clicar('Salvar, aprovar'); ok(await tem('Agora: roteiro'), 'edita e aprova num clique'); ok(JSON.parse(fs.readFileSync(pasta(p1) + 'estado.json')).escolhas.gancho === 2, 'gancho escolhido foi gravado'); ok(abriu().includes(`abrir claude '/comecar ${p1}'`), 'aprovar já abre a IA do roteiro');
   await clicar('Quem faz cada parte'); await pg.click('input[name=ia-roteiro][value=antigravity]'); ok(await tem('Continuar no Antigravity'), 'troca a IA do roteiro num vídeo aberto');
+
+  // concorrentes: recusa, lê, mostra que parou; e da ideia ao vídeo
+  await ir('#/concorrentes'); await clicar('Procurar o que deu certo'); ok(await tem('Cole pelo menos um perfil'), 'concorrentes: sem perfil nem tema, avisa');
+  await pg.type('#perfil0', 'https://www.youtube.com/@canal'); await clicar('Procurar o que deu certo'); ok(await tem('Lendo os perfis'), 'concorrentes: começa a ler sozinho'); await foto('pesquisa-lendo'); ok(await pg.waitForFunction(() => document.querySelector('main').innerText.includes('Tentar de novo'), {timeout: 25000}).then(() => true, () => false), 'concorrentes: leitura que falha avisa e deixa repetir');
+  await ir('#/concorrentes/' + PQ); ok(await pg.$$eval('.ref img', l => l.length === 6 && l.every(i => i.naturalWidth > 0)), 'pesquisa mostra as miniaturas'); ok(await tem('Parece anúncio pago'), 'pesquisa marca o que parece anúncio');
+  await pg.click('.ideia:nth-child(1) input'); await pg.click('.ideia:nth-child(3) input'); await espera(4500); ok(await pg.$$eval('.ideia input:checked', l => l.length) === 2, 'ideias marcadas ficam marcadas com a atualização automática'); await clicar('Criar 2 vídeos'); await espera(900);
+  ok(await pg.$$eval('.ideia.feita', l => l.length) === 2 && await tem('Abrir o vídeo'), 'duas ideias viram dois vídeos'); await foto('pesquisa-criada'); await clicar('Abrir o vídeo'); await espera(500); ok(await tem('Nasceu dos concorrentes'), 'o vídeo aponta a pesquisa de onde veio');
+  await ir('#/video/' + p3); await pg.click('.capas .opcao:nth-child(2) input'); await espera(500); ok(JSON.parse(fs.readFileSync(pasta(p3) + 'capas/capas.json')).escolhida === 2 && fs.existsSync(pasta(p3) + 'capa.jpg'), 'clicar na outra capa troca a capa do vídeo');
 
   await ir('#/video/' + p3); ok(await pg.$eval('.saida video', v => v.duration > 5), 'vídeo final toca na página');
   await ir('#/equipe/' + tr); await clicar('anuncios.md'); fs.writeFileSync(`${RAIZ}/trabalhos/${tr}/pagina.html`, '<p>oi</p>'); ok(await pg.waitForFunction(() => [...document.querySelectorAll('main a')].some(a => a.href.endsWith('pagina.html')), {timeout: 6000}).then(() => true, () => false), 'página do trabalho ganha link'); ok(!(await pg.$('main .md img')) && await tem('<img src=x'), 'HTML num arquivo aparece como texto'); await pg.type('.agora textarea', 'Noventa por mês'); await clicar('Responder'); await espera(500);

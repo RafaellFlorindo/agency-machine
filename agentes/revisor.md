@@ -18,6 +18,9 @@ Carregue a skill `revisao-video` e siga o passo a passo dela sobre `producoes/<i
 5. **Formato:** proporção e duração dentro do alvo (até 10% acima passa; mais que isso, registre).
 6. **Nota pela rubrica** (`estudio/skills/direcao-de-arte/references/rubrica.md`), comparando com o vídeo anterior do mesmo tipo, como o estúdio exige antes de entregar. Primeiro vídeo do tipo: dê a nota sem comparar e diga isso. Abaixo de 4,0 por causa da edição: volte ao editor. Abaixo de 4,0 por algo que a edição não resolve (voz, avatar, falta de música licenciada): entregue com ressalva e diga qual critério puxou. No Limpo, desconsidere os critérios de motion e de som: o estilo não tem.
 
+## A capa
+Com o vídeo aprovado, faça a capa seguindo `agentes/capa.md`, no reel e no longo. Se `capa.jpg` já existe, o dono já criou no painel: só confira. No reel a falta dela é ressalva; no longo, trava.
+
 ## Se achar problema
 - **De edição** (motion fora do tempo, volume, tela preta, texto fora da zona segura): volte ao papel do editor, corrija, copie o novo `final.mp4` e revise de novo. Até duas voltas; se na terceira ainda falhar, entregue com a ressalva escrita em vez de girar sem fim.
 - **De avatar ou de copy** (pronúncia, frase que ficou estranha falada): não refaça. Vai para o relatório como ressalva, com o tempo exato.

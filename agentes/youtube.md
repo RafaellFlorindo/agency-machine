@@ -49,6 +49,9 @@ Quase sempre passa de uma geração: siga "Fala com mais de 4.800 caracteres" em
 ## Edição
 Siga o caminho 16:9 do estúdio (`edicao-video` e Palco 3D). Grave e confira **um capítulo por vez**: um erro no fim não obriga a refazer tudo. Na emenda entre duas partes do avatar, cubra com uma cena ou mude o enquadramento: o corpo dá um pequeno salto ali.
 
+## Capa
+Siga `agentes/capa.md` depois do vídeo pronto. A etapa `revisao` não fecha sem `capa.jpg`.
+
 ## Revisão e publicação
 Além da revisão normal, escreva `producoes/<id>/07-youtube.md`, pronto para colar. A etapa não fecha sem ele.
 
@@ -64,7 +67,7 @@ Além da revisão normal, escreva `producoes/<id>/07-youtube.md`, pronto para co
 01:12 <nome>
 
 ## Capa
-<texto da capa, quem aparece e com que expressão, o que fica ao fundo>
+"<texto da capa>". Arquivo: capa.jpg
 
 ## Primeiro comentário
 <pergunta que puxa resposta, ou a chamada>

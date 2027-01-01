@@ -9,7 +9,9 @@
   "ias": {
     "copy": "chatgpt",
     "roteiro": "claude",
-    "equipe": "claude"
+    "equipe": "claude",
+    "capa": "antigravity",
+    "pesquisa": "claude"
   },
   "avatar_padrao": "0c5f49c0eef04e42ae216db3fa87a343",
   "voz_padrao": "6159bbf7084c43ee8910117dc6975d5c",

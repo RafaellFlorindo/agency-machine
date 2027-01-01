@@ -115,7 +115,8 @@ class TestEsteira(Base):
         self.assertEqual(self.rodar("concluir", "edicao"), 1)
         self.rodar("anotar", "projeto_estudio=estudio/projetos/2027-01-htc-x"); self.video("final.mp4")
         self.assertEqual(self.rodar("concluir", "edicao"), 0)
-        self.escrever("06-revisao.md"); self.escrever("07-youtube.md"); self.assertEqual(self.rodar("concluir", "revisao"), 0)
+        self.escrever("06-revisao.md"); self.escrever("07-youtube.md"); self.assertEqual(self.rodar("concluir", "revisao"), 1)  # longo não fecha sem capa
+        self.escrever("capa.jpg"); self.assertEqual(self.rodar("concluir", "revisao"), 0)
         self.assertEqual(self.estado()["situacao"], "concluida")
         self.assertEqual(self.rodar("status", "--json"), 0)  # sem produção aberta não quebra
 
@@ -214,7 +215,8 @@ class QuemFaz(unittest.TestCase):
             (p / v).write_bytes(b"0" * 60000)
         self.assertEqual([self.m("concluir", e, ia="claude")[0] for e in ("avatar", "edicao")], [0, 0])
         c, s = self.m("concluir", "revisao", ia="claude"); self.assertEqual(c, 1); self.assertIn("07-youtube.md", s)
-        (p / "07-youtube.md").write_text("## Título"); self.assertEqual(self.m("concluir", "revisao", ia="claude")[0], 0)
+        (p / "07-youtube.md").write_text("## Título"); self.assertIn("capa.jpg", self.m("concluir", "revisao", ia="claude")[1])
+        (p / "capa.jpg").write_bytes(b"x"); self.assertEqual(self.m("concluir", "revisao", ia="claude")[0], 0)
 
 
 class Partes(unittest.TestCase):

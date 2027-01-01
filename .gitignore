@@ -37,6 +37,14 @@ estado.json.tmp
 .trava
 .DS_Store
 
+# concorrentes: vídeos e falas de terceiros, e a lista de quem você acompanha
+pesquisas/
+producoes/*/material/referencias.md
+
+# capas: têm o rosto de quem fala
+producoes/*/capas/
+producoes/*/capa.jpg
+
 # painel: fotos e vozes de pessoas reais ficam só na máquina
 painel/fotos/*
 !estilos/previas/*.mp4

@@ -7,7 +7,7 @@ mesmo arquivo e continua de onde a anterior parou.
 
 Uso:
   python3 maquina.py nova "Título do vídeo" [--marca htc] [--formato reel|longo] [--duracao 45] [--pedido "as palavras do dono"]
-  python3 maquina.py escolher estilo=palco3d avatar_id=... voice_id=... legenda=sim|nao gancho=1 ia_copy=chatgpt ia_roteiro=claude [-p ID]
+  python3 maquina.py escolher estilo=palco3d avatar_id=... voice_id=... legenda=sim|nao gancho=1 ia_copy=chatgpt ia_roteiro=claude ia_capa=antigravity [-p ID]
   python3 maquina.py status [--json] [-p ID]
   python3 maquina.py lista
   python3 maquina.py concluir <etapa> [-p ID]
@@ -26,6 +26,7 @@ import json
 import os
 import re
 import sys
+import threading
 import unicodedata
 from datetime import datetime
 from pathlib import Path
@@ -46,6 +47,7 @@ ETAPAS = {
 ORDEM = list(ETAPAS)
 AVATAR = "avatar/avatar.mp4"
 FINAL = "final.mp4"
+CAPA = "capa.jpg"  # a thumbnail, feita pelo scripts/capa.py
 YOUTUBE = "07-youtube.md"  # título, descrição e capítulos: só no vídeo longo
 MIN_VIDEO = 50_000  # bytes: abaixo disso o download falhou (página de erro, arquivo cortado)
 
@@ -55,10 +57,14 @@ PADRAO = {"marca_padrao": None, "formato_padrao": "reel", "duracao_padrao_s": 45
 IAS = {"claude": "Claude", "chatgpt": "ChatGPT", "antigravity": "Antigravity"}
 # parte que o dono pode entregar a qualquer IA -> etapas dela. O resto (HeyGen, edição, revisão) é sempre do Claude.
 PARTES = {"copy": ("briefing", "copy"), "roteiro": ("roteiro",)}
+IAS_CAPA = ("antigravity", "chatgpt")  # quem cria imagem; a primeira é o padrão. A capa não é etapa: o scripts/capa.py chama a IA
 
 
 class Erro(Exception):
     pass
+
+
+_COM_TRAVA = threading.local()
 
 
 @contextlib.contextmanager
@@ -69,9 +75,16 @@ def trava(raiz: Path | None = None):
     except ImportError:  # Windows: segue sem trava
         yield
         return
+    if getattr(_COM_TRAVA, "sim", False):  # quem já está com a trava não espera por si mesmo
+        yield
+        return
     with open((raiz or RAIZ) / ".trava", "w") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
-        yield
+        _COM_TRAVA.sim = True
+        try:
+            yield
+        finally:
+            _COM_TRAVA.sim = False
 
 
 def agora() -> str:
@@ -91,7 +104,8 @@ def estilos() -> list[dict]:
 
 def ia_da_parte(parte: str, ias: dict | None = None) -> str:
     c = config()
-    return next((x for x in ((ias or {}).get(parte), (c.get("ias") or {}).get(parte), c.get("ia")) if x in IAS), "claude")
+    pode, padrao = (IAS_CAPA, IAS_CAPA[0]) if parte == "capa" else (IAS, "claude")
+    return next((x for x in ((ias or {}).get(parte), (c.get("ias") or {}).get(parte), c.get("ia")) if x in pode), padrao)
 
 
 def ia_da_etapa(estado: dict, etapa: str | None) -> str:
@@ -221,6 +235,8 @@ def faltas(pasta: Path, estado: dict, etapa: str) -> list[str]:
         f.append(f"vídeo {FINAL}")
     if etapa == "revisao" and estado["formato"] == "longo" and not (pasta / YOUTUBE).is_file():
         f.append(f"arquivo {YOUTUBE} (título, descrição, capítulos e capa)")
+    if etapa == "revisao" and estado["formato"] == "longo" and not (pasta / CAPA).is_file():
+        f.append(f"a capa {CAPA} (python3 scripts/capa.py gerar {estado['id']})")
     return f
 
 
@@ -272,7 +288,7 @@ def cmd_nova(a) -> None:
         "duracao_alvo_s": a.duracao or c["duracao_padrao_s"],
         "situacao": "em_andamento",
         "portoes": list(c["portoes"]),
-        "ias": {p: ia_da_parte(p, getattr(a, "ias", None)) for p in PARTES},
+        "ias": {p: ia_da_parte(p, getattr(a, "ias", None)) for p in (*PARTES, "capa")},
         "criado_em": agora(),
         "etapas": {n: {"status": "pendente"} for n in ORDEM},
         "dados": {},
@@ -298,7 +314,7 @@ def cmd_status(a) -> None:
         print(json.dumps({"producao": estado["id"], "pasta": str(pasta.relative_to(RAIZ)), "titulo": estado["titulo"],
                           "pedido": estado.get("pedido", ""), "marca": estado["marca"], "formato": estado["formato"], "proporcao": estado["proporcao"],
                           "duracao_alvo_s": estado["duracao_alvo_s"], "situacao": estado["situacao"],
-                          "portoes": estado["portoes"], "escolhas": escolhas(estado), "ias": {n: ia_da_etapa(estado, n) for n in ORDEM}, "dados": estado.get("dados", {}),
+                          "portoes": estado["portoes"], "escolhas": escolhas(estado), "ias": {**{n: ia_da_etapa(estado, n) for n in ORDEM}, "capa": ia_da_parte("capa", estado.get("ias"))}, "tem_capa": (pasta / CAPA).is_file(), "dados": estado.get("dados", {}),
                           "etapas": {n: estado["etapas"][n]["status"] for n in ORDEM},
                           "proxima": prox, "outras_abertas": outras}, ensure_ascii=False, indent=2))
         return
@@ -443,8 +459,13 @@ def cmd_escolher(a) -> None:
         k, v = (x.strip() for x in par.split("=", 1))
         if k.startswith("ia_"):
             parte = k[3:]
+            if parte == "capa":
+                if v not in IAS_CAPA:
+                    raise Erro("A capa é feita pelo Gemini (antigravity) ou pelo ChatGPT.")
+                estado.setdefault("ias", {})["capa"] = v
+                continue
             if parte not in PARTES:
-                raise Erro("Só copy e roteiro trocam de IA. HeyGen, edição e revisão são sempre do Claude.")
+                raise Erro("Só copy, roteiro e capa trocam de IA. HeyGen, edição e revisão são sempre do Claude.")
             if v not in IAS:
                 raise Erro("IA é claude, chatgpt ou antigravity")
             if v == ia_da_etapa(estado, parte):
@@ -454,7 +475,7 @@ def cmd_escolher(a) -> None:
             estado.setdefault("ias", {})[parte] = v
             continue
         if k not in ("estilo", "avatar_id", "avatar_nome", "voice_id", "legenda", "gancho"):
-            raise Erro(f"'{k}' não é uma escolha. Use: estilo, avatar_id, avatar_nome, voice_id, legenda, gancho, ia_copy, ia_roteiro")
+            raise Erro(f"'{k}' não é uma escolha. Use: estilo, avatar_id, avatar_nome, voice_id, legenda, gancho, ia_copy, ia_roteiro, ia_capa")
         if v == str(e.get(k, "")):
             continue
         if k in ("avatar_id", "avatar_nome", "voice_id") and estado.get("dados", {}).get("heygen_video_id"):
