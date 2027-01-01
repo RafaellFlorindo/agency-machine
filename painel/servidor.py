@@ -48,6 +48,7 @@ WEB = REPO / "painel" / "web"
 FOTOS = REPO / "painel" / "fotos"
 ID = r"\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,60}"
 TRAVA = threading.Lock()  # rodar() desvia a saída padrão do processo inteiro: um pedido por vez
+ABRINDO = threading.Lock()
 LIMITE = 1_000_000
 LIMITE_ARQUIVO = 8_000_000  # lista de contatos: até 1,8 MB na tela, que crescem ao virar JSON
 PRODUTO = RAIZ == REPO  # só o painel principal cuida da versão da máquina
@@ -99,10 +100,13 @@ def limpar_ias(d, validas) -> dict:
 
 
 def achar(prog: str) -> str | None:
-    """O painel pode ter aberto antes da instalação: procura também onde os instaladores põem os programas."""
-    lugares = [os.environ.get("PATH", ""), str(Path.home() / ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"]
+    """O painel pode ter aberto antes da instalação: procura também onde os instaladores põem os programas.
+    O que ele acha aqui os scripts que ele chama também precisam achar, então o lugar entra no PATH do painel."""
+    tem = os.environ.get("PATH", "").split(os.pathsep)
+    lugares = [str(Path.home() / ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"]
     lugares += [str(p) for p in sorted((Path.home() / ".nvm/versions/node").glob("*/bin"), reverse=True)]
-    return shutil.which(prog, path=os.pathsep.join(lugares))
+    os.environ["PATH"] = os.pathsep.join(tem + [x for x in lugares if x not in tem])
+    return shutil.which(prog)
 
 
 def perguntar(prog: str, *args: str) -> tuple[int, str]:
@@ -129,16 +133,21 @@ def situacao_ia(i: dict) -> dict:
     return d
 
 
+def estudio_pronto(fer: Path) -> bool:
+    """O Python do estúdio existe antes dos pacotes: se a internet cair no meio, ainda não está pronto."""
+    return any(all((p / x).is_dir() for x in ("faster_whisper", "cv2", "numpy", "PIL")) for p in (fer / ".venv").glob("lib/python*/site-packages"))
+
+
 def situacao_maquina() -> dict:
     fer = REPO / "estudio" / ".ferramentas"
-    chrome = any(Path(c).exists() for c in ("/Applications/Google Chrome.app", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser")) or bool(os.environ.get("CHROME"))
+    chrome = any(Path(c).exists() for c in ("/Applications/Google Chrome.app", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser")) or bool(os.environ.get("CHROME")) or Path(texto(fer / "chrome.txt").strip() or "/nada").is_file()
     with ThreadPoolExecutor(len(IAS)) as ex:
         ias = list(ex.map(situacao_ia, IAS))
     return {"ias": ias, "ferramentas": [
         {"nome": "FFmpeg", "para": "cortar e juntar vídeo", "ok": bool(achar("ffmpeg"))},
         {"nome": "Node", "para": "gravar as cenas", "ok": bool(achar("node"))},
         {"nome": "Chrome", "para": "desenhar as cenas", "ok": chrome},
-        {"nome": "Estúdio de edição", "para": "transcrever, montar e revisar", "ok": (fer / "node_modules" / "puppeteer-core").exists() and (fer / ".venv" / "bin" / "python").exists()}]}
+        {"nome": "Estúdio de edição", "para": "transcrever, montar e revisar", "ok": (fer / "node_modules" / "puppeteer-core").exists() and estudio_pronto(fer)}]}
 
 
 def catalogo() -> dict:
@@ -311,7 +320,8 @@ def perfil() -> dict:
 
 def salvar_perfil(d: dict) -> None:
     arq = RAIZ / "empresa" / "perfil.md"
-    md = texto(arq)
+    arq.parent.mkdir(parents=True, exist_ok=True)
+    md = texto(arq) or texto(REPO / "equipe" / "modelo" / "perfil.md")
     if versao(md) != d.get("versao"):
         raise Recusa("O perfil mudou enquanto você editava (o Claude pode ter gravado). Copie o que escreveu e recarregue a página.", 409)
     mudancas = d.get("campos")
@@ -558,7 +568,7 @@ def abrir(d: dict) -> dict:
     resto = f"abrir {ia['id']} {shlex.quote(frase)}" if frase else "ferramentas" if acao == "ferramentas" else f"{acao} {ia['id']}"
     linha = f"cd {shlex.quote(str(CASA))} && bash scripts/ia.sh {resto}"
     if acao == "tudo":  # as outras IAs em uso só precisam de programa e conta
-        linha += "".join(f" && bash scripts/ia.sh instalar {x}" for x in sorted(set(partes().values()) - {"claude"}))
+        linha += "".join(f" {x}" for x in sorted(set(partes().values()) - {"claude"}))
     prog = comando_abrir()
     if not prog or d.get("so_comando"):
         return {"comando": linha, "aberto": False, "ia": ia["id"]}
@@ -627,8 +637,9 @@ def acao_pesquisa(ident: str, acao: str, d: dict) -> dict:
                 continue
             dados = {"pedido": i["pedido"] + "\n\nGancho sugerido: " + i["gancho"], "titulo": i["titulo"], "formato": p["formato"], "ias": {k: v for k, v in partes().items() if k in (*maquina.PARTES, "capa")}}
             dados["duracao"] = conf["duracao_padrao_s"] if p["formato"] == conf["formato_padrao"] else (480 if p["formato"] == "longo" else 45)
-            if any(a["id"] == conf.get("avatar_padrao") for a in catalogo()["avatares"]):
-                dados.update(avatar_id=conf["avatar_padrao"], voice_id=conf.get("voz_padrao") or "")
+            cat = catalogo()
+            if any(a["id"] == conf.get("avatar_padrao") for a in cat["avatares"]):  # voz apagada no HeyGen: fica a do avatar
+                dados.update(avatar_id=conf["avatar_padrao"], voice_id=next((v["id"] for v in cat["vozes"] if v["id"] == conf.get("voz_padrao")), ""))
             novo = criar_video(dados)["id"]
             rodar(maquina.cmd_anotar, producao=novo, pares=[f"pesquisa={ident}"])
             (clientes if p["modo"] == "google" else concorrentes).material(p, i, maquina.PRODUCOES / novo / "material")
@@ -824,14 +835,16 @@ class Pedido(BaseHTTPRequestHandler):
         if not isinstance(d, dict):
             raise Recusa("Não entendi o pedido.")
         c = urlsplit(self.path).path
+        # estes esperam o Mac ou outro painel responder e não gravam nada: não podem segurar os outros
+        if c in ("/api/abrir", "/api/empresas/abrir"):
+            with ABRINDO:
+                return self.json(abrir(d) if c == "/api/abrir" else {"url": empresas.abrir(str(d.get("id") or ""))})
         with TRAVA, maquina.trava():
             if c == "/api/videos":
                 return self.json(criar_video(d), 201)
             if c == "/api/empresas":
                 nova = empresas.criar(str(d.get("nome") or ""))
                 return self.json(dict(nova, url=empresas.abrir(nova["id"])), 201)
-            if c == "/api/empresas/abrir":
-                return self.json({"url": empresas.abrir(str(d.get("id") or ""))})
             if c == "/api/atualizar":
                 return self.json(trazer_versao())
             if c == "/api/trabalhos":
@@ -848,8 +861,6 @@ class Pedido(BaseHTTPRequestHandler):
             if c == "/api/empresa":
                 salvar_perfil(d)
                 return self.json(perfil())
-            if c == "/api/abrir":
-                return self.json(abrir(d))
             m = re.fullmatch(rf"/api/(videos|trabalhos)/({ID})/([a-z]+)", c)
             if m:
                 return self.json(acao_video(m[2], m[3], d) if m[1] == "videos" else acao_trabalho(m[2], m[3], d))

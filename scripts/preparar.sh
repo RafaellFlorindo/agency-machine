@@ -8,6 +8,8 @@
 #   - ligar skills em ~/.claude/skills (aqui elas são do projeto, em .claude/skills);
 #   - nada de voz local: quem fala é o avatar do HeyGen.
 set -e
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+for d in "$HOME"/.nvm/versions/node/*/bin; do [ -d "$d" ] && PATH="$PATH:$d"; done
 cd -P "$(dirname "$0")/.."; cd estudio; E="$PWD"   # -P: chamado de empresas/<id>/, instala na máquina, não na empresa
 ok() { echo "  ok    $1"; }; falta() { echo "  FALTA $1"; FALTOU=1; }
 FALTOU=0
@@ -29,7 +31,7 @@ done
 echo "Node (gravação das cenas):"
 mkdir -p .ferramentas
 [ -f .ferramentas/package.json ] || echo '{"private":true,"dependencies":{"hyperframes":"0.8.140","playwright-core":"^1.63.0","puppeteer-core":"^23.11.1"}}' > .ferramentas/package.json
-(cd .ferramentas && npm install --silent --no-audit --no-fund) && ok "hyperframes, playwright-core, puppeteer-core"
+(cd .ferramentas && npm install --silent --no-audit --no-fund) && ok "hyperframes, playwright-core, puppeteer-core" || falta "pacotes do Node (confira a internet e rode de novo)"
 [ -d .ferramentas/node_modules/world-atlas ] || (cd .ferramentas && npm install --silent --no-audit --no-fund d3-geo@3.1.1 topojson-client@3.1.0 world-atlas@2.0.2)
 
 echo "Navegador:"
@@ -53,7 +55,7 @@ echo "Python (transcrição e revisão):"
 V=.ferramentas/.venv/bin/python
 [ -x "$V" ] || $PY -m venv .ferramentas/.venv
 # av 19 tirou o metadata_errors que o faster-whisper 1.2 passa ao abrir o áudio: fica abaixo do 17 (mesma trava do instalar.sh)
-"$V" -m pip install -q --disable-pip-version-check faster-whisper "av<17" numpy opencv-python-headless pillow && ok "faster-whisper, numpy, opencv, pillow"
+"$V" -m pip install -q --disable-pip-version-check faster-whisper "av<17" numpy opencv-python-headless pillow && ok "faster-whisper, numpy, opencv, pillow" || falta "pacotes do Python (confira a internet e rode de novo)"
 
 echo "Recorte de pessoa (palavra atrás da cabeça):"
 # --no-deps: o mediapipe puxaria outro OpenCV por cima do que já está instalado

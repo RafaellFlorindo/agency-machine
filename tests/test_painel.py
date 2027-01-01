@@ -254,7 +254,7 @@ class Painel(unittest.TestCase):
             self.assertEqual(self.pedir("POST", "/api/config", {"ias": ruim})[0], 400, ruim)
         self.pedir("POST", "/api/config", {"ias": {"equipe": "chatgpt"}})
         self.assertEqual(self.pedir("GET", "/api/tudo")[1]["partes"], {"copy": "claude", "roteiro": "claude", "capa": "antigravity", "equipe": "chatgpt", "pesquisa": "claude"})
-        self.pedir("POST", "/api/abrir", {"oque": "ia-tudo"}); self.assertTrue(self.abriu.read_text().endswith("ia.sh tudo claude && bash scripts/ia.sh instalar antigravity && bash scripts/ia.sh instalar chatgpt"))
+        self.pedir("POST", "/api/abrir", {"oque": "ia-tudo"}); self.assertTrue(self.abriu.read_text().endswith("ia.sh tudo claude antigravity chatgpt"))
         self.pedir("POST", "/api/config", {"ias": {"equipe": "claude"}})
 
     def test_cada_etapa_abre_a_sua_ia(self):

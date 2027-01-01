@@ -4,13 +4,14 @@
 #   bash scripts/ia.sh instalar claude|chatgpt|antigravity              baixa pelo instalador oficial e faz o login
 #   bash scripts/ia.sh heygen   claude                                  liga a sua conta do HeyGen (só o Claude gera avatar)
 #   bash scripts/ia.sh ferramentas                                      ffmpeg, Node, Chrome e o estúdio de edição
-#   bash scripts/ia.sh tudo     claude                                  tudo acima, em ordem, pulando o que já existe
+#   bash scripts/ia.sh tudo     claude [chatgpt] [antigravity]          tudo acima, em ordem, pulando o que já existe
 cd "$(dirname "$0")/.." || exit 1
 # dentro de empresas/<id>/ tudo trabalha com os dados dessa empresa, e cada IA só ganha as pastas compartilhadas
 outra=""
 if [ -f .empresa ]; then outra="$PWD"; export AGENCY_RAIZ="$PWD"
 elif [ -n "$AGENCY_RAIZ" ] && [ -f "$AGENCY_RAIZ/.empresa" ]; then unset AGENCY_RAIZ; fi   # chamado de uma sessão de outra empresa
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+for d in "$HOME"/.nvm/versions/node/*/bin; do [ -d "$d" ] && PATH="$PATH:$d"; done   # Node instalado pelo nvm
 HEYGEN="https://mcp.heygen.com/mcp/v1"
 acao="$1"; ia="$2"; pedido="$3"
 diz() { printf '\n\033[1m%s\033[0m\n' "$*"; }
@@ -70,7 +71,8 @@ ferramentas() {
     if [ -n "$falta" ]; then
       if ! tem brew; then
         diz "Instalando o Homebrew, que baixa o resto (pede a senha do Mac)"
-        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || morre "O Homebrew não terminou de instalar."
+        t="$(mktemp)"; curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh -o "$t" || { rm -f "$t"; morre "Não consegui baixar o Homebrew. Confira a internet e tente de novo."; }
+        /bin/bash "$t"; r=$?; rm -f "$t"; [ $r = 0 ] || morre "O Homebrew não terminou de instalar."
         hash -r; tem brew || morre "O Homebrew instalou, mas não foi achado. Abra outro terminal e rode de novo."
       fi
       for p in $falta; do
@@ -86,7 +88,12 @@ case "$acao" in
   instalar) instalar ;;
   heygen) heygen ;;
   ferramentas) ferramentas ;;
-  tudo) instalar; ferramentas || morre "As ferramentas de edição não terminaram. O resto já funciona; rode de novo para tentar outra vez."; [ "$ia" != claude ] || heygen ;;
+  tudo)   # cada parte roda à parte: uma que falha não impede as outras, e o aviso do fim diz o que faltou
+    pendente=""; shift
+    for x in "$@"; do IA_NO_MEIO=1 bash scripts/ia.sh instalar "$x" || pendente="$pendente, $x"; done
+    (ferramentas) || pendente="$pendente, ferramentas de edição"
+    [ "$ia" != claude ] || ! tem claude || (heygen) || pendente="$pendente, HeyGen"
+    [ -z "$pendente" ] || morre "Faltou: ${pendente#, }. O resto já funciona. Veja a mensagem acima e clique de novo em Instalar o que falta." ;;
   abrir)
     { tem "$bin" && logada; } || instalar
     export AGENCY_IA="$ia"   # o maquina.py usa para não deixar uma IA fazer a etapa de outra
@@ -108,5 +115,5 @@ case "$acao" in
   *) sed -n '2,8p' "$0"; exit 1 ;;
 esac
 r=$?
-[ $r = 0 ] && diz "Pronto. Pode fechar esta janela e voltar ao painel."
+[ $r = 0 ] && [ -z "$IA_NO_MEIO" ] && diz "Pronto. Pode fechar esta janela e voltar ao painel."
 exit $r

@@ -222,10 +222,12 @@ GANCHO = re.compile(r"^\s*(?:[-*]\s+)?\**([1-3])[.)]\**\s+(.+)$", re.M)
 def em_aberto(copy: str, gancho: int | None = None) -> list[str]:
     """Os [CONFIRMAR: ...] que estão no texto que vai ser dito (copy, ganchos e chamada), sem as notas do fim. Dos ganchos, só conta o escolhido (ou o recomendado)."""
     dito = re.split(r"^## (?:Para o dono decidir|Sobrou)", copy, flags=re.M)[0]
-    linhas = GANCHO.findall(dito)
+    sec = re.search(r"^## *gancho.*?(?=^## |\Z)", dito, re.M | re.S | re.I)  # lista numerada dentro da copy não é gancho
+    ini, fim = sec.span() if sec else (0, len(dito) if not re.search(r"^## *copy", dito, re.M | re.I) else 0)
+    linhas = GANCHO.findall(dito[ini:fim])
     if linhas:
         fica = str(gancho or next((n for n, t in linhas if re.search("recomend", t, re.I)), linhas[0][0]))
-        dito = GANCHO.sub(lambda m: m[0] if m[1] == fica else "", dito)
+        dito = dito[:ini] + GANCHO.sub(lambda m: m[0] if m[1] == fica else "", dito[ini:fim]) + dito[fim:]
     return list(dict.fromkeys(m.strip(" :") for m in re.findall(r"\[CONFIRMAR([^\]]*)\]?", dito)))
 
 
@@ -292,9 +294,16 @@ def cmd_nova(a) -> None:
     if formato not in ("reel", "longo"):
         raise Erro("formato é 'reel' (9:16) ou 'longo' (16:9)")
     ident = f"{datetime.now():%Y-%m-%d}-{slug(a.titulo)}"
-    pasta = PRODUCOES / ident
-    if pasta.exists():
-        raise Erro(f"Já existe: producoes/{ident}. Use outro título ou continue essa.")
+    pasta, n = PRODUCOES / ident, 2
+    while pasta.exists():  # títulos diferentes podem dar a mesma pasta; o mesmo título é pedido repetido
+        try:
+            igual = ler(pasta)["titulo"] == a.titulo
+        except (Erro, OSError, ValueError, KeyError, TypeError):
+            igual = False
+        if igual:
+            raise Erro(f"Já existe: producoes/{pasta.name}. Use outro título ou continue essa.")
+        pasta, n = PRODUCOES / f"{ident}-{n}", n + 1
+    ident = pasta.name
     (pasta / "avatar").mkdir(parents=True)
     estado = {
         "id": ident,
@@ -451,6 +460,8 @@ def cmd_anotar(a) -> None:
             conferir_quem(estado, "avatar")
         if k in CAMPOS_RAIZ:
             if k == "duracao_alvo_s":
+                if not re.fullmatch(r"\d{1,4}", v.strip()) or not 5 <= int(v) <= 3600:
+                    raise Erro("duracao_alvo_s é um número de segundos, de 5 a 3600")
                 v = int(v)
             if k == "formato":
                 if v not in ("reel", "longo"):
@@ -494,7 +505,7 @@ def cmd_escolher(a) -> None:
             continue
         if k not in ("estilo", "avatar_id", "avatar_nome", "voice_id", "legenda", "gancho"):
             raise Erro(f"'{k}' não é uma escolha. Use: estilo, avatar_id, avatar_nome, voice_id, legenda, gancho, ia_copy, ia_roteiro, ia_capa")
-        if v == str(e.get(k, "")):
+        if v == ({True: "sim", False: "nao"}.get(e.get(k)) if k == "legenda" else str(e.get(k, ""))):
             continue
         if k in ("avatar_id", "avatar_nome", "voice_id") and estado.get("dados", {}).get("heygen_video_id"):
             raise Erro("O avatar deste vídeo já foi gerado no HeyGen. Para trocar quem fala, crie outro vídeo.")

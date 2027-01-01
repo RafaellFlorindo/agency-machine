@@ -109,13 +109,19 @@ try {
   if (temAvatar) { await pg.click('.gente .opcao:nth-child(3)'); ok(await pg.$('.tela img'), 'monitor mostra o avatar escolhido'); } await seguir();
   await pg.click('.estilos .opcao:nth-child(3)'); ok(await pg.$eval('main input[type=checkbox]', e => e.checked), 'estilo Limpo liga a legenda');
   ok(await pg.$$eval('.estilos video', v => v.every(x => x.readyState >= 2 && !x.error)), 'as três prévias tocam');
-  await seguir(); await pg.click('input[name=ia-copy][value=claude]'); await foto('novo-conferir'); await seguir(); ok(await tem('Pronto para começar'), 'cria e abre a página do vídeo');
+  await seguir(); await pg.$eval('.resposta details', e => { e.open = true; }); await pg.click('input[name=ia-copy][value=antigravity]'); ok(await pg.$eval('.resposta details', e => e.open) && await pg.$eval('.pe .forte', e => e.textContent.includes('no Antigravity')) && await pg.evaluate(() => document.activeElement.name === 'ia-copy'), 'conferir: trocar a IA muda o botão sem fechar as opções nem perder o foco');
+  await pg.click('input[name=ia-copy][value=claude]'); await foto('novo-conferir'); await seguir(); ok(await tem('Pronto para começar'), 'cria e abre a página do vídeo');
   const id = (await pg.url()).split('/').pop(), est = () => JSON.parse(fs.readFileSync(pasta(id) + 'estado.json'));
   ok(est().escolhas.estilo === 'limpo' && (!temAvatar || !!est().escolhas.avatar_id), 'avatar e edição gravados no estado');
   await espera(500); ok(abriu().endsWith(`ia.sh abrir claude '/comecar ${id}'`), 'criar já abre a IA da copy na produção certa');
   await clicar('Avatar e edição'); await pg.click('details .estilos .opcao:nth-child(2)'); await clicar('Salvar escolhas'); await espera(500); ok(est().escolhas.estilo === 'painel-editorial', 'troca a edição depois de criado');
   fs.writeFileSync(pasta(id) + '01-briefing.md', '# B\n\ntexto'); py(M, 'concluir', 'briefing', '-p', id); ok(await tem('Agora: copy'), 'a página acompanha sozinha quando o Claude avança');
 
+  // só trocar o começo não pode prender ninguém: dá para voltar atrás e dá para pedir mudança
+  const reserva = fs.mkdtempSync(path.join(os.tmpdir(), 'copia-')); fs.cpSync(pasta(p1), reserva, {recursive: true}); await ir('#/video/' + p1);
+  await pg.click('#g2'); await clicar('Pedir mudança'); await pg.type('#mot', 'Mais curto'); await clicar('Enviar pedido'); await espera(600); ok(JSON.parse(fs.readFileSync(pasta(p1) + 'estado.json')).etapas.copy.status === 'pendente', 'trocar o começo não impede de pedir mudança');
+  fs.cpSync(reserva, pasta(p1), {recursive: true}); fs.rmSync(reserva, {recursive: true}); await ir('#/inicio'); await ir('#/video/' + p1); await tem('Leia a copy e aprove');
+  await ir('#/ajustes'); await pg.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('sem permissão')); }); await clicar('Copiar comando'); ok(await pg.waitForSelector('dialog[open] .comando', {timeout: 4000}).then(e => e.evaluate(x => x.textContent.includes('scripts/ia.sh')), () => false), 'sem área de transferência, o comando aparece para copiar'); await foto('comando'); await pg.keyboard.press('Escape');
   await ir('#/video/' + p1); await clicar('Aprovar e continuar'); await espera(400); ok(await pg.$eval('#recado', e => e.textContent.includes('preço do plano')), 'dado em aberto trava a aprovação e diz qual');
   await clicar('Avatar e edição'); await pg.click('details .estilos .opcao:nth-child(3)'); await clicar('Aprovar e continuar'); ok(await pg.$eval('#recado', e => e.textContent.includes('o avatar e a edição')), 'escolha não salva barra a aprovação');
   await pg.$eval('#cp', e => { e.value += ' MEU TEXTO'; e.dispatchEvent(new Event('input')); }); await clicar('Salvar escolhas'); await espera(500); ok((await pg.$eval('#cp', e => e.value)).includes('MEU TEXTO'), 'salvar as escolhas não apaga o texto da copy');

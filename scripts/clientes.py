@@ -18,6 +18,7 @@ import io
 import json
 import re
 import sys
+import unicodedata
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -42,18 +43,27 @@ def _sem_acento(t: str) -> str:
     return " ".join(c._palavras(t))
 
 
+VOGAIS = {"a": "aáàâãä", "e": "eéèêë", "i": "iíìîï", "o": "oóòôõö", "u": "uúùûü", "c": "cç", "n": "nñ"}
+
+
+def frouxo(nome: str) -> str:
+    """João na coluna, Joao na mensagem: é a mesma pessoa."""
+    puro = "".join(x for x in unicodedata.normalize("NFD", nome.lower()) if unicodedata.category(x) != "Mn")
+    return "".join(f"[{VOGAIS[x]}]" if x in VOGAIS else re.escape(x) for x in puro)
+
+
 def limpar(texto: str, nomes: str = "") -> str:
     """Tira o que identifica a pessoa. 'nomes' é o que estava na coluna de nome, para sair também de dentro da mensagem."""
-    t = re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "[e-mail]", texto)
+    t = re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "[e-mail]", unicodedata.normalize("NFC", texto))
     t = re.sub(r"(?:https?://|www\.)\S+", "[link]", t)
     t = re.sub(r"\b(?i:rua|avenida|av\.?|travessa|alameda|rodovia|estrada)\s+[^,.\n]{2,50}?,?\s*(?:n[ºo°.]*\s*)?\d+\b", "[endereço]", t)
     t = re.sub(r"\b\d{1,6}\s+(?:[A-Z0-9][\w'.]*\s+){1,4}(?i:street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|lane|ln|court|ct|way|highway|hwy|parkway|pkwy|place|pl|terrace|ter|circle|cir)\b\.?", "[endereço]", t)
     t = re.sub(r"(?<!\w)\+?\(?\d[\d\s().\-]{6,}\d(?!\w)", lambda m: "[número]" if len(re.sub(r"\D", "", m[0])) >= 8 and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", m[0]) else m[0], t)
     t = re.sub(r"\b[A-Za-z]{0,3}\d{7,}\b|\b\d{5}-\d{3}\b", "[número]", t)
-    t = re.sub(r"\b((?i:meu nome é|me chamo|aqui é (?:o|a)|my name is|this is))\s+[A-ZÀ-Ý][\w'’-]+(?:\s+(?:d[aeo]s?\s+)?[A-ZÀ-Ý][\w'’-]+){0,3}", r"\1 [nome]", t)
+    t = re.sub(r"\b((?i:meu nome [ée]|me chamo|aqui [ée] (?:o|a)|my name is|this is))\s+[A-ZÀ-Ý][\w'’-]+(?:\s+(?:d[aeo]s?\s+)?[A-ZÀ-Ý][\w'’-]+){0,3}", r"\1 [nome]", t)
     for n in dict.fromkeys(re.findall(r"[^\W\d_]{3,}", nomes)):
         if _sem_acento(n) not in c.VAZIAS:
-            t = re.sub(rf"\b{re.escape(n)}\b", "[nome]", t, flags=re.I)
+            t = re.sub(rf"\b{frouxo(n)}\b", "[nome]", t, flags=re.I)
     t = re.sub(r"\[nome\](?:\s+(?:d[aeo]s?\s+)?\[nome\])+", "[nome]", t)
     return " ".join(t.split())[:1500]
 
@@ -101,11 +111,16 @@ def de_json(d) -> list[dict]:
 
 def de_tabela(t: str) -> list[dict]:
     """O Google põe linhas de título antes do cabeçalho: procura a linha que tem os nomes das colunas."""
+    melhor = None
     for sep in ("\t", ";", ","):
         linhas = [x for x in csv.reader(io.StringIO(t), delimiter=sep) if any(y.strip() for y in x)]
         for n, cab in enumerate(linhas[:12]):
             nomes = [campo(x) for x in cab]
             if len(cab) < 2 or max(map(len, cab)) > 60 or not {"texto", "servico"} & set(nomes):
+                continue
+            # ganha quem reconhece mais colunas; no empate, quem aparece antes: um ";" no meio de uma mensagem não vira cabeçalho
+            pontos = (-len(set(nomes) - {None}), n, -len(cab))
+            if melhor and pontos >= melhor[0]:
                 continue
             saida = []
             for x in linhas[n + 1:]:
@@ -116,8 +131,8 @@ def de_tabela(t: str) -> list[dict]:
                     if k and v.strip() and v.strip() not in ("-", "--"):
                         r[k] = f"{r[k]} {v.strip()}" if k in ("texto", "nome") and k in r else r.get(k) or v.strip()
                 saida.append(r)
-            return saida
-    return []
+            melhor = (pontos, saida)
+    return melhor[1] if melhor else []
 
 
 def ler_arquivo(t: str) -> list[dict]:

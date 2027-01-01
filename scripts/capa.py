@@ -130,7 +130,7 @@ def arte(ia: str, frase: str, nome: str, destino: Path) -> Path:
         else:
             m = re.search(r'"thread_id"\s*:\s*"([\w-]+)"', r.stdout)
             if m:  # só a pasta desta conversa: outra janela do ChatGPT pode estar criando imagem agora
-                lugares.append(Path.home() / ".codex" / "generated_images" / m[1])
+                lugares.append(Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "generated_images" / m[1])
             serve = lambda a: True
         achadas = [a for l in lugares if l.is_dir() for a in l.rglob("*") if a.suffix.lower() in EXT and serve(a) and a.stat().st_mtime >= inicio]
         if not achadas:
@@ -204,7 +204,7 @@ def pagina(fundo: Path | None, gente: Path | None, texto: str, formato: str, cor
     larg, alto = (w * (.50 if gente else .80), a * .62) if longo else (w * .84, a * .24)
     clara = sum(int(cor[i:i + 2], 16) * k for i, k in ((1, .3), (3, .59), (5, .11))) > 140
     miolo = "".join(f'<span class="{"b" if i == len(linhas) - 1 and len(linhas) > 1 else "a"}">{html.escape(x)}</span>' for i, x in enumerate(linhas) if x)
-    img = lambda x: f"file://{html.escape(str(x))}"
+    img = lambda x: html.escape(Path(x).resolve().as_uri())
     if longo:
         sombra, onde_p, onde_t = "linear-gradient(0deg,#000c 0%,#0006 40%,transparent 70%)", "right:-3%;bottom:0;height:94%;max-width:58%;object-fit:contain;object-position:right bottom", "left:3.500%;bottom:6%;align-items:flex-start"
     else:
@@ -229,7 +229,7 @@ def fotografar(pag: Path, saida: Path, formato: str) -> None:
     try:
         with tempfile.TemporaryDirectory(prefix="capa-chrome-") as perfil:
             subprocess.run([chrome, "--headless=new", "--use-mock-keychain", "--no-first-run", "--hide-scrollbars", f"--user-data-dir={perfil}", f"--window-size={w},{a}", "--allow-file-access-from-files",
-                            "--virtual-time-budget=6000", f"--screenshot={png}", f"file://{pag}"], capture_output=True, timeout=60)
+                            "--virtual-time-budget=6000", f"--screenshot={png}", pag.as_uri()], capture_output=True, timeout=60)
     except (subprocess.SubprocessError, OSError) as e:
         raise Erro(f"O Chrome não montou a capa: {e}") from None
     # o YouTube aceita capa de até 2 MB
@@ -243,7 +243,7 @@ def gerar(ident: str, ia: str | None = None, texto: str = "", cena: str = "", qu
     ia = None if sem_ia else (ia or maquina.ia_da_parte("capa", estado.get("ias")))
     if ia and ia not in maquina.IAS_CAPA:
         raise Erro("A capa é feita pelo Gemini (antigravity) ou pelo ChatGPT.")
-    texto = " ".join((texto or texto_da_capa(p, estado["titulo"])).split())[:40]
+    texto = " ".join((texto.strip() or texto_da_capa(p, estado["titulo"])).split())[:40]
     formato = estado["formato"]
     mudar(p, lambda d: d.update(gerando={"pid": os.getpid(), "ia": ia}, erro=""))
     try:

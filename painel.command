@@ -9,4 +9,6 @@ if [ "$(uname)" = Darwin ] && ! xcode-select -p >/dev/null 2>&1; then
   until xcode-select -p >/dev/null 2>&1; do sleep 5; done
 fi
 echo "Deixe esta janela aberta enquanto usa o painel. Fechar a janela fecha o painel."
-exec python3 painel/servidor.py "$@"
+python3 painel/servidor.py "$@"; r=$?
+[ $r = 0 ] || read -r -p "O painel parou. A mensagem acima diz por quê. Enter fecha." _
+exit $r

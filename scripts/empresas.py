@@ -18,6 +18,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import unicodedata
 import urllib.request
@@ -277,6 +278,7 @@ def abrir(i: str, espera: float = 10) -> str:
         arrumar(p)
         FILHOS.append(subprocess.Popen([sys.executable, str(REPO / "painel" / "servidor.py"), "--sem-abrir", "--porta", str(porta(p)), "--pai", str(os.getpid())],
                          env=dict(os.environ, AGENCY_RAIZ=str(p)), cwd=str(REPO), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL))
+        threading.Thread(target=FILHOS[-1].wait, daemon=True).start()
         fim = time.time() + espera
         while not n and time.time() < fim:
             time.sleep(.15)

@@ -47,15 +47,20 @@ def respostas(x):
             yield from respostas(v)
 
 
+def linhas(arq: Path):
+    with arq.open(encoding="utf-8", errors="replace") as f:
+        yield from f
+
+
 def da_sessao(casa: Path = Path.home()) -> dict:
     """Procura nas conversas do Claude Code desta pasta e nas do Codex (ChatGPT), da mais nova para a mais antiga."""
     pastas = {str(AQUI.parent), os.environ.get("AGENCY_RAIZ") or os.getcwd()}  # a conversa pode ser a de outra empresa
     arquivos = [a for p in pastas for a in (casa / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", p)).glob("*.jsonl")]
-    arquivos += (casa / ".codex" / "sessions").glob("*/*/*/*.jsonl")
+    arquivos += ((Path(os.environ["CODEX_HOME"]) if os.environ.get("CODEX_HOME") and casa == Path.home() else casa / ".codex") / "sessions").glob("*/*/*/*.jsonl")
     achado: dict = {}
     for arq in sorted(arquivos, key=lambda p: p.stat().st_mtime, reverse=True)[:8]:
         deste: dict = {}  # dentro da conversa vale a resposta mais nova; conversa antiga só completa o que falta
-        for linha in arq.open(encoding="utf-8", errors="replace"):
+        for linha in linhas(arq):
             if "preferred_orientation" not in linha and "voice_id" not in linha:
                 continue
             try:

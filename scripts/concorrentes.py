@@ -27,6 +27,7 @@ import shutil
 import statistics
 import subprocess
 import sys
+import threading
 import time
 import unicodedata
 import urllib.parse
@@ -170,7 +171,15 @@ def baixar(url: str, destino: Path | None = None, limite: int = 60) -> bytes:
     return dado
 
 
+TRAVA_YTDLP = threading.Lock()
+
+
 def ytdlp() -> str:
+    with TRAVA_YTDLP:  # os canais são lidos ao mesmo tempo: um só baixa ou atualiza
+        return _ytdlp()
+
+
+def _ytdlp() -> str:
     """O programa que lê YouTube e Instagram. Baixa o oficial na primeira vez e confere a assinatura do arquivo."""
     if os.environ.get("AGENCY_YTDLP"):  # os testes usam um de mentira
         return os.environ["AGENCY_YTDLP"]
@@ -191,7 +200,7 @@ def ytdlp() -> str:
     if f"{hashlib.sha256(dado).hexdigest()}  {nome}\n" not in somas:
         raise Erro("O leitor de vídeos veio diferente do original. Não instalei.")
     FERRAMENTAS.mkdir(parents=True, exist_ok=True)
-    tmp = prog.with_suffix(".parte")
+    tmp = prog.with_suffix(f".{os.getpid()}.parte")
     tmp.write_bytes(dado)
     tmp.chmod(0o755)
     tmp.replace(prog)
@@ -661,9 +670,10 @@ def instagram(ident: str, conta: str, arquivo: str) -> dict:
     mudar(ident, perfis=d["perfis"], avisos=d["avisos"], situacao="coletando", pid=os.getpid())
     try:
         d = fechar_lista(ident)
-    finally:
-        mudar(ident, situacao="lida", passo="", pid=None)
-    return d
+    except BaseException as e:
+        mudar(ident, situacao="parou", passo="", pid=None, erro=str(e) if isinstance(e, Erro) else "A leitura parou no meio. Tente de novo.")
+        raise
+    return mudar(ident, situacao="pronta" if d["ideias"] else "lida", passo="", pid=None, erro="")
 
 
 def ficha(v: dict) -> str:

@@ -106,10 +106,10 @@ def producoes() -> list[dict]:
     for p in sorted((RAIZ / "producoes").glob("*/estado.json")):
         try:
             e = json.loads(p.read_text(encoding="utf-8"))
-            e["id"], e["titulo"], e["situacao"], e["etapas"]
-        except (ValueError, KeyError, TypeError):
+            e["id"], e["titulo"], e["situacao"]
+            etapa = next((n for n, i in e["etapas"].items() if i["status"] != "feito"), None)
+        except (ValueError, KeyError, TypeError, AttributeError):
             continue
-        etapa = next((n for n, i in e["etapas"].items() if i["status"] != "feito"), None)
         espera = etapa if etapa and e["etapas"][etapa]["status"] == "aguardando_aprovacao" else ""
         saida.append({"id": e["id"], "titulo": e["titulo"], "situacao": e["situacao"], "etapa": etapa or "pronta",
                       "espera": f"aprovar {espera}" if espera else "", "atualizado": e.get("atualizado_em", "")})
@@ -138,9 +138,16 @@ def cmd_novo(a) -> None:
     if a.area not in AREAS:
         raise Erro("área é uma de: " + ", ".join(AREAS))
     ident = f"{datetime.now():%Y-%m-%d}-{slug(a.titulo)}"
-    pasta = TRABALHOS / ident
-    if pasta.exists():
-        raise Erro(f"Já existe: trabalhos/{ident}")
+    pasta, n = TRABALHOS / ident, 2
+    while pasta.exists():  # títulos diferentes podem dar a mesma pasta; o mesmo título é pedido repetido
+        try:
+            igual = ler(pasta)[0].get("titulo") == a.titulo
+        except (Erro, OSError, ValueError):
+            igual = False
+        if igual:
+            raise Erro(f"Já existe: trabalhos/{pasta.name}")
+        pasta, n = TRABALHOS / f"{ident}-{n}", n + 1
+    ident = pasta.name
     pasta.mkdir(parents=True)
     meta = {"titulo": a.titulo, "situacao": "em_andamento", "area": a.area, "criado": agora(), "espera": ""}
     gravar(pasta, meta, MODELO.format(pedido=(a.pedido or a.titulo).replace("\n", "\n> ")))
@@ -157,19 +164,25 @@ def cmd_registrar(a) -> None:
     print("registrado")
 
 
+def titulo(corpo: str, secao: str):
+    """Só vale como título no começo da linha: o pedido do dono pode citar "## Andamento" no meio da frase."""
+    return re.search(rf"^{re.escape(secao)}(?=[ \t\r]*$)", corpo, re.M)
+
+
 def inserir(corpo: str, secao: str, linha: str) -> str:
     """Põe a linha no fim da seção (cria a seção se faltar)."""
-    if secao not in corpo:
+    achou = titulo(corpo, secao)
+    if not achou:
         return corpo.rstrip("\n") + f"\n\n{secao}\n{linha}\n"
-    ini, resto = corpo.split(secao, 1)
+    ini, resto = corpo[:achou.start()], corpo[achou.end():]
     m = re.search(r"\n## ", resto)
     dentro, fim = (resto[:m.start()], resto[m.start():]) if m else (resto, "")
     return ini + secao + dentro.rstrip("\n") + "\n" + linha + "\n" + fim
 
 
 def perguntas(corpo: str) -> list[str]:
-    m = re.search(r"## Perguntas ao dono\n(.*?)(?=\n## |\Z)", corpo, re.S)
-    return re.findall(r"^- (.+)$", m.group(1), re.M) if m else []
+    m = re.search(r"^## Perguntas ao dono[ \t]*\n(.*?)(?=^## |\Z)", corpo, re.S | re.M)
+    return [q.rstrip() for q in re.findall(r"^- (.+)$", m.group(1), re.M)] if m else []
 
 
 def cmd_perguntar(a) -> None:
@@ -189,8 +202,8 @@ def cmd_responder(a) -> None:
     resposta = " ".join(a.resposta.split())
     if not resposta:
         raise Erro("A resposta está vazia.")
-    ini, resto = corpo.split("## Perguntas ao dono", 1)
-    corpo = ini + "## Perguntas ao dono" + resto.replace(f"- {cand[0]}\n", "", 1)
+    k = titulo(corpo, "## Perguntas ao dono").end()
+    corpo = corpo[:k] + re.sub(rf"^- {re.escape(cand[0])}[ \t\r]*(?:\n|\Z)", "", corpo[k:], count=1, flags=re.M)
     gravar(pasta, meta, inserir(corpo, "## Decisões deste trabalho", f"- {cand[0]} **Dono:** {resposta}"))
     print("resposta anotada")
 
