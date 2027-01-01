@@ -209,10 +209,9 @@ details .opcoes.gente{grid-template-columns:repeat(auto-fill,minmax(96px,120px))
 .tipo{position:relative;display:grid;grid-template-rows:auto 1fr;gap:18px;padding:20px;text-align:left;background:radial-gradient(light-dark(#0b0c1014,#eef0f614) 1px,transparent 1px) 0 0/12px 12px,var(--alto);border:1px solid var(--linha);border-radius:16px;cursor:pointer;transition:border-color .15s}
 .tipo:hover{border-color:var(--linha2)}.tipo:has(:checked){border-color:var(--anil);box-shadow:0 0 0 1px var(--anil),0 18px 40px -24px var(--anil)}.tipo:has(:focus-visible),button.tipo:focus-visible{outline:2px solid var(--tinta);outline-offset:3px;border-radius:16px}
 .tipo input{position:absolute;opacity:0;inset:0}
-.tipo .quadro{height:220px;margin:auto;position:relative;overflow:hidden;border-radius:10px;background:#16181f;display:block;box-shadow:0 0 0 1px var(--linha2)}
+.tipo .quadro{height:150px;margin:auto;position:relative;border-radius:10px;background:var(--fundo);display:block;box-shadow:0 0 0 2px var(--linha2)}.tipo:has(:checked) .quadro{box-shadow:0 0 0 2px var(--anil)}
+.tipo .quadro::before{content:"";position:absolute;inset:0;margin:auto;width:20px;height:24px;translate:2px;background:var(--tinta2);clip-path:polygon(0 0,100% 50%,0 100%)}.tipo:has(:checked) .quadro::before{background:var(--anil)}.pequenos .quadro::before{width:14px;height:17px}
 .q-reel{aspect-ratio:9/16}.q-longo{aspect-ratio:16/9;max-width:100%}
-.tipo .quadro img,.tipo .quadro video{width:100%;height:100%;object-fit:cover;display:block}
-.barra-yt{position:absolute;left:4%;right:4%;bottom:7%;height:4px;border-radius:3px;background:#ffffff66}.barra-yt i{display:block;width:34%;height:100%;border-radius:3px;background:linear-gradient(90deg,#e7a0be,#9a8cf2)}
 .tipo b{display:block;font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.01em}.tipo small{display:block;margin-top:4px;color:var(--tinta2);font-size:14px;line-height:20px}
 .pequenos .tipo{grid-template:auto/auto 1fr;align-items:center;gap:18px;padding:14px 18px 14px 14px}.pequenos .quadro{height:96px;margin:0}.pequenos .tipo b{font-size:16px}
 .linha-t{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}.outra{display:flex;align-items:center;gap:10px;color:var(--tinta2)}.outra input{width:88px}

@@ -128,6 +128,13 @@ class Instalar(unittest.TestCase):
         url = "http://127.0.0.1:" + s.stdout.readline().split("localhost:")[1].split()[0] + "/api/quem"
         vez = lambda: json.loads(urllib.request.urlopen(url, timeout=5).read())["vez"]
         antes = vez(); self.por("painel/nova.py", "x = 1"); self.publicar(); c, t = self.instalar(); self.assertEqual(c, 0, t)
+        for _ in range(100):  # computador ocupado: o painel pode levar mais que os 15 s que o atualizar.py espera
+            try:
+                if vez() != antes:
+                    break
+            except OSError:
+                pass
+            time.sleep(.2)
         self.assertNotEqual(vez(), antes); self.assertIsNone(s.poll())
         for muda in (False, True):  # nada novo, ou só texto: não reabre nem fica esperando
             if muda:

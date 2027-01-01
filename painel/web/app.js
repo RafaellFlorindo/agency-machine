@@ -165,16 +165,11 @@ function mini(v) {
 const selo = v => { const [c, n] = v.situacao === 'concluida' ? ['pronto', 'Pronto'] : v.situacao === 'cancelada' ? ['parado', 'Cancelado'] : pedeCopy(v) ? ['espera', 'Esperando você'] : ['anda', v.ajustando ? 'Ajustes' : NOMES[v.etapa]]; return h('span.selo.' + c, {}, n); };
 
 // ---------- telas
-const quadroVert = () => previa('palco3d', true);
-/** O formato longo desenhado como a pessoa conhece: quadro deitado com a barra do tocador. */
-function quadroLongo() {
-  const a = D.heygen.avatares.find(x => x.foto);
-  return [a ? fotoDe(a) : h('i'), h('span.barra-yt', {}, h('i'))];
-}
 const TIPOS = [{id: 'reel', nome: 'Vídeo curto', diz: 'Em pé, até 90 segundos. Reels, TikTok, Shorts e anúncio.', tempos: [30, 45, 60, 90], padrao: 45},
   {id: 'longo', nome: 'Vídeo longo para YouTube', diz: 'Deitado, de 5 a 20 minutos. Sai com título, descrição, capítulos e ideia de capa.', tempos: [300, 480, 600, 900], padrao: 480}];
 const tipo = id => TIPOS.find(x => x.id === id);
-const quadroTipo = x => h('span.quadro.q-' + x.id, {'aria-hidden': 'true'}, x.id === 'reel' ? quadroVert() : quadroLongo());
+/** Só a forma do vídeo, em pé ou deitado. Foto ou prévia aqui pareceria dizer que tipo de vídeo vai sair. */
+const quadroTipo = x => h('span.quadro.q-' + x.id, {'aria-hidden': 'true'});
 
 const avisoVersao = () => D.versao_nova && h('div.aviso', {role: 'status'}, h('p', {}, 'Saiu uma versão nova da Agency Machine. Seus vídeos, perfil e ajustes não mudam.'), h('div.acoes.folga', {}, botao('Atualizar agora', '', async () => {
   const vez = async () => (await (await fetch('/api/quem')).json()).vez, era = await vez(), r = await api('atualizar', {}); if (!r.mudou) { await buscar(); return redesenhar(); }

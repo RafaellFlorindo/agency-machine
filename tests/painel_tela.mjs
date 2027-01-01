@@ -106,6 +106,7 @@ try {
   await clicar('Voltar'); ok((await pg.$eval('#resp', e => e.value)) === 'Clínica Aurora', 'começo: voltar mostra o que já foi respondido'); for (let i = 0; i < 4; i++) await seguir();
   const temAvatar = await pg.$('.gente input'); if (temAvatar) await pg.click('.gente .opcao:nth-child(2)'); await foto('inicio-avatar'); await seguir(); ok(cfg().comecou && (!temAvatar || !!cfg().avatar_padrao) && await tem('Que vídeo você quer fazer?'), 'começo termina no primeiro vídeo, com o avatar marcado');
   // vídeo longo
+  ok(await pg.$$eval('.tipos .quadro', l => l.length === 2 && l.every(q => !q.querySelector('img,video')) && l[0].clientHeight > l[0].clientWidth && l[1].clientWidth > l[1].clientHeight), 'formato: só a forma, em pé e deitada, sem foto');
   await pg.click('input[name=tipo][value=longo]'); await espera(300); ok(await tem('8 min') && !(await pg.$eval('.passos', e => e.innerText.includes('Edição'))), 'YouTube: minutos no lugar de segundos e um passo a menos'); await foto('novo-longo');
   await pg.$eval('#dur', e => { e.value = 45; e.dispatchEvent(new Event('input')); }); await seguir(); ok(await tem('de 2 a 30 minutos'), 'duração fora do limite avisa');
   await pg.click('.tempos label:nth-child(3)'); await seguir(); await pg.type('#pedido', 'Ensinar dono de clínica a responder em cinco minutos'); await seguir(); await foto('novo-longo-quem'); await seguir(); await foto('novo-longo-conferir');
