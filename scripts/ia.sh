@@ -70,11 +70,16 @@ ferramentas() {
     [ -d "/Applications/Google Chrome.app" ] || falta="$falta --cask=google-chrome"
     if [ -n "$falta" ]; then
       if ! tem brew; then
-        diz "Instalando o Homebrew, que baixa o resto (pede a senha do Mac)"
+        diz "Instalando o Homebrew, que baixa o resto"
+        # só quem é administrador instala. A senha vem antes, em português, para o instalador seguir sem perguntas em inglês
+        id -Gn | tr ' ' '\n' | grep -qx admin || morre "Este usuário do Mac não é administrador. Peça a quem é para rodar isto uma vez, ou entre com a conta dele."
+        echo "Digite a senha do Mac e aperte Enter. Ela não aparece enquanto você digita."
+        sudo -v || morre "Sem a senha do Mac não dá para instalar. Tente de novo."
         t="$(mktemp)"; curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh -o "$t" || { rm -f "$t"; morre "Não consegui baixar o Homebrew. Confira a internet e tente de novo."; }
-        /bin/bash "$t"; r=$?; rm -f "$t"; [ $r = 0 ] || morre "O Homebrew não terminou de instalar."
+        NONINTERACTIVE=1 /bin/bash "$t"; r=$?; rm -f "$t"; [ $r = 0 ] || morre "O Homebrew não terminou de instalar."
         hash -r; tem brew || morre "O Homebrew instalou, mas não foi achado. Abra outro terminal e rode de novo."
       fi
+      export HOMEBREW_NO_ASK=1 HOMEBREW_NO_ENV_HINTS=1   # sem isto o Homebrew para e pergunta "y/n"
       for p in $falta; do
         diz "Instalando ${p#--cask=}"
         case "$p" in --cask=*) brew install --cask "${p#--cask=}" ;; *) brew install "$p" ;; esac || morre "Não consegui instalar ${p#--cask=}."
