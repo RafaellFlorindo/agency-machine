@@ -5,6 +5,8 @@
 instalar_tudo() {
   ORIGEM="${AGENCY_ORIGEM:-https://github.com/RafaellFlorindo/agency-machine.git}"
   PASTA="${AGENCY_PASTA:-$HOME/Agency-Machine}"
+  while [ "$PASTA" != "${PASTA%/}" ]; do PASTA="${PASTA%/}"; done   # "/pasta/" e "/pasta" são a mesma
+  case "$PASTA" in /?*) ;; *) echo "AGENCY_PASTA precisa ser um caminho completo." >&2; exit 1 ;; esac
   diz() { printf '\n\033[1m%s\033[0m\n' "$*"; }
   morre() { printf '\n%s\n' "$*" >&2; exit 1; }
 

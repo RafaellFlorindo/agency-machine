@@ -48,6 +48,7 @@ def filial(r: Path) -> bool:
 
 
 RAIZ = raiz()
+os.environ["PATH"] = os.pathsep.join([os.environ.get("PATH", ""), *(x for x in ("/opt/homebrew/bin", "/usr/local/bin") if x not in os.environ.get("PATH", "").split(os.pathsep))])  # ffmpeg e node do Homebrew
 PRODUCOES = RAIZ / "producoes"
 CONFIG = RAIZ / "config.json"
 MARCAS = (RAIZ if filial(RAIZ) else Path(__file__).resolve().parent) / "estudio" / "marcas"  # cada empresa tem as suas

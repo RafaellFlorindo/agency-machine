@@ -51,7 +51,7 @@ instalar() {
 
 heygen() {
   [ "$ia" = claude ] || morre "O HeyGen fica só no Claude: é ele que gera o avatar e edita."
-  tem "$bin" || instalar
+  { tem "$bin" && logada; } || instalar
   diz "Ligando o HeyGen no $nome"
   case "$ia" in
     claude)
@@ -92,7 +92,7 @@ case "$acao" in
     pendente=""; shift
     for x in "$@"; do IA_NO_MEIO=1 bash scripts/ia.sh instalar "$x" || pendente="$pendente, $x"; done
     (ferramentas) || pendente="$pendente, ferramentas de edição"
-    [ "$ia" != claude ] || ! tem claude || (heygen) || pendente="$pendente, HeyGen"
+    [ "$ia" != claude ] || ! tem claude || ! logada || (heygen) || pendente="$pendente, HeyGen"
     [ -z "$pendente" ] || morre "Faltou: ${pendente#, }. O resto já funciona. Veja a mensagem acima e clique de novo em Instalar o que falta." ;;
   abrir)
     { tem "$bin" && logada; } || instalar

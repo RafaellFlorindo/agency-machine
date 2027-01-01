@@ -181,7 +181,7 @@ def inserir(corpo: str, secao: str, linha: str) -> str:
 
 
 def perguntas(corpo: str) -> list[str]:
-    m = re.search(r"^## Perguntas ao dono[ \t]*\n(.*?)(?=^## |\Z)", corpo, re.S | re.M)
+    m = re.search(r"^## Perguntas ao dono[ \t]*\r?\n(.*?)(?=^## |\Z)", corpo, re.S | re.M)
     return [q.rstrip() for q in re.findall(r"^- (.+)$", m.group(1), re.M)] if m else []
 
 

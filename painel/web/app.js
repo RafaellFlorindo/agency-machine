@@ -166,9 +166,9 @@ const tipo = id => TIPOS.find(x => x.id === id);
 const quadroTipo = x => h('span.quadro.q-' + x.id, {'aria-hidden': 'true'}, x.id === 'reel' ? quadroVert() : quadroLongo());
 
 const avisoVersao = () => D.versao_nova && h('div.aviso', {role: 'status'}, h('p', {}, 'Saiu uma versão nova da Agency Machine. Seus vídeos, perfil e ajustes não mudam.'), h('div.acoes.folga', {}, botao('Atualizar agora', '', async () => {
-  const r = await api('atualizar', {}); if (!r.mudou) { await buscar(); return redesenhar(); }
-  recado('Atualizando. O painel volta em alguns segundos.'); await new Promise(f => setTimeout(f, 2500));
-  for (let i = 0; i < 60; i++) { try { if ((await fetch('/api/quem')).ok) return location.reload(); } catch { /* ainda reabrindo */ } await new Promise(f => setTimeout(f, 500)); }
+  const vez = async () => (await (await fetch('/api/quem')).json()).vez, era = await vez(), r = await api('atualizar', {}); if (!r.mudou) { await buscar(); return redesenhar(); }
+  recado('Atualizando. O painel volta em alguns segundos.'); 
+  for (let i = 0; i < 80; i++) { try { if (await vez() !== era) return location.reload(); } catch { /* ainda reabrindo */ } await new Promise(f => setTimeout(f, 500)); }
   recado('O painel não voltou. Abra de novo pelo atalho.', true); })));
 function telaVideos() {
   const abertos = D.videos.filter(v => v.situacao === 'em_andamento'), sua = abertos.filter(pedeCopy), resto = abertos.filter(v => !pedeCopy(v)), fim = D.videos.filter(v => v.situacao !== 'em_andamento'), prontos = fim.filter(v => v.situacao === 'concluida');

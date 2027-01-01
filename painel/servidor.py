@@ -53,6 +53,8 @@ LIMITE = 1_000_000
 LIMITE_ARQUIVO = 8_000_000  # lista de contatos: até 1,8 MB na tela, que crescem ao virar JSON
 PRODUTO = RAIZ == REPO  # só o painel principal cuida da versão da máquina
 NOVA = {"ha": False}
+VEZ = f"{os.getpid()}-{time.time_ns()}"  # muda a cada vez que o painel abre: a tela sabe quando o novo voltou
+SERVIDOR: list = []
 IAS = [
     {"id": "claude", "nome": "Claude", "bin": "claude", "de": "Anthropic", "login": ["auth", "status"], "aprendizado": "Usa os conectores da sua conta do Claude."},
     {"id": "chatgpt", "nome": "ChatGPT", "bin": "codex", "de": "OpenAI", "login": ["login", "status"], "aprendizado": "Roda pelo Codex, com a sua conta do ChatGPT."},
@@ -135,7 +137,7 @@ def situacao_ia(i: dict) -> dict:
 
 def estudio_pronto(fer: Path) -> bool:
     """O Python do estúdio existe antes dos pacotes: se a internet cair no meio, ainda não está pronto."""
-    return any(all((p / x).is_dir() for x in ("faster_whisper", "cv2", "numpy", "PIL")) for p in (fer / ".venv").glob("lib/python*/site-packages"))
+    return any(all((p / x).is_dir() for x in ("faster_whisper", "av", "cv2", "numpy", "PIL")) for p in (fer / ".venv").glob("lib/python*/site-packages"))
 
 
 def situacao_maquina() -> dict:
@@ -147,7 +149,7 @@ def situacao_maquina() -> dict:
         {"nome": "FFmpeg", "para": "cortar e juntar vídeo", "ok": bool(achar("ffmpeg"))},
         {"nome": "Node", "para": "gravar as cenas", "ok": bool(achar("node"))},
         {"nome": "Chrome", "para": "desenhar as cenas", "ok": chrome},
-        {"nome": "Estúdio de edição", "para": "transcrever, montar e revisar", "ok": (fer / "node_modules" / "puppeteer-core").exists() and estudio_pronto(fer)}]}
+        {"nome": "Estúdio de edição", "para": "transcrever, montar e revisar", "ok": all((fer / "node_modules" / x).exists() for x in ("puppeteer-core", "playwright-core", "hyperframes")) and estudio_pronto(fer)}]}
 
 
 def catalogo() -> dict:
@@ -732,7 +734,7 @@ class Pedido(BaseHTTPRequestHandler):
         if c in ("/app.js", "/efeitos.js", "/estilo.css", "/icone.svg"):
             return self.arquivo(WEB / c[1:])
         if c == "/api/quem":
-            return self.json({"painel": "agency-machine", "raiz": str(RAIZ)})
+            return self.json({"painel": "agency-machine", "raiz": str(RAIZ), "vez": VEZ})
         if c == "/api/tudo":
             return self.json(tudo())
         if c == "/api/empresa":
@@ -836,17 +838,17 @@ class Pedido(BaseHTTPRequestHandler):
             raise Recusa("Não entendi o pedido.")
         c = urlsplit(self.path).path
         # estes esperam o Mac ou outro painel responder e não gravam nada: não podem segurar os outros
-        if c in ("/api/abrir", "/api/empresas/abrir"):
+        if c in ("/api/abrir", "/api/empresas/abrir", "/api/empresas", "/api/atualizar"):
             with ABRINDO:
+                if c == "/api/atualizar":
+                    return self.json(trazer_versao())
+                if c == "/api/empresas":  # criar() tem a própria trava
+                    nova = empresas.criar(str(d.get("nome") or ""))
+                    return self.json(dict(nova, url=empresas.abrir(nova["id"])), 201)
                 return self.json(abrir(d) if c == "/api/abrir" else {"url": empresas.abrir(str(d.get("id") or ""))})
         with TRAVA, maquina.trava():
             if c == "/api/videos":
                 return self.json(criar_video(d), 201)
-            if c == "/api/empresas":
-                nova = empresas.criar(str(d.get("nome") or ""))
-                return self.json(dict(nova, url=empresas.abrir(nova["id"])), 201)
-            if c == "/api/atualizar":
-                return self.json(trazer_versao())
             if c == "/api/trabalhos":
                 return self.json(novo_trabalho(d), 201)
             if c == "/api/pesquisas":
@@ -875,11 +877,22 @@ def olhar_versao() -> None:
         time.sleep(3 * 3600)
 
 
+def versao_dos_arquivos() -> str:
+    """Os arquivos do painel no disco. Mudaram desde que ele abriu: alguém atualizou por fora."""
+    h = hashlib.sha256()
+    for p in sorted([*REPO.glob("*.py"), *(REPO / "scripts").glob("*.py"), *(REPO / "painel").glob("*.py")]):
+        h.update(p.read_bytes())
+    return h.hexdigest()
+
+
+ABERTO_COM = versao_dos_arquivos()
+
+
 def trazer_versao() -> dict:
     if not PRODUTO:
         raise Recusa("Atualize pelo painel da empresa principal.")
     try:
-        mudou = atualizar.agora()
+        mudou = atualizar.agora() or versao_dos_arquivos() != ABERTO_COM
     except atualizar.Falha as e:
         raise Recusa(str(e), 409) from None
     NOVA["ha"] = False
@@ -891,11 +904,16 @@ def trazer_versao() -> dict:
 def recomecar() -> None:
     """Abre de novo no mesmo lugar, já com o código novo. Os painéis das outras empresas voltam junto."""
     time.sleep(.6)  # a resposta precisa chegar à tela antes
+    for s in SERVIDOR:
+        s.shutdown()  # não entra pedido novo
+    TRAVA.acquire()  # e o que estava gravando termina
     for p in empresas.FILHOS:
         p.terminate()
     for p in empresas.FILHOS:
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            p.wait(5)
+        try:
+            p.wait(3)
+        except subprocess.TimeoutExpired:
+            p.kill()
     os.execv(sys.executable, [sys.executable, str(REPO / "painel" / "servidor.py"), "--sem-abrir", "--porta", os.environ["AGENCY_PORTA"]])
 
 
@@ -945,6 +963,7 @@ def main() -> int:
         print(f"erro: as portas {a.porta} a {a.porta + 9} estão ocupadas. Use --porta.", file=sys.stderr)
         return 1
     servidor.daemon_threads = True
+    SERVIDOR.append(servidor)
     if a.pai:
         threading.Thread(target=seguir, args=(a.pai,), daemon=True).start()
     elif empresas.ident() == empresas.PRINCIPAL:
@@ -958,6 +977,7 @@ def main() -> int:
         webbrowser.open(url)
     try:
         servidor.serve_forever()
+        threading.Event().wait()  # só chega aqui ao atualizar: recomecar() troca este processo pelo novo
     except KeyboardInterrupt:
         print("\nPainel fechado.")
     return 0
