@@ -21,7 +21,7 @@ import shutil
 import subprocess
 import sys
 import threading
-import urllib.request
+import time
 import webbrowser
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -33,11 +33,14 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(REPO), str(REPO / "scripts")]
 import capa  # noqa: E402
 import concorrentes  # noqa: E402
+import empresas  # noqa: E402
 import maquina  # noqa: E402
 import quadro  # noqa: E402
 import redacao  # noqa: E402
 
 RAIZ = maquina.RAIZ
+os.environ["AGENCY_RAIZ"] = str(RAIZ)  # o que este painel chamar trabalha na mesma empresa
+CASA = RAIZ if empresas.ident() != empresas.PRINCIPAL else REPO  # onde a IA abre
 os.environ.pop("AGENCY_IA", None)  # quem mexe por aqui é o dono, não uma IA
 WEB = REPO / "painel" / "web"
 FOTOS = REPO / "painel" / "fotos"
@@ -143,7 +146,7 @@ def catalogo() -> dict:
 
 
 def marcas() -> list[str]:
-    return sorted(p.name for p in (REPO / "estudio" / "marcas").iterdir() if (p / "marca.css").is_file())
+    return sorted(p.name for p in maquina.MARCAS.iterdir() if (p / "marca.css").is_file())
 
 
 def equipe() -> list[dict]:
@@ -235,7 +238,7 @@ def tudo() -> dict:
     trabalhos = []
     for p, m in quadro.todos():
         trabalhos.append(dict(m, id=p.name, perguntas=quadro.perguntas(quadro.ler(p)[1])))
-    return {"videos": [resumo_video(p, e) for p, e in maquina.todas()], "trabalhos": trabalhos, "config": maquina.config(),
+    return {"empresa": {"id": empresas.ident(), "nome": empresas.nome(RAIZ)}, "empresas": empresas.lista(), "videos": [resumo_video(p, e) for p, e in maquina.todas()], "trabalhos": trabalhos, "config": maquina.config(),
             "estilos": maquina.estilos(), "heygen": catalogo(), "marcas": marcas(), "equipe": equipe(),
             "empresa_faltam": sum(1 for s in perfil()["secoes"] for c in s["campos"] if c["pendente"]),
             "problemas": [f"producoes/{i}/estado.json" for i in maquina.com_problema()] + [f"trabalhos/{i}/trabalho.md" for i in quadro.com_problema()],
@@ -285,7 +288,7 @@ CAMPO = re.compile(r"^- \*\*(.+?):\*\*[ \t]*(.*(?:\n[ \t]+\S.*)*)", re.M)
 
 
 def perfil() -> dict:
-    md = texto(RAIZ / "empresa" / "perfil.md") or texto(REPO / "empresa" / "perfil.md")
+    md = texto(RAIZ / "empresa" / "perfil.md") or texto(REPO / "equipe" / "modelo" / "perfil.md")
     saida = []
     for titulo, corpo in secoes(md)[1:]:
         achados = CAMPO.findall(corpo)
@@ -546,7 +549,7 @@ def abrir(d: dict) -> dict:
     else:
         raise Recusa("Não sei abrir isso.")
     resto = f"abrir {ia['id']} {shlex.quote(frase)}" if frase else "ferramentas" if acao == "ferramentas" else f"{acao} {ia['id']}"
-    linha = f"cd {shlex.quote(str(REPO))} && bash scripts/ia.sh {resto}"
+    linha = f"cd {shlex.quote(str(CASA))} && bash scripts/ia.sh {resto}"
     if acao == "tudo":  # as outras IAs em uso só precisam de programa e conta
         linha += "".join(f" && bash scripts/ia.sh instalar {x}" for x in sorted(set(partes().values()) - {"claude"}))
     prog = comando_abrir()
@@ -811,6 +814,11 @@ class Pedido(BaseHTTPRequestHandler):
         with TRAVA, maquina.trava():
             if c == "/api/videos":
                 return self.json(criar_video(d), 201)
+            if c == "/api/empresas":
+                nova = empresas.criar(str(d.get("nome") or ""))
+                return self.json(dict(nova, url=empresas.abrir(nova["id"])), 201)
+            if c == "/api/empresas/abrir":
+                return self.json({"url": empresas.abrir(str(d.get("id") or ""))})
             if c == "/api/trabalhos":
                 return self.json(novo_trabalho(d), 201)
             if c == "/api/pesquisas":
@@ -832,19 +840,32 @@ class Pedido(BaseHTTPRequestHandler):
 
 
 def ja_aberto(porta: int) -> bool:
-    try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{porta}/api/quem", timeout=2) as r:
-            d = json.load(r)
-        return d.get("painel") == "agency-machine" and d.get("raiz") == str(RAIZ)
-    except Exception:  # noqa: BLE001
-        return False
+    return empresas.responde(porta) == str(RAIZ)
+
+
+def seguir(pai: int) -> None:
+    """O painel de outra empresa foi aberto por um painel: fecha junto com ele."""
+    while vivo(pai):
+        time.sleep(1.5)
+    os._exit(0)
+
+
+def abrir_outras() -> None:
+    """Com o principal no ar, todas as empresas atendem no endereço de sempre."""
+    for p in empresas.pastas()[1:]:
+        try:
+            empresas.abrir(empresas.ident(p))
+        except (maquina.Erro, OSError) as e:
+            print(f"aviso: o painel de {empresas.nome(p)} não abriu: {e}", file=sys.stderr)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Painel da Agency Machine")
-    ap.add_argument("--porta", type=int, default=4747)
+    ap.add_argument("--porta", type=int, default=empresas.porta(RAIZ))
     ap.add_argument("--sem-abrir", action="store_true", help="não abre o navegador")
+    ap.add_argument("--pai", type=int, help=argparse.SUPPRESS)
     a = ap.parse_args()
+    empresas.arrumar(RAIZ)
     servidor = None
     for porta in ([0] if a.porta == 0 else range(a.porta, a.porta + 10)):
         if porta and ja_aberto(porta):
@@ -861,6 +882,11 @@ def main() -> int:
         print(f"erro: as portas {a.porta} a {a.porta + 9} estão ocupadas. Use --porta.", file=sys.stderr)
         return 1
     servidor.daemon_threads = True
+    if a.pai:
+        threading.Thread(target=seguir, args=(a.pai,), daemon=True).start()
+    elif empresas.ident() == empresas.PRINCIPAL:
+        os.environ["AGENCY_PORTA"] = str(servidor.server_address[1])
+        threading.Thread(target=abrir_outras, daemon=True).start()
     url = f"http://localhost:{servidor.server_address[1]}"
     print(f"Painel em {url}  (Ctrl+C fecha)", flush=True)
     if not a.sem_abrir:

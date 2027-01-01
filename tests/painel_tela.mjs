@@ -6,7 +6,7 @@ const pp = req(fs.existsSync(path.join(process.env.NODE_PATH || 'estudio/.ferram
 const REPO = path.resolve(import.meta.dirname, '..'), FOTOS = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'painel-fotos-'));
 fs.mkdirSync(FOTOS, {recursive: true});
 const RAIZ = fs.mkdtempSync(path.join(os.tmpdir(), 'painel-')), env = {...process.env, AGENCY_RAIZ: RAIZ, AGENCY_ABRIR: `python3 -c "import sys;open('${RAIZ}/abriu','w').write(sys.argv[1])"`};
-fs.cpSync(REPO + '/empresa', RAIZ + '/empresa', {recursive: true}); fs.copyFileSync(REPO + '/tests/perfil-modelo.md', RAIZ + '/empresa/perfil.md'); fs.copyFileSync(REPO + '/config.json', RAIZ + '/config.json');
+fs.cpSync(REPO + '/empresa', RAIZ + '/empresa', {recursive: true}); fs.copyFileSync(REPO + '/equipe/modelo/perfil.md', RAIZ + '/empresa/perfil.md'); fs.copyFileSync(REPO + '/config.json', RAIZ + '/config.json');
 const py = (...a) => execFileSync('python3', a, {env, cwd: REPO, encoding: 'utf8'}), M = REPO + '/maquina.py', Q = REPO + '/quadro.py';
 const COPY = `# Copy: Demora
 
@@ -140,9 +140,15 @@ try {
   ok(fs.readFileSync(`${RAIZ}/trabalhos/${tr}/trabalho.md`, 'utf8').includes('**Dono:** Noventa por mês'), 'resposta vai para o trabalho');
   await ir('#/ajustes'); ok(await pg.waitForSelector('.confere', {timeout: 15000}).then(() => true, () => false), 'ajustes mostra o que este computador tem'); await foto('ajustes-pronto');
   await pg.click('input[name=ia-equipe][value=antigravity]'); await espera(500); ok(cfg().ias.equipe === 'antigravity', 'ajustes troca a IA da equipe'); await ir('#/equipe/' + tr); await clicar('Continuar no Antigravity'); await espera(400); ok(abriu().includes('ia.sh abrir antigravity'), 'a equipe abre na IA dela');
+  // outra empresa: cria pelo alto da barra, cai no painel dela e volta
+  await ir('#/'); const casa1 = url; await pg.click('#qual-empresa'); await espera(300); await foto('empresas'); await pg.click('.nova-empresa .botao'); await espera(400); ok(await pg.$eval('.nova-empresa .erro', e => e.textContent.includes('nome')), 'empresa sem nome avisa');
+  await pg.type('#nova-empresa', 'Padaria Sol'); await Promise.all([pg.waitForNavigation({timeout: 20000}), pg.keyboard.press('Enter')]); await pg.waitForSelector('main h1', {timeout: 8000}); await espera(500);
+  ok(!pg.url().startsWith(casa1) && await tem('Quem faz cada parte?'), 'empresa nova tem endereço próprio e abre no começo guiado'); await foto('empresa-nova'); ok(await tem('Padaria Sol: trocar de empresa'), 'do começo guiado dá para voltar à outra empresa');
+  await clicar('Pular o começo'); await pg.waitForFunction(() => !document.body.classList.contains('guiado'), {timeout: 6000}); await espera(400); ok(!(await pg.$eval('main', e => e.innerText)).includes('Venda perdida') && (await pg.$eval('#qual-empresa', e => e.innerText)).includes('Padaria Sol'), 'a empresa nova não mostra nada da outra'); await foto('empresa-painel');
+  await pg.click('#qual-empresa'); await espera(300); await foto('empresas-duas'); await Promise.all([pg.waitForNavigation({timeout: 20000}), pg.evaluate(() => document.querySelector('.empresas .achados button:not([aria-current])').click())]); await pg.waitForSelector('main h1', {timeout: 8000}); ok(new URL(pg.url()).port === new URL(casa1).port, 'volta para a primeira empresa');
   await ir('#/empresa'); await pg.type('#f0-1', 'Fisioterapia'); await clicar('Salvar perfil'); await espera(500); ok(fs.readFileSync(RAIZ + '/empresa/perfil.md', 'utf8').includes('**O que vende:** Fisioterapia'), 'perfil salvo no arquivo');
   await ir('#/novo'); await seguir(); await pg.type('#pedido', 'rascunho guardado'); await pg.click('[data-secao=ajustes]'); await espera(500); await pg.select('#a1', 'limpo'); await clicar('Salvar ajustes'); await espera(400); ok(JSON.parse(fs.readFileSync(RAIZ + '/config.json')).estilo_reel === 'limpo', 'ajustes salvos'); await pg.click('.topo .botao'); await espera(500); ok((await pg.$eval('#pedido', e => e.value)) === 'rascunho guardado', 'rascunho do vídeo novo sobrevive aos ajustes');
   ok(!erros.filter(e => !/status of 40/.test(e)).length, 'sem erro no console ' + erros.filter(e => !/status of 40/.test(e)).join(' | '));
 } catch (e) { ok(false, 'o roteiro parou: ' + e.message); await foto('falha'); }
-finally { await nav.close(); srv.kill(); fs.rmSync(RAIZ, {recursive: true, force: true}); }
+finally { await nav.close(); srv.kill(); await espera(2500); fs.rmSync(RAIZ, {recursive: true, force: true}); }
 console.log(`${ruim.length ? ruim.length + ' falha(s)' : 'tudo ok'}; fotos em ${FOTOS}`); process.exit(ruim.length ? 1 : 0);

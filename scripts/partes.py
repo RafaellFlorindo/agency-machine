@@ -12,7 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-RAIZ = Path(os.environ.get("AGENCY_RAIZ") or Path(__file__).resolve().parent.parent)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from maquina import RAIZ  # noqa: E402
 LIMITE = 4800
 
 

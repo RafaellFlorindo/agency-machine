@@ -40,7 +40,7 @@ class Painel(unittest.TestCase):
     def setUpClass(cls):
         cls.raiz = Path(tempfile.mkdtemp())
         (cls.raiz / "empresa").mkdir()
-        shutil.copy(REPO / "tests" / "perfil-modelo.md", cls.raiz / "empresa" / "perfil.md")
+        shutil.copy(REPO / "equipe" / "modelo" / "perfil.md", cls.raiz / "empresa" / "perfil.md")
         (cls.raiz / "config.json").write_text('{"estilo_reel": "limpo", "outra": 1}')
         cls.abriu = cls.raiz / "abriu.txt"
         falso = cls.raiz / "abrir.py"

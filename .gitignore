@@ -1,3 +1,6 @@
+# outras empresas: cada uma tem o próprio Git, só nesta máquina
+/empresas/
+
 # segredos
 .env
 .env.*

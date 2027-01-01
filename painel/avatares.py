@@ -12,6 +12,7 @@ As fotos e as amostras de voz vão para painel/fotos/ (fora do Git: são de pess
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -48,7 +49,8 @@ def respostas(x):
 
 def da_sessao(casa: Path = Path.home()) -> dict:
     """Procura nas conversas do Claude Code desta pasta e nas do Codex (ChatGPT), da mais nova para a mais antiga."""
-    arquivos = list((casa / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(AQUI.parent))).glob("*.jsonl"))
+    pastas = {str(AQUI.parent), os.environ.get("AGENCY_RAIZ") or os.getcwd()}  # a conversa pode ser a de outra empresa
+    arquivos = [a for p in pastas for a in (casa / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", p)).glob("*.jsonl")]
     arquivos += (casa / ".codex" / "sessions").glob("*/*/*/*.jsonl")
     achado: dict = {}
     for arq in sorted(arquivos, key=lambda p: p.stat().st_mtime, reverse=True)[:8]:

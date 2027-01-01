@@ -354,3 +354,9 @@ summary{cursor:pointer;font-weight:500}summary::marker{color:var(--tinta2)}
 @media (max-width:760px){.perfis{grid-template-columns:minmax(0,1fr)}.refs{grid-template-columns:repeat(2,minmax(0,1fr))}.refs.deitada,.capas.deitada{grid-template-columns:minmax(0,1fr)}}
 .marca-op{display:flex;gap:12px;align-items:flex-start;margin:18px 0 22px;cursor:pointer;max-width:max-content}.marca-op[hidden]{display:none}.marca-op input{width:19px;height:19px;margin:2px 0 0;accent-color:var(--anil)}
 .marca-op b{display:block;font-weight:500}.marca-op small{display:block;font-size:13.5px;line-height:19px;color:var(--tinta2)}.ref-caixa{min-width:0}.ref-caixa>button{margin:4px 0 0 -10px;font-size:13px}
+#qual-empresa{display:flex;align-items:center;gap:10px;margin:12px 12px 0;padding:6px 10px 6px 7px;border:1px solid #ffffff1f;border-radius:12px;background:#ffffff0a;color:#eef0f6;font:500 14px/20px inherit;font-family:inherit;text-align:left;cursor:pointer;flex:none}#qual-empresa:hover{background:#ffffff14}
+#qual-empresa span:not(.conta){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#qual-empresa .icone{transform:rotate(90deg);color:#a4a9b8}#qual-empresa .conta{margin:0}
+.letra{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:linear-gradient(160deg,#eee6f6,#9a8cf2);color:#0b0c10;font:600 13px/1 inherit;font-family:inherit;font-style:normal}
+.empresas h2{padding:18px 20px 4px}.empresas .achados{max-height:44vh}.empresas .achados button{min-height:46px;font-size:15px}.empresas .achados button:is(:hover,[aria-current]){background:var(--fundo)}
+.nova-empresa{border-top:1px solid var(--linha);padding:16px 20px 18px}.nova-empresa .lado{display:flex;gap:10px;margin-top:6px}.nova-empresa input{flex:1;min-width:0}.nova-empresa .botao{flex:none}.nova-empresa .dica{margin:10px 0 0}
+@media (max-width:900px){#qual-empresa{margin:0 20px 10px}}

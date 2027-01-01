@@ -37,6 +37,7 @@ Dois cliques em `painel.command` (ou `python3 painel/servidor.py`) abrem o paine
 - ou cola até 5 **concorrentes** e vê o que passou do normal de cada conta. Nos dois casos saem ideias, e cada uma vira vídeo com um clique;
 - cria a **capa** do vídeo com o Gemini ou o ChatGPT, compara as opções e baixa a escolhida;
 - acompanha cada vídeo na linha do tempo e assiste ao resultado;
+- cuida de **várias empresas**: o botão com o nome da empresa, no alto, troca ou cria outra, e cada uma tem painel, perfil, vídeos e marca só dela;
 - abre trabalho para a equipe, responde às perguntas dela e edita o perfil da empresa.
 
 Você escolhe a IA de cada parte (copy, roteiro, pesquisa e equipe: Claude, ChatGPT ou Antigravity; capa: Gemini ou ChatGPT). HeyGen e edição são sempre do Claude. O YouTube é lido sem custo; Instagram e TikTok precisam do vidIQ ligado no Claude (5 créditos por busca de assunto, ou por página de 12 reels de um perfil). O botão "Começar" abre o Terminal na IA certa, já no vídeo certo, e o painel acompanha sozinho. Há dois formatos: curto (Reels, TikTok, Shorts) e longo para YouTube, que sai com título, descrição, capítulos e capa. Criou um avatar novo no HeyGen? Atualize a lista em Ajustes. O painel só atende este computador.

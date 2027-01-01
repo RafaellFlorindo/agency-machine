@@ -30,6 +30,12 @@ python3 quadro.py status         # tudo em aberto: o que espera o dono, o que an
 python3 maquina.py status        # a produção de vídeo da vez
 ```
 
+## Várias empresas
+A empresa principal mora na raiz desta pasta. Cada outra é uma pasta completa em `empresas/<id>/`, com painel, perfil, vídeos, trabalhos, marcas e Git próprios; a equipe e as ferramentas são atalhos para as daqui (`scripts/empresas.py`).
+- Criar: `python3 scripts/empresas.py nova "Nome"`, ou o botão com o nome da empresa no alto do painel. Ver: `python3 scripts/empresas.py lista`.
+- Uma sessão trabalha para uma empresa só: a da pasta em que abriu. Pedido para outra empresa: diga ao dono para trocar no painel, que abre a IA no lugar certo (à mão: `bash empresas/<id>/scripts/ia.sh abrir claude`). Nunca leve dado, caso, número ou aprendizado de uma para outra.
+- `empresas/` não entra neste Git.
+
 ## Mapa
 | Onde | O que é |
 |---|---|
@@ -43,6 +49,7 @@ python3 maquina.py status        # a produção de vídeo da vez
 | `.claude/agents/` | Os 14 especialistas, um arquivo cada. |
 | `empresa/` | O contexto comum: `perfil.md`, `decisoes.md`, `aprendizados.md`, `relatorios/`. Todo agente lê antes de trabalhar. |
 | `trabalhos/<data>-<slug>/` | Um trabalho por pedido: `trabalho.md` (pedido, plano, andamento) e as entregas. |
+| `scripts/empresas.py`, `empresas/`, `equipe/modelo/` | As outras empresas, e os arquivos em branco com que cada uma nasce. |
 | `quadro.py` | O quadro da equipe: abre trabalho, registra entrega, mostra o que espera o dono. |
 | `maquina.py` | Estado da esteira de vídeo. Só ele mexe em `estado.json`; ele confere as entregas e não deixa pular etapa. |
 | `config.json` | Padrões: marca, formato, duração e `portoes` (etapas que param para o dono aprovar; hoje só `copy`). |

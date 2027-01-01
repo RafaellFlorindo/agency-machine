@@ -6,6 +6,8 @@
 #   bash scripts/ia.sh ferramentas                                      ffmpeg, Node, Chrome e o estúdio de edição
 #   bash scripts/ia.sh tudo     claude                                  tudo acima, em ordem, pulando o que já existe
 cd "$(dirname "$0")/.." || exit 1
+# dentro de empresas/<id>/ tudo trabalha com os dados dessa empresa, e cada IA só ganha as pastas compartilhadas
+outra=""; case "$PWD" in */empresas/*) outra="$PWD"; export AGENCY_RAIZ="$PWD" ;; esac
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 HEYGEN="https://mcp.heygen.com/mcp/v1"
 acao="$1"; ia="$2"; pedido="$3"
@@ -84,11 +86,20 @@ case "$acao" in
   abrir)
     { tem "$bin" && logada; } || instalar
     export AGENCY_IA="$ia"   # o maquina.py usa para não deixar uma IA fazer a etapa de outra
+    mais=()
+    if [ -n "$outra" ]; then
+      python3 scripts/empresas.py arrumar || morre "Não consegui preparar a pasta desta empresa."
+      R="$(cd -P scripts/.. && pwd)"
+      case "$ia" in
+        claude) mais=(--add-dir "$R/estudio" "$R/agentes" "$R/equipe" "$R/estilos" "$R/scripts" "$R/painel" "$R/.claude") ;;
+        *) for d in estudio agentes equipe estilos scripts painel .claude; do mais+=(--add-dir "$R/$d"); done ;;
+      esac
+    fi
     # cada uma pergunta antes do que sai do combinado; nenhuma roda sem freio
     case "$ia" in
-      claude) if [ -n "$pedido" ]; then exec claude "$pedido"; else exec claude; fi ;;
-      chatgpt) if [ -n "$pedido" ]; then exec codex --sandbox workspace-write --ask-for-approval on-request "$pedido"; else exec codex --sandbox workspace-write --ask-for-approval on-request; fi ;;
-      antigravity) if [ -n "$pedido" ]; then exec agy --settings .agents/settings.json --mode accept-edits --prompt-interactive "$pedido"; else exec agy --settings .agents/settings.json --mode accept-edits; fi ;;
+      claude) exec claude ${pedido:+"$pedido"} "${mais[@]+"${mais[@]}"}" ;;
+      chatgpt) exec codex --sandbox workspace-write --ask-for-approval on-request "${mais[@]+"${mais[@]}"}" ${pedido:+"$pedido"} ;;
+      antigravity) exec agy --settings .agents/settings.json --mode accept-edits "${mais[@]+"${mais[@]}"}" ${pedido:+--prompt-interactive "$pedido"} ;;
     esac ;;
   *) sed -n '2,8p' "$0"; exit 1 ;;
 esac

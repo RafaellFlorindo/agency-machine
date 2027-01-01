@@ -112,7 +112,7 @@ const botoesClaude = (txt, oque, id, forte) => [
 const nomeIA = id => (D.ias.find(i => i.id === id) || D.ias[0]).nome;
 const PARTES = [{id: 'copy', nome: 'Copy', faz: 'Escreve o texto que você aprova'}, {id: 'roteiro', nome: 'Roteiro', faz: 'Transforma a copy em fala e cenas'},
   {id: 'capa', nome: 'Capa (thumbnail)', faz: 'Cria a arte da capa', so: [['antigravity', 'Gemini'], ['chatgpt', 'ChatGPT']]},
-  {id: 'pesquisa', nome: 'Concorrentes', faz: 'Estuda o que deu certo e sugere vídeos'}, {id: 'equipe', nome: 'Equipe de marketing', faz: 'Anúncios, páginas, posts, e-mails e estratégia'}];
+  {id: 'pesquisa', nome: 'Vídeos virais', faz: 'Estuda o que deu certo e sugere vídeos'}, {id: 'equipe', nome: 'Equipe de marketing', faz: 'Anúncios, páginas, posts, e-mails e estratégia'}];
 const FIXAS = [{nome: 'Avatar no HeyGen', faz: 'Gera quem fala no vídeo'}, {nome: 'Edição e revisão', faz: 'Monta e confere o vídeo'}];
 const TODAS = PARTES.map(p => p.id);
 /** Uma linha por parte, com as IAs que podem fazê-la lado a lado. HeyGen e edição aparecem, mas são sempre do Claude. */
@@ -363,7 +363,7 @@ async function telaInicio() {
     if (foco === true) { scrollTo(0, 0); (c.passo === 2 ? $('#resp') : $('.pergunta h1')).focus({preventScroll: true}); }
   };
   pinta();
-  return {dado: [D.heygen.atualizado, M, D.partes], nos: [h('div.entrada', {}, h('div.entrada-form', {}, h('p.entrada-marca', {}, marca(), h('b.texto-cromo', {}, 'Agency Machine')), cx), h('aside.entrada-luz.estrutura', {}, palco))], secao: '', titulo: 'Começo'};
+  return {dado: [D.heygen.atualizado, M, D.partes], nos: [h('div.entrada', {}, h('div.entrada-form', {}, h('p.entrada-marca', {}, marca(), h('b.texto-cromo', {}, 'Agency Machine'), D.empresas.length > 1 && botao(`${D.empresa.nome}: trocar de empresa`, 'leve', async () => abrirEmpresas())), cx), h('aside.entrada-luz.estrutura', {}, palco))], secao: '', titulo: 'Começo'};
 }
 
 function avisosCopy(c) {
@@ -581,6 +581,21 @@ function telaAjustes() {
       h('div.acoes', {}, botoesClaude('Atualizar lista no Claude', 'avatares'))))];
 }
 
+// ---------- empresas
+/** Troca de empresa ou cria outra. Cada uma tem o próprio painel: trocar é ir para o endereço dela. */
+function abrirEmpresas() {
+  if (!D || $('dialog[open]')) return;
+  const ir = async (c, d) => { const r = await api(c, d); location.href = r.url; };
+  const erro = h('p.erro', {role: 'alert'}), campo = h('input', {type: 'text', id: 'nova-empresa', maxLength: 60, autocomplete: 'off', placeholder: 'Ex.: Clínica Aurora', onkeydown: e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); cria.click(); } }});
+  const cria = botao('Criar empresa', 'forte', async () => { erro.textContent = ''; try { await ir('empresas', {nome: campo.value}); } catch (e) { erro.textContent = e.message; } });
+  const dlg = h('dialog.busca.empresas', {'aria-label': 'Empresas', onclick: e => { if (e.target === dlg) dlg.close(); }, onclose: () => dlg.remove()},
+    h('h2', {}, 'Empresas'), h('div.achados', {}, D.empresas.map(x => { const aqui = x.id === D.empresa.id;
+      return h('button', {type: 'button', 'aria-current': aqui ? 'true' : null, onclick: () => aqui ? dlg.close() : ir('empresas/abrir', {id: x.id}).catch(e => recado(e.message, true))}, h('i.letra', {'aria-hidden': 'true'}, x.nome[0].toUpperCase()), h('span', {}, x.nome), h('small', {}, aqui ? 'Você está aqui' : x.esperando ? plural(x.esperando, 'item esperando você', 'itens esperando você') : '')); })),
+    h('div.nova-empresa', {}, h('label', {htmlFor: 'nova-empresa'}, 'Nova empresa'), h('div.lado', {}, campo, cria), erro, h('p.dica', {}, 'Ela ganha um painel só dela, com perfil, vídeos e equipe separados. O HeyGen e as IAs são os mesmos.')));
+  document.body.append(dlg); dlg.showModal();
+}
+$('#qual-empresa').onclick = abrirEmpresas;
+
 // ---------- barra lateral
 $('.lateral').prepend(topografia()); $('.lateral .marca').prepend(marca()); $('.lateral .marca b').className = 'texto-cromo';
 document.querySelectorAll('.lateral nav a').forEach(a => a.prepend(icone(a.dataset.icone)));
@@ -589,10 +604,12 @@ document.querySelectorAll('.tema').forEach(b => { b.onclick = () => { vestir(ehE
 let lado = '';
 /** Contadores, vídeos em andamento e o estado do computador. Só mexe quando algo mudou. */
 function lateral(forca) {
-  const f = falta(), abertos = D.videos.filter(v => v.situacao === 'em_andamento'), retrato = JSON.stringify([abertos.map(v => [v.id, v.titulo, v.etapa, v.etapas]), D.trabalhos, D.empresa_faltam, f, !M]);
+  const f = falta(), abertos = D.videos.filter(v => v.situacao === 'em_andamento'), retrato = JSON.stringify([abertos.map(v => [v.id, v.titulo, v.etapa, v.etapas]), D.trabalhos, D.empresa_faltam, f, !M, D.empresa, D.empresas]);
   if (!forca && retrato === lado) return; lado = retrato;
   const n = {videos: abertos.filter(pedeCopy).length, equipe: D.trabalhos.reduce((s, t) => s + (['em_andamento', 'esperando_dono'].includes(t.situacao) ? t.perguntas.length : 0), 0)};
   for (const [s, q] of Object.entries(n)) { const a = $(`.lateral [data-secao=${s}]`); a.querySelector('.conta')?.remove(); if (q) a.append(h('span.conta', {'aria-label': plural(q, 'item esperando você', 'itens esperando você')}, String(q))); }
+  const fora = D.empresas.reduce((s, x) => s + (x.id === D.empresa.id ? 0 : x.esperando), 0), qe = $('#qual-empresa');
+  qe.replaceChildren(h('i.letra', {'aria-hidden': 'true'}, D.empresa.nome[0].toUpperCase()), h('span', {}, D.empresa.nome), ...(fora ? [h('span.conta', {'aria-label': `${fora} esperando você em outras empresas`}, String(fora))] : []), icone('dentro')); qe.setAttribute('aria-label', `Empresa: ${D.empresa.nome}. Trocar ou criar outra`);
   const an = $('#andando'); an.hidden = !abertos.length; an.replaceChildren(h('p.olho', {}, 'Em andamento'), ...abertos.slice(0, 5).map(v => h('a.andando' + (pedeCopy(v) ? '.espera' : ''), {href: '#/video/' + v.id, title: v.titulo}, h('span', {}, v.titulo), h('small', {}, pedeCopy(v) ? 'Aprovar' : NOMES[v.etapa]))));
   document.querySelectorAll('.tema').forEach(b => { const t = ehEscuro() ? 'Tema claro' : 'Tema escuro'; b.replaceChildren(icone(ehEscuro() ? 'sol' : 'lua'), ...(b.classList.contains('so-icone') ? [] : [t])); b.setAttribute('aria-label', 'Mudar para ' + t.toLowerCase()); });
   $('#maquina').replaceChildren(icone('maquina'), h('span', {}, h('b', {}, 'Este computador'), h('small', {}, !M ? 'Conferindo' : f.length ? plural(f.length, 'coisa para resolver', 'coisas para resolver') : 'Tudo pronto')));
@@ -626,8 +643,8 @@ async function desenhar(entrou) {
     acenderHelice();
     document.querySelectorAll('main details>summary').forEach(s => { if (abertos.includes(s.textContent)) s.parentNode.open = true; });
     document.body.classList.toggle('guiado', r.titulo === 'Começo');
-    document.title = r.titulo + ' | Agency Machine';
-    $('.trilho').replaceChildren(...[h('a', {href: '#/'}, 'Agency Machine'), r.pai && h('a', {href: r.pai[1]}, r.pai[0]), h('span', {'aria-current': 'page'}, r.titulo)].filter(Boolean).flatMap((x, i) => i ? [icone('dentro'), x] : [x]));
+    document.title = `${r.titulo} | ${D.empresa.nome}`;
+    $('.trilho').replaceChildren(...[h('a', {href: '#/'}, D.empresa.nome), r.pai && h('a', {href: r.pai[1]}, r.pai[0]), h('span', {'aria-current': 'page'}, r.titulo)].filter(Boolean).flatMap((x, i) => i ? [icone('dentro'), x] : [x]));
     $('.topo .botao').hidden = r.secao === 'novo';
     document.querySelectorAll('.lateral nav a[data-secao]').forEach(a => a.dataset.secao === r.secao ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     if (entrou === 'navegou') { scrollTo(0, 0); ($('.pergunta h1') || $('main')).focus({preventScroll: true}); }

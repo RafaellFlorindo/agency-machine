@@ -20,7 +20,8 @@ except ImportError:
         sys.exit("falta numpy: rode bash scripts/preparar.sh")
     os.environ["CONFERIR_REEL"] = "1"
     os.execv(str(PY), [str(PY), *sys.argv])
-RAIZ = Path(os.environ.get("AGENCY_RAIZ") or REPO)
+sys.path.insert(0, str(REPO))
+from maquina import RAIZ  # noqa: E402
 HZ = 8000
 
 

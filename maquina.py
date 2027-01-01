@@ -31,9 +31,19 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
-RAIZ = Path(os.environ.get("AGENCY_RAIZ") or Path(__file__).resolve().parent)
+
+def raiz() -> Path:
+    """Os dados de qual empresa. AGENCY_RAIZ manda; sem ela, vale a pasta em que o comando roda (empresas/<id>/) e, fora dela, a principal."""
+    if os.environ.get("AGENCY_RAIZ"):
+        return Path(os.environ["AGENCY_RAIZ"])
+    aqui, todas_ = Path.cwd(), Path(__file__).resolve().parent / "empresas"
+    return todas_ / aqui.relative_to(todas_).parts[0] if todas_ in aqui.parents else todas_.parent
+
+
+RAIZ = raiz()
 PRODUCOES = RAIZ / "producoes"
 CONFIG = RAIZ / "config.json"
+MARCAS = (RAIZ if RAIZ.parent.name == "empresas" else Path(__file__).resolve().parent) / "estudio" / "marcas"  # cada empresa tem as suas
 
 # etapa -> (papel que executa, arquivos de texto que precisam existir para concluir)
 ETAPAS = {

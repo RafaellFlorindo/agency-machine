@@ -25,9 +25,9 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
-from maquina import trava
+from maquina import raiz, trava
 
-RAIZ = Path(os.environ.get("AGENCY_RAIZ") or Path(__file__).resolve().parent)
+RAIZ = raiz()
 TRABALHOS = RAIZ / "trabalhos"
 SITUACOES = ("em_andamento", "esperando_dono", "concluido", "cancelado")
 AREAS = ("estrategia", "conteudo", "aquisicao", "vendas", "controle", "varias")
