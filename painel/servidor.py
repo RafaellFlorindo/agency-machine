@@ -206,7 +206,7 @@ def vivo(pid) -> bool:
 def resumo_pesquisa(d: dict) -> dict:
     if d["situacao"] == "coletando" and not vivo(d.get("pid")):
         d = dict(d, situacao="parou", erro="A leitura parou no meio. Tente de novo.")
-    return dict(d, falta_instagram=concorrentes.falta_instagram(d))
+    return dict(d, modo=concorrentes.modo(d), falta_vidiq=concorrentes.falta_vidiq(d))
 
 
 def pesquisa(ident: str) -> dict:
@@ -239,7 +239,7 @@ def tudo() -> dict:
             "estilos": maquina.estilos(), "heygen": catalogo(), "marcas": marcas(), "equipe": equipe(),
             "empresa_faltam": sum(1 for s in perfil()["secoes"] for c in s["campos"] if c["pendente"]),
             "problemas": [f"producoes/{i}/estado.json" for i in maquina.com_problema()] + [f"trabalhos/{i}/trabalho.md" for i in quadro.com_problema()],
-            "pesquisas": [{k: d.get(k) for k in ("id", "nome", "formato", "quantos", "situacao", "atualizado", "falta_instagram")} | {"videos": len(d["videos"]), "ideias": len(d["ideias"])} for d in map(resumo_pesquisa, concorrentes.todas())],
+            "pesquisas": [{k: d.get(k) for k in ("id", "nome", "formato", "quantos", "situacao", "atualizado", "modo", "falta_vidiq")} | {"videos": len(d["videos"]), "ideias": len(d["ideias"])} for d in map(resumo_pesquisa, concorrentes.todas())],
             "partes": partes(), "ias": [{"id": i["id"], "nome": i["nome"]} for i in IAS],
             "abre_claude": bool(comando_abrir())}
 
@@ -523,8 +523,8 @@ def abrir(d: dict) -> dict:
         e = maquina.escolher(ident if re.fullmatch(ID, ident) else "-")[1]
         quem = maquina.ia_da_etapa(e, maquina.etapa_atual(e))
     elif oque == "pesquisa":
-        # o Instagram é lido pelo vidIQ, que está ligado no Claude
-        quem = "claude" if concorrentes.falta_instagram(concorrentes.ler(ident)) else maquina.ia_da_parte("pesquisa")
+        # Instagram e TikTok são lidos pelo vidIQ, que está ligado no Claude
+        quem = "claude" if concorrentes.falta_vidiq(concorrentes.ler(ident)) else maquina.ia_da_parte("pesquisa")
     elif oque in ("trabalho", "instalar", "relatorio"):
         quem = maquina.ia_da_parte("equipe")
     else:
@@ -576,7 +576,8 @@ def nova_pesquisa(d: dict) -> dict:
     perfis = d.get("perfis") or []
     if not isinstance(perfis, list) or not all(isinstance(x, str) for x in perfis):
         raise Recusa("Não entendi os perfis.")
-    r = concorrentes.criar(str(d.get("tema") or "")[:200], perfis, d.get("formato") or "reel", inteiro(d.get("quantos") or 10, 10, 30, "Quantos vídeos"))
+    r = concorrentes.criar(str(d.get("tema") or "")[:200], perfis, d.get("formato") or "reel", inteiro(d.get("quantos") or 10, 10, 30, "Quantos vídeos"),
+                           str(d.get("periodo") or "ano"), d.get("outras") is True)
     acao_pesquisa(r["id"], "coletar", {})
     return {"id": r["id"]}
 
@@ -585,9 +586,21 @@ def acao_pesquisa(ident: str, acao: str, d: dict) -> dict:
     p = resumo_pesquisa(concorrentes.ler(ident))
     if acao == "coletar":
         if p["situacao"] == "coletando":
-            raise Recusa("Já estou lendo esses perfis.", 409)
+            raise Recusa("Já estou procurando.", 409)
         pid = a_parte("concorrentes.py", "coletar", ident)
-        concorrentes.mudar(ident, situacao="coletando", passo="Abrindo os perfis", erro="", pid=pid)
+        concorrentes.mudar(ident, situacao="coletando", passo="Abrindo o YouTube", erro="", pid=pid)
+    elif acao == "outras":
+        concorrentes.outras(ident, None)
+    elif acao == "tirar":
+        if p["situacao"] == "coletando":
+            raise Recusa("Espere a leitura terminar.", 409)
+        v = str(d.get("video") or "")
+        if v not in [x["id"] for x in p["videos"]]:
+            raise Recusa("Esse vídeo não está na lista.")
+        if any(v in i["referencias"] for i in p["ideias"]):
+            raise Recusa("Uma ideia já usa esse vídeo.")
+        pid = a_parte("concorrentes.py", "tirar", "--", ident, v)
+        concorrentes.mudar(ident, passo="Trocando o vídeo")
     elif acao == "criar":
         quais = [i for i in pesquisa(ident)["ideias"] if i["n"] in (d.get("ideias") or [])]
         if not quais:

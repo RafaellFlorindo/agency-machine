@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""O que deu certo nos concorrentes: lê os perfis, acha os vídeos que passaram do normal e guarda a fala de cada um.
+"""Os vídeos que mais deram certo, de um assunto ou de contas escolhidas: acha, guarda a fala e prepara as ideias.
 
-  python3 scripts/concorrentes.py nova --perfil <link ou @> [--perfil …] [--tema "…"] [--formato reel|longo] [--quantos 10|20|30]
-  python3 scripts/concorrentes.py coletar <id>                    # YouTube: sem chave e sem custo. Sem perfil, acha os canais pelo tema
+  python3 scripts/concorrentes.py nova --tema "…" [--periodo mes|ano|sempre] [--outras] [--formato reel|longo] [--quantos 10|20|30]   # virais de um assunto
+  python3 scripts/concorrentes.py nova --perfil <link ou @> [--perfil …] [--formato …] [--quantos …]                                  # o que deu certo nessas contas
+  python3 scripts/concorrentes.py coletar <id>                    # YouTube: sem chave e sem custo
+  python3 scripts/concorrentes.py outras <id> [<arq>]             # assunto no Instagram e no TikTok: pede a busca; com arquivo, guarda o que o vidIQ devolveu
+  python3 scripts/concorrentes.py tirar <id> <vídeo> [<vídeo> …]  # não é do assunto: sai, e entra o próximo da fila
   python3 scripts/concorrentes.py instagram <id> <conta> <arq>    # guarda a lista de reels que o vidIQ devolveu, como veio
   python3 scripts/concorrentes.py ver <id>                        # o que foi achado, em texto
   python3 scripts/concorrentes.py ideias <id>                     # confere o ideias.json da IA e libera no painel
@@ -14,6 +17,7 @@ Tudo fica em pesquisas/<id>/, só nesta máquina: são textos de terceiros. Só 
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -28,7 +32,7 @@ import unicodedata
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -43,6 +47,8 @@ NOTA_MINIMA = 1.3   # abaixo disso o vídeo foi só normal
 VIEWS_MINIMAS = 1000
 NOTA_ESTRANHA = 100  # cem vezes o normal da conta quase sempre é vídeo impulsionado com anúncio
 MAX_PERFIS = 5
+PERIODOS = {"mes": ("no último mês", 31, 4), "ano": ("no último ano", 366, 5), "sempre": ("desde sempre", 0, 0)}  # nome, dias, código do filtro do YouTube
+VAZIAS = set("a o as os um uma uns umas de do da dos das em no na nos nas por pelo pela pelos pelas para pra pro com sem e ou que se como qual quais meu minha seu sua mais menos muito ao aos depois antes sobre ser ter the of to for and in how".split())
 NAVEGADOR = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131 Safari/537.36", "Accept-Language": "en-US", "Cookie": "SOCS=CAI"}
 
 
@@ -104,7 +110,11 @@ def perfil(texto: str) -> dict:
     raise Erro(f"Não reconheci '{texto.strip()[:80]}'. Cole o link do canal do YouTube ou do perfil do Instagram, não o de um vídeo.")
 
 
-def criar(tema: str, perfis: list[str], formato: str, quantos: int) -> dict:
+def modo(d: dict) -> str:
+    return d.get("modo") or ("perfis" if any(not p.get("achado") for p in d["perfis"]) else "assunto")
+
+
+def criar(tema: str, perfis: list[str], formato: str, quantos: int, periodo: str = "ano", outras: bool = False) -> dict:
     tema = " ".join((tema or "").split())
     lista = []
     for t in perfis:
@@ -113,7 +123,7 @@ def criar(tema: str, perfis: list[str], formato: str, quantos: int) -> dict:
             if p["url"].lower() not in [x["url"].lower() for x in lista]:
                 lista.append(p)
     if not lista and len(tema) < 4:
-        raise Erro("Cole pelo menos um perfil ou escreva o tema.")
+        raise Erro("Escreva o assunto ou cole pelo menos um perfil.")
     if len(lista) > MAX_PERFIS:
         raise Erro(f"Use até {MAX_PERFIS} perfis por vez.")
     if formato not in ("reel", "longo"):
@@ -122,6 +132,12 @@ def criar(tema: str, perfis: list[str], formato: str, quantos: int) -> dict:
         raise Erro("Escolha 10, 20 ou 30 vídeos.")
     if formato == "longo" and any(p["rede"] == "instagram" for p in lista):
         raise Erro("O Instagram só tem vídeo curto. Para vídeo longo, use canais do YouTube.")
+    if periodo not in PERIODOS:
+        raise Erro("período é 'mes', 'ano' ou 'sempre'")
+    if not lista and not palavras_do(tema):
+        raise Erro("Escreva o assunto com palavras mais específicas.")
+    if outras and (lista or formato == "longo"):
+        raise Erro("Instagram e TikTok entram só na busca por assunto de vídeo curto.")
     nome = tema or ", ".join(p["conta"] for p in lista)
     base = f"{datetime.now():%Y-%m-%d}-{maquina.slug(nome)}"
     ident, n = base, 2
@@ -129,13 +145,16 @@ def criar(tema: str, perfis: list[str], formato: str, quantos: int) -> dict:
         ident, n = f"{base}-{n}", n + 1
     (PESQUISAS / ident / "falas").mkdir(parents=True)
     (PESQUISAS / ident / "capas").mkdir()
-    d = {"id": ident, "nome": nome[:90], "tema": tema, "perfis": lista, "formato": formato, "quantos": quantos, "situacao": "nova", "passo": "",
+    d = {"id": ident, "nome": nome[:90], "modo": "perfis" if lista else "assunto", "tema": tema, "periodo": periodo, "outras": bool(outras), "perfis": lista, "formato": formato, "quantos": quantos, "situacao": "nova", "passo": "",
          "erro": "", "avisos": [], "videos": [], "ideias": [], "criado": maquina.agora()}
     gravar(d)
     return d
 
 
-def falta_instagram(d: dict) -> list[str]:
+def falta_vidiq(d: dict) -> list[str]:
+    """O que só o Claude lê, pelo conector do vidIQ: perfis do Instagram, ou o assunto no Instagram e no TikTok."""
+    if modo(d) == "assunto":
+        return ["Instagram", "TikTok"] if d.get("outras") and not d.get("outras_lidas") else []
     return [p["conta"] for p in d["perfis"] if p["rede"] == "instagram" and not p.get("lidos")]
 
 
@@ -257,21 +276,211 @@ def ler_canal(p: dict, formato: str) -> tuple[dict, list[dict]]:
     return p, itens
 
 
-def achar_no_tema(tema: str, formato: str, n: int = 8) -> tuple[list[dict], dict]:
-    """Quem tem mais visualização quando alguém busca o tema, e os vídeos que apareceram: esses são do assunto, com certeza."""
-    filtros = ("EgIYAQ%3D%3D", "CAMSAhgB") if formato == "reel" else ("EgIYAw%3D%3D", "CAMSAhgD")  # duração; por relevância e por visualização
-    with ThreadPoolExecutor(2) as ex:
-        achados = list(ex.map(lambda f: yt("--flat-playlist", "--playlist-end", "40", f"https://www.youtube.com/results?search_query={urllib.parse.quote(tema)}&sp={f}"), filtros))
-    maior: dict = {}
-    hits: dict = {}
-    for peso, info in zip((3, 1), achados):  # relevância conta mais: a lista por visualização traz muita coisa de fora
-        for e in (info or {}).get("entries") or []:
-            conta, v = (e or {}).get("uploader_id") or "", (e or {}).get("view_count") or 0
-            if re.fullmatch(r"@[\w.\-]{2,40}", conta) and re.fullmatch(r"[\w-]{11}", e.get("id") or "") and v >= VIEWS_MINIMAS:
-                maior[conta] = max(maior.get(conta, 0), v * peso)
-                hits.setdefault(conta, {})[e["id"]] = {"id": e["id"], "rede": "youtube", "conta": conta, "titulo": e.get("title") or "", "views": v, "duracao": e.get("duration"), "no_tema": True,
-                                                       "url": f"https://www.youtube.com/{'shorts/' if formato == 'reel' else 'watch?v='}{e['id']}"}
-    return [perfil(c) for c in sorted(maior, key=lambda c: -maior[c])[:n]], hits
+# ------------------------------------------------------------------ virais de um assunto
+
+def palavras_do(tema: str) -> list[str]:
+    """O miolo de cada palavra que importa: 'vender' acha 'venda', 'clínica' acha 'clínicas'."""
+    return list(dict.fromkeys(w[:max(4, len(w) - 2)] for w in _palavras(tema) if len(w) > 1 and w not in VAZIAS))
+
+
+def do_assunto(titulo: str, raizes: list[str]) -> float:
+    """De 0 a 1: quanto do assunto aparece no título."""
+    t = _palavras(titulo)
+    return sum(any(w.startswith(r) for w in t) for r in raizes) / len(raizes)
+
+
+def buscas(tema: str) -> list[str]:
+    """O assunto e o que as pessoas digitam de parecido, pelas sugestões do próprio YouTube."""
+    try:
+        d = json.loads(baixar("https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=pt&gl=br&q=" + urllib.parse.quote(tema), limite=15).decode("utf-8", "replace"))
+        extra = [x for x in d[1] if isinstance(x, str)]
+    except (OSError, ValueError, IndexError, TypeError):
+        extra = []
+    raizes = palavras_do(tema)
+    return list(dict.fromkeys([tema.lower()] + [x.lower() for x in extra if do_assunto(x, raizes) >= .5]))[:5]
+
+
+def filtro(tipo: int, data: int = 0, duracao: int = 0, ordem: int = 0) -> str:
+    """O parâmetro sp da busca do YouTube. tipo 1 vídeo, 9 Shorts; duracao 2 acima de 20 min, 3 de 4 a 20; ordem 3 mais vistos."""
+    f = (bytes([8, data]) if data else b"") + bytes([16, tipo]) + (bytes([24, duracao]) if duracao else b"")
+    return urllib.parse.quote(base64.b64encode((bytes([8, ordem]) if ordem else b"") + bytes([18, len(f)]) + f).decode())
+
+
+def views_br(t: str) -> int | None:
+    """'138 mil visualizações' → 138000"""
+    m = re.search(r"([\d.,]+)\s*(mil|mi|bi)?\b[^\d]*visualiza", t.replace("\xa0", " "), re.I)
+    if not m:
+        return None
+    return round(float(m[1].replace(".", "").replace(",", ".")) * {"": 1, "mil": 1e3, "mi": 1e6, "bi": 1e9}[(m[2] or "").lower()])
+
+
+def cabe(idade: str, periodo: str) -> bool:
+    """'há 2 anos' não entra em 'último ano'. O filtro do YouTube deixa passar."""
+    m = re.search(r"há (\d+) (m[eê]s|meses|anos?)", idade)
+    return not m or periodo == "sempre" or (not m[2].startswith("ano") and periodo == "ano")
+
+
+def shorts_da_busca(o) -> tuple[list[dict], str]:
+    """Os Shorts de uma página de resultado e a chave da próxima."""
+    achados, chave = [], ""
+
+    def anda(x):
+        nonlocal chave
+        if isinstance(x, list):
+            for y in x:
+                anda(y)
+        elif isinstance(x, dict):
+            v = x.get("shortsLockupViewModel")
+            if v:
+                m = v.get("overlayMetadata") or {}
+                meta = " · ".join([(p.get("text") or {}).get("content") or "" for p in (m.get("secondRow") or {}).get("metadataParts") or []] + [(m.get("secondaryText") or {}).get("content") or ""])
+                ident = (v.get("entityId") or "").replace("shorts-shelf-item-", "")
+                if re.fullmatch(r"[\w-]{11}", ident) and views_br(meta) is not None:
+                    achados.append({"id": ident, "titulo": (m.get("primaryText") or {}).get("content") or "", "views": views_br(meta), "idade": meta})
+            if "continuationItemRenderer" in x:
+                chave = ((x["continuationItemRenderer"].get("continuationEndpoint") or {}).get("continuationCommand") or {}).get("token") or chave
+            for y in x.values():
+                anda(y)
+    anda(o)
+    return achados, chave
+
+
+def buscar_shorts(q: str, data: int, paginas: int = 4) -> list[dict]:
+    """A busca só de Shorts. O YouTube não ordena Shorts por visualização: lemos várias páginas e ordenamos aqui."""
+    saida: list[dict] = []
+    try:
+        html = baixar(f"https://www.youtube.com/results?hl=pt&gl=BR&search_query={urllib.parse.quote(q)}&sp={filtro(9, data)}", limite=30).decode("utf-8", "replace")
+        m, versao = re.search(r"var ytInitialData = (\{.*?\});</script>", html, re.S), re.search(r'"INNERTUBE_CLIENT_VERSION":"([^"]+)"', html)
+        achados, chave = shorts_da_busca(json.loads(m[1])) if m else ([], "")
+        saida += achados
+        while chave and versao and paginas > 1:
+            paginas -= 1
+            corpo = {"context": {"client": {"clientName": "WEB", "clientVersion": versao[1], "hl": "pt", "gl": "BR"}}, "continuation": chave}
+            pede = urllib.request.Request("https://www.youtube.com/youtubei/v1/search?prettyPrint=false", json.dumps(corpo).encode(), {**NAVEGADOR, "Content-Type": "application/json"})
+            with urllib.request.urlopen(pede, timeout=30) as r:
+                achados, chave = shorts_da_busca(json.loads(r.read()))
+            saida += achados
+    except (OSError, ValueError, KeyError):
+        pass
+    return saida
+
+
+def dono(v: dict) -> dict:
+    """A busca de Shorts não diz de quem é o vídeo; esta consulta leve diz, e traz o título original."""
+    try:
+        d = json.loads(baixar(f"https://www.youtube.com/oembed?format=json&url={v['url']}", limite=15))
+        conta = urllib.parse.unquote((d.get("author_url") or "").rstrip("/").split("/")[-1])
+        return dict(v, conta=conta if conta.startswith("@") else "", autor=d.get("author_name") or "", titulo=d.get("title") or v["titulo"])
+    except (OSError, ValueError):
+        return v
+
+
+def virais_do_youtube(d: dict, avisa) -> list[dict]:
+    raizes, curto, data = palavras_do(d["tema"]), d["formato"] == "reel", PERIODOS[d.get("periodo") or "ano"][2]
+    qs = buscas(d["tema"])
+    avisa(f"Procurando em {len(qs)} buscas: " + ", ".join(qs))
+    achados: dict = {}
+    if curto:
+        pedidos = [(q, x) for q in qs for x in dict.fromkeys((0, data))]
+        with ThreadPoolExecutor(4) as ex:
+            listas = list(ex.map(lambda a: buscar_shorts(*a), pedidos))
+        for v in (v for L in listas for v in L if cabe(v["idade"], d.get("periodo") or "ano")):
+            achados[v["id"]] = {"id": v["id"], "rede": "youtube", "conta": "", "titulo": v["titulo"], "views": v["views"], "duracao": None, "url": f"https://www.youtube.com/shorts/{v['id']}"}
+    else:
+        pedidos = [(q, filtro(1, data, dur, ordem)) for n, q in enumerate(qs) for dur, ordem in ((3, 3), (2, 3), (3, 0))[:3 if n == 0 else 1]]
+        with ThreadPoolExecutor(3) as ex:
+            listas = list(ex.map(lambda a: yt("--flat-playlist", "--playlist-end", "60", "--extractor-args", "youtube:lang=pt", f"https://www.youtube.com/results?search_query={urllib.parse.quote(a[0])}&sp={a[1]}"), pedidos))
+        for e in (e for L in listas for e in (L or {}).get("entries") or [] if e):
+            if re.fullmatch(r"[\w-]{11}", e.get("id") or ""):
+                achados[e["id"]] = {"id": e["id"], "rede": "youtube", "conta": e.get("uploader_id") or "", "autor": e.get("channel") or "", "titulo": e.get("title") or "", "views": e.get("view_count") or 0, "duracao": e.get("duration"),
+                                    "url": f"https://www.youtube.com/watch?v={e['id']}"}
+    if not achados:
+        raise Erro("A busca do YouTube não respondeu ou não tem nada desse assunto. Tente de novo ou use outras palavras.")
+    bons = [dict(v, tema=do_assunto(v["titulo"], raizes)) for v in achados.values() if v["views"] >= VIEWS_MINIMAS]
+    inteiros = [v for v in bons if v["tema"] == 1]
+    bons = sorted(inteiros if len(inteiros) >= d["quantos"] * 1.5 else (v for v in bons if v["tema"] >= .5), key=lambda v: -v["views"] * v["tema"] ** 2)[:d["quantos"] * 2 + 10]
+    if curto:
+        with ThreadPoolExecutor(6) as ex:
+            bons = list(ex.map(dono, bons))
+    contas = [c for c in dict.fromkeys(v["conta"] for v in bons) if re.fullmatch(r"@[\w.\-]{2,40}", c)][:24]
+    normal: dict = {}
+    with ThreadPoolExecutor(4) as ex:
+        for i, f in enumerate(as_completed([ex.submit(ler_canal, perfil(c), d["formato"]) for c in contas]), 1):
+            p = f.result()[0]
+            normal[p["conta"]] = p.get("mediana")
+            avisa(f"Achei {len(bons)} vídeos do assunto. Comparando com o normal de cada canal: {i} de {len(contas)}")
+    return [dict(v, conta=v["conta"] or v.get("autor") or "canal", nota=round(v["views"] / normal[v["conta"]], 1) if normal.get(v["conta"]) else None) for v in bons]
+
+
+def ler_outras(texto: str) -> list[dict]:
+    """A resposta do vidIQ para a busca por assunto no Instagram e no TikTok."""
+    saida: dict = {}
+    for bloco in re.split(r"^(?=\*\*@)", texto, flags=re.M):
+        conta, link = re.match(r"\*\*@([\w.]{1,40})\*\*\s*(?:[—–-]\s*)?", bloco), re.search(r"https://www\.(?:instagram\.com/(?:reel|p)/([\w-]{5,20})|tiktok\.com/@[\w.]+/video/(\d{8,20}))", bloco)
+        n = re.search(r"^\s*([\d.,]+\s*[KMB]?) views(?: \(([\d.,]+)x their median)?(.*)$", bloco, re.M)
+        if not (conta and link and n):
+            continue
+        frase = bloco[conta.end():n.start()].strip().strip('"')
+        dur, dia, resumo = re.search(r"\b(\d+)s\b", n[3]), re.search(r"\d{4}-\d{2}-\d{2}", n[3]), re.search(r"\*\*(?:reel|tiktok)_concept\*\*:\s*(.+)", bloco)
+        v = {"id": link[1] or link[2], "rede": "instagram" if link[1] else "tiktok", "conta": "@" + conta[1], "titulo": " ".join(frase.split())[:140], "views": numero(n[1]) or 0, "duracao": int(dur[1]) if dur else None,
+             "publicado": dia[0] if dia else None, "url": link[0], "nota": float(n[2].replace(",", "")) if n[2] else None, "tema": 1, "resumo": resumo[1].strip()[:400] if resumo else ""}
+        v["publi"] = bool(re.search(r"#(publi|publicidade|ad|parceriapaga)\b", bloco, re.I))
+        saida[v["id"]] = v
+    return list(saida.values())
+
+
+def outras(ident: str, arquivo: str | None) -> dict:
+    d = ler(ident)
+    if modo(d) != "assunto" or d["formato"] != "reel":
+        raise Erro("Instagram e TikTok entram só na busca por assunto de vídeo curto.")
+    if not arquivo:
+        return mudar(ident, outras=True, outras_lidas=False)
+    itens = ler_outras(Path(arquivo).read_text(encoding="utf-8"))
+    if not itens:
+        raise Erro("Não achei vídeos no arquivo. Cada um precisa da linha da conta (**@conta**), da linha das visualizações e do link, como o vidIQ devolveu.")
+    guardar_lidos(pasta(ident), itens)
+    mudar(ident, outras=True, outras_lidas=True)
+    return refazer(ident)
+
+
+def refazer(ident: str) -> dict:
+    antes = ler(ident)["situacao"]
+    mudar(ident, situacao="coletando", erro="", pid=os.getpid())
+    try:
+        fechar_lista(ident)
+    finally:
+        d = mudar(ident, situacao="pronta" if antes == "pronta" else "lida", passo="", pid=None)
+    return d
+
+
+def tirar(ident: str, ids: list[str]) -> dict:
+    d = ler(ident)
+    tem = {v["id"] for v in d["videos"]}
+    if any(i not in tem for i in ids):
+        raise Erro("Esse vídeo não está na lista.")
+    if any(r in ids for i in d["ideias"] for r in i["referencias"]):
+        raise Erro("Uma ideia já usa esse vídeo.")
+    mudar(ident, fora=list(dict.fromkeys(d.get("fora", []) + ids)))
+    return refazer(ident)
+
+
+def melhores(d: dict, lidos: list[dict]) -> list[dict]:
+    """A ordem da lista. Por conta: quem mais passou do normal dela. Por assunto: quem mais foi visto, com bônus para quem passou do normal."""
+    def pago(v):
+        return bool(v.get("publi")) or (v.get("nota") or 0) >= (NOTA_ESTRANHA if v["rede"] == "youtube" else NOTA_ESTRANHA * 10)  # no Instagram e no TikTok a mesma conta varia muito mais
+    lidos = [dict(v, anuncio=pago(v)) for v in lidos if v["views"] >= VIEWS_MINIMAS and v["id"] not in d.get("fora", [])]
+    if modo(d) == "perfis":
+        return sorted((v for v in lidos if v["nota"] >= NOTA_MINIMA), key=lambda v: (v["anuncio"], -v["nota"]))[:d["quantos"]]
+    lidos = [v for v in lidos if v.get("nota") is None or v["nota"] >= 1]
+    lidos.sort(key=lambda v: -v["views"] * min(max(v.get("nota") or 1, 1), 30) ** .5 * v.get("tema", .5) ** 2)
+    por_conta: dict = {}
+    for v in lidos:  # até dois por conta, para uma só não tomar a lista
+        v["lugar"] = por_conta[v["conta"]] = por_conta.get(v["conta"], 0) + 1
+    lidos, lugar = [v for v in lidos if v["lugar"] <= 2], {}
+    for v in lidos:  # uma rede de cada vez: os números do TikTok são maiores e tomariam a lista
+        k = (v["rede"], v["anuncio"])
+        v["lugar"] = lugar[k] = lugar.get(k, 0) + 1
+    return [{k: x for k, x in v.items() if k != "lugar"} for v in sorted(lidos, key=lambda v: (v["anuncio"], v["lugar"]))[:d["quantos"]]]
 
 
 # ------------------------------------------------------------------ fala
@@ -360,9 +569,8 @@ def _calado(f, *a):
 def fechar_lista(ident: str) -> dict:
     """Junta o que já foi lido, fica com os melhores e busca a fala deles."""
     d, p = ler(ident), pasta(ident)
-    tema = any(x.get("achado") for x in d["perfis"])
     lidos = json.loads((p / "lidos.json").read_text(encoding="utf-8")) if (p / "lidos.json").is_file() else []
-    bons = sorted((dict(v, anuncio=v["nota"] >= NOTA_ESTRANHA) for v in lidos if v["nota"] >= NOTA_MINIMA and v["views"] >= VIEWS_MINIMAS), key=lambda v: (v["anuncio"], tema and not v.get("no_tema"), -v["nota"]))[:d["quantos"]]
+    bons = melhores(d, lidos)
     antes = {v["id"]: v for v in d["videos"]}
     bons = [{**antes.get(v["id"], {}), **{k: x for k, x in v.items() if x is not None}} for v in bons]
     novos = [v for v in bons if not antes.get(v["id"], {}).get("fala")]
@@ -386,20 +594,11 @@ def guardar_lidos(p: Path, novos: list[dict]) -> None:
 
 
 def coletar(ident: str) -> dict:
-    d = mudar(ident, situacao="coletando", erro="", avisos=[], pid=os.getpid(), passo="Abrindo os perfis")
+    d = mudar(ident, situacao="coletando", erro="", avisos=[], pid=os.getpid(), passo="Procurando os mais vistos" if modo(ler(ident)) == "assunto" else "Abrindo os perfis")
     try:
-        perfis, avisos, tudo = [p for p in d["perfis"] if not p.get("achado")], [], []
-        if not perfis:
-            mudar(ident, passo="Procurando quem fala desse tema")
-            achados, hits = achar_no_tema(d["tema"], d["formato"])
-            if not achados:
-                raise Erro("Não achei canais desse tema no YouTube. Tente outras palavras ou cole os perfis.")
-            with ThreadPoolExecutor(3) as ex:
-                lidos = [x for x in ex.map(lambda c: ler_canal(c, d["formato"]), achados) if x[1]]
-            for p2, itens in lidos:
-                perfis.append(dict(p2, achado=True))
-                da_busca = [dict(v, nota=round(v["views"] / p2["mediana"], 1)) for v in hits[p2["conta"]].values()]
-                tudo += da_busca + [v for v in itens if v["id"] not in hits[p2["conta"]]]
+        perfis, avisos = d["perfis"], []
+        if modo(d) == "assunto":
+            perfis, tudo = [], virais_do_youtube(d, lambda t: mudar(ident, passo=t))
         else:
             do_yt = [p for p in perfis if p["rede"] == "youtube"]
             with ThreadPoolExecutor(3) as ex:
@@ -410,8 +609,10 @@ def coletar(ident: str) -> dict:
         mudar(ident, perfis=perfis, avisos=avisos)
         guardar_lidos(pasta(ident), tudo)
         d = fechar_lista(ident)
-        if not d["videos"] and not falta_instagram(d):
-            raise Erro("Nenhum vídeo passou do normal nesses perfis. " + " ".join(avisos))
+        if not d["videos"] and not falta_vidiq(d):
+            raise Erro("Não achei vídeo desse assunto com mais de mil visualizações nesse período. Tente um assunto mais amplo ou um período maior." if modo(d) == "assunto" else "Nenhum vídeo passou do normal nesses perfis. " + " ".join(avisos))
+        if modo(d) == "assunto" and len(d["videos"]) < d["quantos"] and not falta_vidiq(d):
+            mudar(ident, avisos=[f"Só {len(d['videos'])} vídeos desse assunto passaram de mil visualizações no YouTube nesse período. Um assunto mais amplo ou um período maior traz mais."])
         return mudar(ident, situacao="lida", passo="", pid=None)
     except Erro as e:
         mudar(ident, situacao="parou", passo="", pid=None, erro=str(e))
@@ -457,12 +658,19 @@ def instagram(ident: str, conta: str, arquivo: str) -> dict:
     return d
 
 
+def ficha(v: dict) -> str:
+    return " · ".join([v["rede"], v["conta"]] + ([f"{v['nota']}× o normal da conta"] if v.get("nota") is not None else []) + [f"{v['views']} visualizações"] + ([f"{v['duracao']} s"] if v.get("duracao") else []))
+
+
 def ver(ident: str) -> str:
     d, p = ler(ident), pasta(ident)
-    L = [f"# {d['nome']}", f"tema: {d['tema'] or '(o dos perfis)'} · formato: {d['formato']} · situação: {d['situacao']}", ""]
+    L = [f"# {d['nome']}", f"{'assunto' if modo(d) == 'assunto' else 'tema'}: {d['tema'] or '(o dos perfis)'} · formato: {d['formato']} · situação: {d['situacao']}", ""]
     L += [f"- {x['rede']} {x.get('nome') or x['conta']}: " + (x.get("erro") or (f"{x['lidos']} lidos, normal de {x['mediana']:.0f} visualizações" if x.get("mediana") else "FALTA LER (vidIQ)")) for x in d["perfis"]]
+    if modo(d) == "assunto":
+        nome, dias, _ = PERIODOS[d.get("periodo") or "ano"]
+        L.append(f"período: {nome}" + (f" (desde {datetime.now() - timedelta(days=dias):%Y-%m-%d})" if dias else "") + (" · FALTA BUSCAR no Instagram e no TikTok (vidIQ)" if falta_vidiq(d) else ""))
     for i, v in enumerate(d["videos"], 1):
-        L += ["", f"## {i}. {v['titulo']}" + (" (PROVÁVEL ANÚNCIO PAGO: número não prova que o tema pegou)" if v.get("anuncio") else ""), f"id: {v['id']} · {v['conta']} · {v['nota']}× o normal · {v['views']} visualizações · {v.get('duracao')} s · {v.get('publicado')} · {v['url']}",
+        L += ["", f"## {i}. {v['titulo']}" + (" (PROVÁVEL ANÚNCIO PAGO: número não prova que o tema pegou)" if v.get("anuncio") else ""), f"id: {v['id']} · {ficha(v)} · {v.get('publicado') or 'sem data'} · {v['url']}", *([f"resumo do vidIQ: {v['resumo']}"] if v.get("resumo") else []),
               f"fala: {(p / 'falas' / (v['id'] + '.txt')).relative_to(maquina.RAIZ)}" if v.get("fala") else "fala: não deu para ler; use só título e números"]
     return "\n".join(L)
 
@@ -500,7 +708,7 @@ def material(d: dict, ideia: dict, destino: Path) -> None:
          "Servem para estudar tema, gancho, ordem e ritmo. O texto do vídeo é próprio: nenhuma frase daqui, e nenhum número ou caso daqui como se fosse nosso.", ""]
     for r in ideia["referencias"]:
         v, f = por[r], p / "falas" / f"{r}.txt"
-        L += [f"## {v['titulo']}", f"{v['conta']} · {v['nota']}× o normal · {v['views']} visualizações · {v.get('duracao')} s · {v['url']}", "",
+        L += [f"## {v['titulo']}", f"{ficha(v)} · {v['url']}", "",
               f.read_text(encoding="utf-8").strip() if f.is_file() else "(sem fala)", ""]
     (destino / "referencias.md").write_text("\n".join(L), encoding="utf-8")
 
@@ -536,17 +744,20 @@ def conferir(producao: str) -> list[str]:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="O que deu certo nos concorrentes")
+    ap = argparse.ArgumentParser(description="Os vídeos que mais deram certo, de um assunto ou de contas")
     sub = ap.add_subparsers(dest="cmd", required=True)
     n = sub.add_parser("nova"); n.add_argument("--tema", default=""); n.add_argument("--perfil", action="append", default=[])
     n.add_argument("--formato", default="reel"); n.add_argument("--quantos", type=int, default=10)
+    n.add_argument("--periodo", default="ano", choices=list(PERIODOS)); n.add_argument("--outras", action="store_true")
+    o = sub.add_parser("outras"); o.add_argument("id"); o.add_argument("arquivo", nargs="?")
+    x = sub.add_parser("tirar"); x.add_argument("id"); x.add_argument("videos", nargs="+")
     for c in ("coletar", "ver", "ideias", "conferir"):
         sub.add_parser(c).add_argument("id")
     i = sub.add_parser("instagram"); i.add_argument("id"); i.add_argument("conta"); i.add_argument("arquivo")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "nova":
-            print("criada: pesquisas/" + criar(a.tema, a.perfil, a.formato, a.quantos)["id"])
+            print("criada: pesquisas/" + criar(a.tema, a.perfil, a.formato, a.quantos, a.periodo, a.outras)["id"])
         elif a.cmd == "ver":
             print(ver(a.id))
         elif a.cmd == "conferir":
@@ -556,10 +767,10 @@ def main(argv=None) -> int:
             print("reescreva com palavras próprias." if iguais else "ok: nenhuma frase repetida da referência")
             return 1 if iguais else 0
         else:
-            d = instagram(a.id, a.conta, a.arquivo) if a.cmd == "instagram" else {"coletar": coletar, "ideias": ideias}[a.cmd](a.id)
-            falta = falta_instagram(d)
+            d = instagram(a.id, a.conta, a.arquivo) if a.cmd == "instagram" else outras(a.id, a.arquivo) if a.cmd == "outras" else tirar(a.id, a.videos) if a.cmd == "tirar" else {"coletar": coletar, "ideias": ideias}[a.cmd](a.id)
+            falta = falta_vidiq(d)
             print(f"{len(d['videos'])} vídeos, {sum(bool(v.get('fala')) for v in d['videos'])} com a fala, {len(d['ideias'])} ideias"
-                  + (f". Falta ler no Instagram: {', '.join(falta)}" if falta else ""))
+                  + (f". Falta ler pelo vidIQ: {', '.join(falta)}" if falta else ""))
     except (Erro, OSError) as e:
         print(f"erro: {e}", file=sys.stderr)
         return 1

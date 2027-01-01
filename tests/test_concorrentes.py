@@ -19,7 +19,10 @@ import concorrentes as c  # noqa: E402
 FALSO = '''#!/usr/bin/env python3
 import json, sys, pathlib
 url = sys.argv[-1]; aqui = pathlib.Path(__file__).parent
-if "--flat-playlist" in sys.argv:
+if "results?search_query" in url:
+    t = ["Atendimento no WhatsApp que vende", "Receita de bolo", "WhatsApp para atender melhor", "Atendimento no WhatsApp: erros"]
+    print(json.dumps({"entries": [{"id": f"busca{n:06d}", "title": x, "view_count": [50000, 900000, 8000, 300][n], "duration": 400, "uploader_id": ["@canal", "@bolo", "@vazio", "@canal"][n], "channel": "C"} for n, x in enumerate(t)]}))
+elif "--flat-playlist" in sys.argv:
     v = [1000 + n for n in range(12)] + [9000, 5000, 300000]
     print(json.dumps({"channel": "Canal Teste", "entries": [{"id": f"video{n:06d}", "title": f"Vídeo {n}", "view_count": x, "duration": 400} for n, x in enumerate(v)]}) if "vazio" not in url else "")
 else:
@@ -53,6 +56,22 @@ class Textos(unittest.TestCase):
     def test_shorts_da_pagina(self):
         d = {"a": [{"shortsLockupViewModel": {"entityId": "shorts-shelf-item-abcdefghijk", "overlayMetadata": {"secondaryText": {"content": "1.2M views"}}}}]}
         self.assertEqual(c.views_dos_shorts(f"<script>var ytInitialData = {json.dumps(d)};</script>"), {"abcdefghijk": 1_200_000})
+
+    def test_assunto(self):
+        r = c.palavras_do("Como vender mais pelo WhatsApp"); self.assertEqual(r, ["vend", "whatsa"])
+        self.assertEqual([c.do_assunto(t, r) for t in ("Venda no WhatsApp", "3 vendas por dia", "Receita de bolo")], [1, .5, 0])
+        self.assertEqual([c.views_br(x) for x in ("138 mil visualizações · há 10 meses", "1,2 mi de visualizações", "1.234 visualizações", "há 2 dias")], [138000, 1_200_000, 1234, None])
+        self.assertEqual([c.cabe("há 10 meses", "ano"), c.cabe("há 2 anos", "ano"), c.cabe("há 1 mês", "mes"), c.cabe("há 3 semanas", "mes"), c.cabe("há 9 anos", "sempre")], [True, False, False, True, True])
+        self.assertEqual((c.filtro(1, 5, 3, 3), c.filtro(9)), ("CAMSBggFEAEYAw%3D%3D", "EgIQCQ%3D%3D"))
+        pagina = {"a": [{"shortsLockupViewModel": {"entityId": "shorts-shelf-item-abcdefghijk", "overlayMetadata": {"primaryText": {"content": "Oi"}, "secondRow": {"metadataParts": [{"text": {"content": "26 mil visualizações · há 3 anos"}}]}}}},
+                        {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "prox"}}}}]}
+        achados, chave = c.shorts_da_busca(pagina); self.assertEqual((achados[0]["id"], achados[0]["views"], chave), ("abcdefghijk", 26000, "prox"))
+
+    def test_lista_do_assunto(self):
+        v = lambda i, rede, conta, views, **k: dict({"id": i, "rede": rede, "conta": conta, "views": views, "nota": 5, "tema": 1}, **k)
+        lidos = [v("t1", "tiktok", "@a", 9_000_000), v("t2", "tiktok", "@b", 8_000_000), v("y1", "youtube", "@c", 50_000), v("y2", "youtube", "@c", 40_000), v("y3", "youtube", "@c", 30_000), v("i1", "instagram", "@d", 700_000, nota=None), v("p", "tiktok", "@e", 57_000_000, publi=True), v("x", "youtube", "@f", 90_000)]
+        r = c.melhores({"modo": "assunto", "perfis": [], "quantos": 10, "fora": ["x"]}, lidos)
+        self.assertEqual({x["id"] for x in r[:3]}, {"t1", "y1", "i1"}); self.assertEqual(r[-1]["id"], "p"); self.assertEqual({x["id"] for x in r}, {"t1", "t2", "y1", "y2", "i1", "p"})
 
     def test_frase_repetida(self):
         ref = "quando o cliente chama e ninguém responde ele compra do vizinho"
@@ -120,16 +139,33 @@ class Painel(unittest.TestCase):
     def test_instagram_fica_com_o_claude(self):
         self.pedir("POST", "/api/config", {"ias": {"pesquisa": "chatgpt"}})
         i = self.pesquisa(perfis=["https://www.instagram.com/loja/"], formato="reel")
-        d = self.ate(f"/api/pesquisas/{i}", lambda d: d["situacao"] == "lida"); self.assertEqual(d["falta_instagram"], ["loja"])
+        d = self.ate(f"/api/pesquisas/{i}", lambda d: d["situacao"] == "lida"); self.assertEqual(d["falta_vidiq"], ["loja"])
         abre = lambda: self.pedir("POST", "/api/abrir", {"oque": "pesquisa", "id": i})[1]
         self.assertEqual(abre()["ia"], "claude")
         arq = self.raiz / "reels.md"; arq.write_text("".join(f"### reel{n:07d} — {v} plays, 1 likes, 30s, posted 2026-12-0{n + 1}\n> \"oi {n}\"\n\n" for n, v in enumerate([1000, 1100, 1200, 900, 8000, 1000])))
         s, t = self.script("concorrentes.py", "instagram", i, "loja", str(arq)); self.assertEqual(s, 0, t)
-        d = self.pedir("GET", f"/api/pesquisas/{i}")[1]; self.assertEqual(([v["id"] for v in d["videos"]], d["falta_instagram"]), (["reel0000004"], []))
+        d = self.pedir("GET", f"/api/pesquisas/{i}")[1]; self.assertEqual(([v["id"] for v in d["videos"]], d["falta_vidiq"]), (["reel0000004"], []))
         self.assertEqual(abre()["ia"], "chatgpt"); self.pedir("POST", "/api/config", {"ias": {"pesquisa": "claude"}})
 
+    def test_virais_de_um_assunto(self):
+        i = self.pesquisa(perfis=[], tema="Atendimento no WhatsApp", periodo="ano"); url = f"/api/pesquisas/{i}"
+        d = self.ate(url, lambda d: d["situacao"] == "lida")
+        self.assertEqual((d["modo"], [(v["id"], v.get("nota") is None) for v in d["videos"]], d["falta_vidiq"]), ("assunto", [("busca000000", False), ("busca000002", True)], [])); self.assertIn("Só 2 vídeos", d["avisos"][0])
+        self.assertEqual(self.pedir("POST", url + "/outras", {})[0], 400)  # vídeo longo não tem Instagram
+        self.assertEqual(self.pedir("POST", url + "/tirar", {"video": "--x"})[0], 400)
+        s, x = self.pedir("POST", url + "/tirar", {"video": "busca000002"}); self.assertEqual(s, 200, x)
+        self.assertEqual(len(self.ate(url, lambda d: d["situacao"] == "lida" and len(d["videos"]) == 1)["videos"]), 1)
+
+    def test_assunto_no_instagram_e_no_tiktok(self):
+        r = subprocess.run([sys.executable, str(REPO / "scripts" / "concorrentes.py"), "nova", "--tema", "Atendimento no WhatsApp", "--outras"], env=self.amb, capture_output=True, text=True); i = r.stdout.split("pesquisas/")[1].strip()
+        arq = self.raiz / "outras.md"; arq.write_text('## Instagram\n\n**@loja.boa** — "Responda\n\nrápido"\n   1.4M views (172.0x their median of 8K) · 1.5M followers · posted 2026-10-10\n   https://www.instagram.com/reel/DeUkip3zZcz\n   **reel_concept**: Two owners talk.\n\n## TikTok\n\n**@padaria** — "Cobrar #publi"\n   7.6M views (7.7x their median of 982K) · 26s · posted 2026-11-30\n   https://www.tiktok.com/@padaria/video/7714048031720508693\n')
+        self.assertIn("FALTA BUSCAR", self.script("concorrentes.py", "ver", i)[1]); self.assertEqual(self.pedir("POST", "/api/abrir", {"oque": "pesquisa", "id": i})[1]["ia"], "claude")
+        s, t = self.script("concorrentes.py", "outras", i, str(arq)); self.assertEqual(s, 0, t)
+        d = self.pedir("GET", f"/api/pesquisas/{i}")[1]; self.assertEqual(d["falta_vidiq"], [])
+        self.assertEqual([(v["id"], v["rede"], v["titulo"], v["anuncio"]) for v in d["videos"]], [("DeUkip3zZcz", "instagram", "Responda rápido", False), ("7714048031720508693", "tiktok", "Cobrar #publi", True)])
+
     def test_recusas(self):
-        for ruim in ({"perfis": []}, {"perfis": ["nada"]}, {"quantos": 15}, {"perfis": ["@a1", "@b2", "@c3", "@d4", "@e5", "@f6"]}, {"perfis": ["https://www.instagram.com/loja"]}, {"perfis": "x"}):
+        for ruim in ({"perfis": []}, {"perfis": ["nada"]}, {"quantos": 15}, {"perfis": ["@a1", "@b2", "@c3", "@d4", "@e5", "@f6"]}, {"perfis": ["https://www.instagram.com/loja"]}, {"perfis": "x"}, {"perfis": [], "tema": "como para"}, {"perfis": [], "tema": "venda no zap", "periodo": "dia"}, {"perfis": [], "tema": "venda no zap", "outras": True}):
             self.assertEqual(self.pedir("POST", "/api/pesquisas", dict({"perfis": ["@canal"], "formato": "longo", "quantos": 10}, **ruim))[0], 400, ruim)
         for x in ("/api/pesquisas/2026-01-01-nada", "/midia/pesquisa/2026-01-01-nada/..%2f..%2fx.jpg", "/midia/capa/2026-01-01-x/1.jpg"):
             self.assertIn(self.pedir("GET", x)[0], (400, 404), x)

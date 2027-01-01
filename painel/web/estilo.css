@@ -352,3 +352,5 @@ summary{cursor:pointer;font-weight:500}summary::marker{color:var(--tinta2)}
 .capas{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,170px));gap:14px}.capas.deitada{grid-template-columns:repeat(auto-fill,minmax(220px,320px))}.capas .quadro{aspect-ratio:9/16}.capas.deitada .quadro{aspect-ratio:16/9}.capas small{margin-top:8px}
 .capa .pares{display:inline-flex}
 @media (max-width:760px){.perfis{grid-template-columns:minmax(0,1fr)}.refs{grid-template-columns:repeat(2,minmax(0,1fr))}.refs.deitada,.capas.deitada{grid-template-columns:minmax(0,1fr)}}
+.marca-op{display:flex;gap:12px;align-items:flex-start;margin:18px 0 22px;cursor:pointer;max-width:max-content}.marca-op[hidden]{display:none}.marca-op input{width:19px;height:19px;margin:2px 0 0;accent-color:var(--anil)}
+.marca-op b{display:block;font-weight:500}.marca-op small{display:block;font-size:13.5px;line-height:19px;color:var(--tinta2)}.ref-caixa{min-width:0}.ref-caixa>button{margin:4px 0 0 -10px;font-size:13px}

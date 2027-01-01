@@ -33,12 +33,13 @@ Dois cliques em `painel.command` (ou `python3 painel/servidor.py`) abrem o paine
 
 - cria um vídeo e escolhe **quem fala** (avatares e vozes do seu HeyGen, com foto e amostra) e a **edição** (Palco 3D, Painel Editorial ou Limpo, com prévia tocando);
 - lê, edita e aprova a copy, escolhe o gancho ou pede mudança;
-- cola até 3 **concorrentes** do YouTube ou do Instagram (ou só o tema), vê os 10, 20 ou 30 vídeos que mais passaram do normal de cada conta e recebe ideias que viram vídeo com um clique;
+- escreve um **assunto** e vê os 10, 20 ou 30 vídeos mais vistos dele no YouTube, no Instagram e no TikTok;
+- ou cola até 5 **concorrentes** e vê o que passou do normal de cada conta. Nos dois casos saem ideias, e cada uma vira vídeo com um clique;
 - cria a **capa** do vídeo com o Gemini ou o ChatGPT, compara as opções e baixa a escolhida;
 - acompanha cada vídeo na linha do tempo e assiste ao resultado;
 - abre trabalho para a equipe, responde às perguntas dela e edita o perfil da empresa.
 
-Você escolhe a IA de cada parte (copy, roteiro, pesquisa e equipe: Claude, ChatGPT ou Antigravity; capa: Gemini ou ChatGPT). HeyGen e edição são sempre do Claude. O YouTube é lido sem custo; o Instagram precisa do vidIQ ligado no Claude (5 créditos por página de 12 reels). O botão "Começar" abre o Terminal na IA certa, já no vídeo certo, e o painel acompanha sozinho. Há dois formatos: curto (Reels, TikTok, Shorts) e longo para YouTube, que sai com título, descrição, capítulos e capa. Criou um avatar novo no HeyGen? Atualize a lista em Ajustes. O painel só atende este computador.
+Você escolhe a IA de cada parte (copy, roteiro, pesquisa e equipe: Claude, ChatGPT ou Antigravity; capa: Gemini ou ChatGPT). HeyGen e edição são sempre do Claude. O YouTube é lido sem custo; Instagram e TikTok precisam do vidIQ ligado no Claude (5 créditos por busca de assunto, ou por página de 12 reels de um perfil). O botão "Começar" abre o Terminal na IA certa, já no vídeo certo, e o painel acompanha sozinho. Há dois formatos: curto (Reels, TikTok, Shorts) e longo para YouTube, que sai com título, descrição, capítulos e capa. Criou um avatar novo no HeyGen? Atualize a lista em Ajustes. O painel só atende este computador.
 
 ## Antes da primeira vez
 Conectores que a equipe usa, quando ligados no Claude: Meta Ads, GoHighLevel, HeyGen, Canva, Semrush, vidIQ, Vercel, Stevo. Sem um deles, o agente faz o que dá e avisa qual falta.
