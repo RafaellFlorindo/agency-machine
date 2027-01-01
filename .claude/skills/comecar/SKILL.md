@@ -69,14 +69,15 @@ Os portões da produção estão em `portoes` do estado (padrão: só `copy`). N
 1. Mostre a entrega inteira no chat, não um resumo: o dono aprova o texto que vai virar vídeo, então precisa ler o texto.
 2. **Confira se já há avatar:** `escolhas.avatar_id` no status ou `estudio/marcas/<marca>/heygen.json`. Se não houver nenhum, peça a escolha junto com a aprovação (nomes em `painel/fotos/avatares.json`; no painel dá para ver as fotos) e grave com `maquina.py escolher`. Sem isso a esteira pararia de novo logo depois.
 3. Diga o que acontece depois do ok ("aprovando, eu escrevo o roteiro, gero o avatar no HeyGen e edito, sem parar de novo").
-4. Encerre a vez e espere.
+4. Espere na mesma conversa, para o dono aprovar no painel sem abrir outra janela: rode `python3 maquina.py esperar -p <id>` em segundo plano (no Claude Code, `run_in_background` com `timeout` de 7200000) e encerre a vez. O comando termina quando ele aprova ou pede mudança, e mostra a próxima ação: volte ao laço por ela, sem perguntar nada. No ChatGPT e no Antigravity, rode em primeiro plano com `--minutos 9`; se acabar sem resposta, repita até três vezes e então encerre.
 
 Na esteira a copy vai direto ao dono, sem passar antes pelo `revisor-e-analista`: quem aprova é ele, lendo o texto inteiro. O vídeo pronto passa pela etapa `revisao`.
 
 Quando o dono responder:
-- aprovou no painel e disse "continua" → a copy já está `feito` no estado; siga o laço sem aprovar de novo;
+- aprovou no painel (o `esperar` termina, ou ele escreve "continua") → a copy já está `feito` no estado; siga o laço sem aprovar de novo;
 - aprovou → `python3 maquina.py aprovar copy`, salve o ponto e volte ao laço até o fim;
-- pediu mudança → `python3 maquina.py reprovar copy --motivo "<o pedido, com as palavras dele>"`, refaça a etapa e traga de novo ao portão;
+- pediu mudança no painel → o pedido vem em `proxima.correcoes`: refaça a copy e volte ao portão;
+- pediu mudança aqui → `python3 maquina.py reprovar copy --motivo "<o pedido, com as palavras dele>"`, refaça a etapa e traga de novo ao portão;
 - editou o arquivo ele mesmo e disse que está bom → o arquivo dele é a versão aprovada; aprove sem reescrever.
 
 ## Salvar o ponto

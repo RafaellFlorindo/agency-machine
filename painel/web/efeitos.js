@@ -84,8 +84,8 @@ function helice() {
 const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function abrirBusca() {
   if (!D || document.querySelector('dialog[open]')) return;
-  const telas = [['painel', 'Painel', 'Produção', '#/'], ['novo', 'Novo vídeo', 'Produção', '#/novo'], ['quadro', 'Quadro', 'Produção', '#/quadro'], ['estilos', 'Estilos', 'Produção', '#/estilos'], ['resultados', 'Resultados', 'Produção', '#/resultados'], ['busca', 'Vídeos virais e concorrentes', 'Produção', '#/concorrentes'], ['equipe', 'Equipe', 'Marketing', '#/equipe'], ['empresa', 'Empresa', 'Conta', '#/empresa'], ['ajustes', 'Ajustes', 'Conta', '#/ajustes'], ['maquina', 'Começo guiado', 'Conta', '#/inicio']].map(x => ['Ir para', ...x]);
-  const tudo = [...D.videos.map(v => ['Vídeos', 'novo', v.titulo, v.formato === 'longo' ? 'YouTube' : 'curto', '#/video/' + v.id]), ...D.pesquisas.map(p => ['Vídeos virais', 'busca', p.nome, `${p.ideias} ideias`, '#/concorrentes/' + p.id]), ...D.trabalhos.map(t => ['Trabalhos', 'equipe', t.titulo, SIT[t.situacao], '#/equipe/' + t.id])];
+  const telas = [['painel', 'Vídeos', 'Produção', '#/'], ['novo', 'Novo vídeo', 'Produção', '#/novo'], ['estilos', 'Estilos', 'Produção', '#/estilos'], ['resultados', 'Resultados', 'Produção', '#/resultados'], ['busca', 'Ideias: virais e concorrentes', 'Produção', '#/concorrentes'], ['equipe', 'Equipe', 'Marketing', '#/equipe'], ['empresa', 'Empresa', 'Conta', '#/empresa'], ['ajustes', 'Ajustes', 'Conta', '#/ajustes'], ['maquina', 'Começo guiado', 'Conta', '#/inicio']].map(x => ['Ir para', ...x]);
+  const tudo = [...D.videos.map(v => ['Vídeos', 'novo', v.titulo, v.formato === 'longo' ? 'YouTube' : 'curto', '#/video/' + v.id]), ...D.pesquisas.map(p => ['Ideias', 'busca', p.nome, `${p.ideias} ideias`, '#/concorrentes/' + p.id]), ...D.trabalhos.map(t => ['Trabalhos', 'equipe', t.titulo, SIT[t.situacao], '#/equipe/' + t.id])];
   let res = [], sel = 0;
   const vai = r => { if (!r) return; dlg.close(); location.hash = r[4]; };
   const lista = h('div.achados', {role: 'listbox', id: 'achados', 'aria-label': 'Resultados'});

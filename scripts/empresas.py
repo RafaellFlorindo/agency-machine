@@ -80,6 +80,7 @@ revisao-emendas/
 node_modules/
 __pycache__/
 producoes/*/material/referencias.md
+producoes/*/.esperando
 producoes/*/capas/
 estudio/estilos/*/estudo/
 producoes/*/capa.jpg

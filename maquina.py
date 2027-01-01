@@ -28,6 +28,7 @@ import os
 import re
 import sys
 import threading
+import time
 import unicodedata
 from datetime import datetime
 from pathlib import Path
@@ -540,6 +541,35 @@ def cmd_reprovar(a) -> None:
     print(f"{a.etapa}: voltou para refazer. Pedido anotado.")
 
 
+ESPERA, FOLGA = ".esperando", 12  # o arquivo que a conversa renova enquanto espera o dono, e quantos segundos ele vale
+
+
+def quem_espera(pasta: Path) -> str | None:
+    """A IA que está com a conversa deste vídeo aberta, esperando a aprovação. Arquivo velho é conversa fechada."""
+    arq = pasta / ESPERA
+    try:
+        return arq.read_text(encoding="utf-8").strip() if time.time() - arq.stat().st_mtime < FOLGA else None
+    except OSError:
+        return None
+
+
+def cmd_esperar(a) -> None:
+    """Segura a conversa até o dono aprovar ou pedir mudança no painel. Só lê: não pega a trava, senão o painel esperaria por ela."""
+    pasta, estado = escolher(a.producao)
+    arq, ia, pai, ate = pasta / ESPERA, os.environ.get("AGENCY_IA") or "claude", os.getppid(), time.time() + a.minutos * 60
+    try:
+        while estado["situacao"] == "em_andamento" and proxima(pasta, estado)["acao"] == "pedir_aprovacao":
+            if time.time() > ate or os.getppid() != pai:  # fecharam o Terminal: ninguém mais ouve a resposta
+                print("O dono ainda não respondeu. Encerre a vez; ele continua pelo painel.")
+                return
+            arq.write_text(ia, encoding="utf-8")
+            time.sleep(1)
+            estado = ler(pasta)
+    finally:
+        arq.unlink(missing_ok=True)
+    print("O dono respondeu. Próxima ação:\n" + json.dumps(proxima(pasta, estado), ensure_ascii=False, indent=2))
+
+
 CAMPOS_RAIZ = {"marca", "formato", "duracao_alvo_s", "titulo"}
 
 
@@ -674,9 +704,11 @@ def main(argv=None) -> int:
     com_p(sub.add_parser("ajustar")).set_defaults(f=cmd_ajustar)
     com_p(sub.add_parser("cancelar")).set_defaults(f=cmd_cancelar)
 
+    ep = com_p(sub.add_parser("esperar")); ep.add_argument("--minutos", type=float, default=115); ep.set_defaults(f=cmd_esperar)
+
     a = ap.parse_args(argv)
     try:
-        with trava():
+        with contextlib.nullcontext() if a.f is cmd_esperar else trava():
             a.f(a)
     except Erro as e:
         print(f"erro: {e}", file=sys.stderr)

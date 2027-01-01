@@ -278,6 +278,59 @@ class Painel(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout)
 
 
+class Ligado(Painel):
+    """O vídeo nasce ligado à ideia ou a outro vídeo, e a aprovação chega na conversa que já está aberta."""
+    def pesquisa(self):
+        p = self.raiz / "pesquisas/2027-01-01-x"; p.mkdir(parents=True)
+        v = {"id": "abcdefghijk", "rede": "youtube", "conta": "@c", "titulo": "Um", "views": 9, "nota": 3, "anuncio": False, "duracao": 40, "url": "https://youtu.be/a", "fala": False, "capa": False}
+        i = {"n": 1, "titulo": "Ideia boa", "gancho": "Olha isto.", "porque": "abre numa cena", "pedido": "Mostrar a cena e pedir comentário.", "referencias": [v["id"]], "producao": None}
+        (p / "pesquisa.json").write_text(json.dumps({"id": p.name, "nome": "x", "tema": "x", "modo": "assunto", "perfis": [], "formato": "reel", "quantos": 10, "situacao": "pronta", "passo": "", "erro": "", "avisos": [], "videos": [v], "ideias": [i, dict(i, n=2, titulo="Outra")], "criado": "", "atualizado": ""}))
+        return p
+
+    def test_ideia_entra_no_video_novo_e_fica_usada(self):
+        p = self.pesquisa(); livres = lambda: [i["n"] for i in self.pedir("GET", "/api/tudo")[1]["pesquisas"][0]["livres"]]
+        quantos = lambda: len(list((self.raiz / "producoes").glob("*/estado.json")))
+        self.assertEqual(livres(), [1, 2])
+        i = self.novo("Mostrar a cena do jeito da empresa", ideia={"pesquisa": p.name, "n": 1}, titulo="Meu título ligado"); tem = quantos()
+        v = self.pedir("GET", f"/api/videos/{i}")[1]; self.assertEqual((v["titulo"], v["dados"]["pesquisa"], v["referencias"]), ("Meu título ligado", p.name, True)); self.assertEqual(livres(), [2])
+        for ruim in ({"pesquisa": p.name, "n": 1}, {"pesquisa": p.name, "n": 9}, {"pesquisa": "../x", "n": 1}, "x"):
+            s, d, _ = self.pedir("POST", "/api/videos", {"pedido": "um pedido qualquer", "ideia": ruim}); self.assertIn(s, (400, 404, 409), d)
+        self.assertEqual(quantos(), tem)
+
+    def test_parte_de_outro_video(self):
+        a = self.novo("O primeiro vídeo de todos"); b = self.novo("O segundo parte do primeiro", origem=a)
+        self.assertEqual(self.pedir("GET", f"/api/videos/{b}")[1]["dados"]["origem"], a)
+        for ruim in ("../config", "2027-01-01-nao-existe"):
+            self.assertEqual(self.pedir("POST", "/api/videos", {"pedido": "um pedido qualquer", "origem": ruim})[0], 400)
+
+    def espera(self, i, ia="claude", *mais):
+        p = subprocess.Popen([sys.executable, str(REPO / "maquina.py"), "esperar", "-p", i, *mais], env={**os.environ, "AGENCY_RAIZ": str(self.raiz), "AGENCY_IA": ia}, stdout=subprocess.PIPE, text=True)
+        self.addCleanup(p.kill); return p
+
+    def na_copy(self, t):
+        i = self.novo(t); p = self.raiz / "producoes" / i; e = json.loads((p / "estado.json").read_text())
+        e["etapas"]["briefing"]["status"] = "feito"; e["etapas"]["copy"]["status"] = "aguardando_aprovacao"; (p / "estado.json").write_text(json.dumps(e))
+        (p / "02-copy.md").write_text("# Copy\n\n## Ganchos (escolha um)\n1. Oi. — recomendo\n\n## Copy\nOi. Texto.\n\n## Chamada para ação\nComente.\n"); return i, p
+
+    def test_conversa_aberta_recebe_a_resposta(self):
+        for acao, corpo, etapa in (("aprovar", {}, "roteiro"), ("reprovar", {"motivo": "mais curto"}, "copy")):
+            i, p = self.na_copy(f"Espera e {acao} o texto"); c = self.espera(i)
+            for _ in range(100):
+                if (p / ".esperando").exists():
+                    break
+                time.sleep(.05)
+            v = self.pedir("GET", f"/api/videos/{i}")[1]; self.assertEqual(v["espera"], "claude")
+            s, d, _ = self.pedir("POST", f"/api/videos/{i}/{acao}", {"versao": v["copy"]["versao"], **corpo}); self.assertEqual((s, d["segue"]), (200, True), d)
+            dito = c.communicate(timeout=8)[0]; self.assertIn(f'"etapa": "{etapa}"', dito); self.assertFalse((p / ".esperando").exists())
+        self.assertIn("mais curto", dito)
+
+    def test_sem_conversa_ou_com_outra_ia_abre_a_certa(self):
+        i, p = self.na_copy("Ninguém esperando este texto"); v = self.pedir("GET", f"/api/videos/{i}")[1]; self.assertIsNone(v["espera"])
+        (p / ".esperando").write_text("claude"); os.utime(p / ".esperando", (1, 1)); self.assertIsNone(self.pedir("GET", f"/api/videos/{i}")[1]["espera"])  # Terminal fechado faz tempo
+        (p / ".esperando").write_text("chatgpt"); self.assertFalse(self.pedir("POST", f"/api/videos/{i}/aprovar", {"versao": v["copy"]["versao"]})[1]["segue"])  # o roteiro é do Claude
+        i, p = self.na_copy("Demorou demais para responder"); self.assertIn("ainda não respondeu", self.espera(i, "claude", "--minutos", "0").communicate(timeout=8)[0])
+
+
 class DepoisDePronto(Painel):
     """Ajustes, postado, cortes, estilos, resultados e disco, pelo painel."""
     def pronto(self, **k):

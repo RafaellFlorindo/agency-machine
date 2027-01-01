@@ -213,7 +213,7 @@ def trocar_secao(md: str, titulo: str, corpo: str) -> str:
 def resumo_video(pasta: Path, e: dict) -> dict:
     return {"id": e["id"], "titulo": e["titulo"], "marca": e["marca"], "formato": e["formato"], "duracao": e["duracao_alvo_s"],
             "situacao": e["situacao"], "tem_final": maquina.video_ok(pasta / maquina.FINAL), "etapas": {n: e["etapas"][n]["status"] for n in maquina.ORDEM}, "etapa": maquina.etapa_atual(e),
-            "escolhas": maquina.escolhas(e), "ias": {**{n: maquina.ia_da_etapa(e, n) for n in maquina.ORDEM}, "capa": maquina.ia_da_parte("capa", e.get("ias"))}, "tem_capa": (pasta / maquina.CAPA).is_file(), "publicado": e.get("publicado", []), "ajustando": len(ajustes.pedidos(ajustes.ler(pasta))), "atualizado": e.get("atualizado_em", ""), "criado": e.get("criado_em", "")}
+            "escolhas": maquina.escolhas(e), "ias": {**{n: maquina.ia_da_etapa(e, n) for n in maquina.ORDEM}, "capa": maquina.ia_da_parte("capa", e.get("ias"))}, "espera": maquina.quem_espera(pasta), "tem_capa": (pasta / maquina.CAPA).is_file(), "publicado": e.get("publicado", []), "ajustando": len(ajustes.pedidos(ajustes.ler(pasta))), "atualizado": e.get("atualizado_em", ""), "criado": e.get("criado_em", "")}
 
 
 def vivo(pid) -> bool:
@@ -282,7 +282,7 @@ def tudo() -> dict:
             "estilos": maquina.estilos(), "meus_estilos": meus_estilos(), "heygen": catalogo(), "marcas": marcas(), "equipe": equipe(),
             "empresa_faltam": sum(1 for s in perfil()["secoes"] for c in s["campos"] if c["pendente"]),
             "problemas": [f"producoes/{i}/estado.json" for i in maquina.com_problema()] + [f"trabalhos/{i}/trabalho.md" for i in quadro.com_problema()],
-            "pesquisas": [{k: d.get(k) for k in ("id", "nome", "formato", "quantos", "situacao", "atualizado", "modo", "falta_vidiq")} | {"videos": len(d["videos"]), "ideias": len(d["ideias"])} for d in map(resumo_pesquisa, concorrentes.todas()) if d["modo"] != "google"],
+            "pesquisas": [{k: d.get(k) for k in ("id", "nome", "formato", "quantos", "situacao", "atualizado", "modo", "falta_vidiq")} | {"videos": len(d["videos"]), "ideias": len(d["ideias"]), "livres": [{k: i.get(k) for k in ("n", "titulo", "gancho", "pedido")} for i in d["ideias"] if not i.get("producao")]} for d in map(resumo_pesquisa, concorrentes.todas()) if d["modo"] != "google"],
             "partes": partes(), "ias": [{"id": i["id"], "nome": i["nome"]} for i in IAS],
             "abre_claude": bool(comando_abrir()), "versao_nova": NOVA["ha"]}
 
@@ -437,10 +437,26 @@ def criar_video(d: dict) -> dict:
     dur = inteiro(d.get("duracao") or maquina.config()["duracao_padrao_s"], 5, 3600, "Duração")
     pares = limpar_escolhas(d, formato)
     ias = limpar_ias(d.get("ias") or {}, (*maquina.PARTES, "capa"))
+    p = i = None
+    if d.get("ideia"):  # {"pesquisa": id, "n": número}: a ideia fica marcada como usada e as referências vão junto
+        quem = d["ideia"] if isinstance(d["ideia"], dict) else {}
+        p = resumo_pesquisa(concorrentes.ler(str(quem.get("pesquisa") or "")))
+        i = next((x for x in pesquisa(p["id"])["ideias"] if x["n"] == quem.get("n")), None)
+        if not i or i["producao"]:
+            raise Recusa("Essa ideia já virou vídeo." if i else "Essa ideia não existe mais.", 409)
+    origem = str(d.get("origem") or "")
+    if origem and not (re.fullmatch(ID, origem) and (maquina.PRODUCOES / origem / "estado.json").is_file()):
+        raise Recusa("O vídeo de onde este parte não existe mais.")
     ident = rodar(maquina.cmd_nova, ias=ias, titulo=titulo[:90], marca=marca, formato=formato, duracao=dur, pedido=pedido).splitlines()[0].split("producoes/")[1]
     try:
         if pares:
             rodar(maquina.cmd_escolher, producao=ident, pares=pares)
+        if origem:
+            rodar(maquina.cmd_anotar, producao=ident, pares=[f"origem={origem}"])
+        if i:
+            rodar(maquina.cmd_anotar, producao=ident, pares=[f"pesquisa={p['id']}"])
+            concorrentes.material(p, i, maquina.PRODUCOES / ident / "material")
+            concorrentes.mudar(p["id"], ideias=[dict(x, producao=ident if x["n"] == i["n"] else x.get("producao")) for x in concorrentes.ler(p["id"])["ideias"]])
     except Exception:
         shutil.rmtree(maquina.PRODUCOES / ident)  # acabou de nascer aqui: não deixa produção pela metade
         raise
@@ -455,6 +471,7 @@ def titulo_de(pedido: str) -> str:
 
 def acao_video(ident: str, acao: str, d: dict) -> dict:
     pasta, e = maquina.escolher(ident)
+    espera = maquina.quem_espera(pasta) if acao in ("aprovar", "reprovar") else None
     if acao == "escolher":
         pares = limpar_escolhas(d, e["formato"]) + [f"ia_{p}={v}" for p, v in limpar_ias(d.get("ias") or {}, (*maquina.PARTES, "capa")).items()]
         if not pares:
@@ -530,7 +547,9 @@ def acao_video(ident: str, acao: str, d: dict) -> dict:
         rodar(maquina.cmd_cancelar, producao=ident)
     else:
         raise Recusa("Ação desconhecida.", 404)
-    return video(ident)
+    v = video(ident)
+    # a conversa que esperava a resposta segue sozinha; se a próxima etapa é de outra IA, a tela abre a certa
+    return dict(v, segue=bool(espera) and espera == v["ias"].get(v["etapa"]))
 
 
 def salvar_config(d: dict) -> dict:
@@ -602,7 +621,7 @@ def abrir(d: dict) -> dict:
     ia = dados_ia(quem)
     claude, frase, acao = ia["id"] == "claude", None, None
     if oque == "video":
-        frase = f"/comecar {ident}" if claude else f"Leia AGENTS.md e siga .claude/skills/comecar/SKILL.md para a produção {ident}, fazendo só as etapas que são suas. Quando a próxima for de outra IA ou esperar o dono, pare e avise."
+        frase = f"/comecar {ident}" if claude else f"Leia AGENTS.md e siga .claude/skills/comecar/SKILL.md para a produção {ident}, fazendo só as etapas que são suas. Quando a próxima for de outra IA, pare e avise. Quando esperar o dono, siga a seção Portão."
     elif oque == "trabalho":
         if not re.fullmatch(ID, ident) or not (quadro.TRABALHOS / ident).is_dir():
             raise Recusa("Esse trabalho não existe.", 404)
@@ -681,16 +700,12 @@ def acao_pesquisa(ident: str, acao: str, d: dict) -> dict:
         for i in quais:
             if i["producao"]:
                 continue
-            dados = {"pedido": i["pedido"] + "\n\nGancho sugerido: " + i["gancho"], "titulo": i["titulo"], "formato": p["formato"], "ias": {k: v for k, v in partes().items() if k in (*maquina.PARTES, "capa")}}
+            dados = {"ideia": {"pesquisa": ident, "n": i["n"]}, "pedido": i["pedido"] + "\n\nGancho sugerido: " + i["gancho"], "titulo": i["titulo"], "formato": p["formato"], "ias": {k: v for k, v in partes().items() if k in (*maquina.PARTES, "capa")}}
             dados["duracao"] = conf["duracao_padrao_s"] if p["formato"] == conf["formato_padrao"] else (480 if p["formato"] == "longo" else 45)
             cat = catalogo()
             if any(a["id"] == conf.get("avatar_padrao") for a in cat["avatares"]):  # voz apagada no HeyGen: fica a do avatar
                 dados.update(avatar_id=conf["avatar_padrao"], voice_id=next((v["id"] for v in cat["vozes"] if v["id"] == conf.get("voz_padrao")), ""))
-            novo = criar_video(dados)["id"]
-            rodar(maquina.cmd_anotar, producao=novo, pares=[f"pesquisa={ident}"])
-            concorrentes.material(p, i, maquina.PRODUCOES / novo / "material")
-            feitas[i["n"]] = novo
-            concorrentes.mudar(ident, ideias=[dict(x, producao=feitas.get(x["n"], x.get("producao"))) for x in concorrentes.ler(ident)["ideias"]])
+            feitas[i["n"]] = criar_video(dados)["id"]
         return dict(pesquisa(ident), criados=list(feitas.values()))
     else:
         raise Recusa("Ação desconhecida.", 404)

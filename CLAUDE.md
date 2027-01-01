@@ -58,7 +58,7 @@ A empresa principal mora na raiz desta pasta. Cada outra é uma pasta completa e
 | `trabalhos/<data>-<slug>/` | Um trabalho por pedido: `trabalho.md` (pedido, plano, andamento) e as entregas. |
 | `scripts/empresas.py`, `empresas/`, `equipe/modelo/` | As outras empresas, e os arquivos em branco com que cada uma nasce. |
 | `quadro.py` | O quadro da equipe: abre trabalho, registra entrega, mostra o que espera o dono. |
-| `maquina.py` | Estado da esteira de vídeo. Só ele mexe em `estado.json`; ele confere as entregas e não deixa pular etapa. |
+| `maquina.py` | Estado da esteira de vídeo. Só ele mexe em `estado.json`; `esperar` segura a conversa até o dono responder no painel; ele confere as entregas e não deixa pular etapa. |
 | `config.json` | Padrões: marca, formato, duração e `portoes` (etapas que param para o dono aprovar; hoje só `copy`). |
 | `painel/` | O painel em http://localhost:4747: cria vídeo, escolhe avatar, voz e edição, aprova a copy, responde à equipe, edita o perfil. Grava pelos mesmos `maquina.py` e `quadro.py`, sem estado próprio. |
 | `agentes/` | Um arquivo por papel: `briefing`, `copywriter`, `roteirista`, `operador-heygen`, `editor`, `revisor`. Leia o da etapa da vez. |
@@ -91,4 +91,4 @@ As regras gerais da equipe (o que precisa do ok do dono, dado sem fonte, dado de
 - Edição e revisão precisam de Chrome ou Chromium, Node, ffmpeg e Python: `bash scripts/preparar.sh`. No Mac do dono isso está pronto depois de rodar o script uma vez. Na nuvem o script tenta baixar o Chromium, mas a edição lá ainda não foi testada: se falhar, deixe a produção parada em `edicao` e avise que ela continua no Mac.
 
 ## Testes
-`python3 -m unittest discover -s tests` (máquina de estado, quadro, redação e servidor do painel). Mexeu na tela do painel: `node tests/painel_tela.mjs <pasta>` percorre tudo no Chrome e fotografa no computador e no celular.
+`python3 -m unittest discover -s tests` (máquina de estado, quadro, redação e servidor do painel). Mexeu na tela do painel: `node tests/painel_tela.mjs <pasta>` percorre tudo no Chrome e fotografa no computador e no celular (`PARTE=fotos` e `PARTE=fluxo` rodam ao mesmo tempo).

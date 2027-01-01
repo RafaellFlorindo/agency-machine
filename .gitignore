@@ -46,6 +46,7 @@ estado.json.tmp
 # concorrentes: vídeos e falas de terceiros, e a lista de quem você acompanha
 pesquisas/
 producoes/*/material/referencias.md
+producoes/*/.esperando
 
 # estilos: os quadros do vídeo estudado são de terceiros
 estudio/estilos/*/estudo/

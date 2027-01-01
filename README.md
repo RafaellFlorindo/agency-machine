@@ -41,16 +41,16 @@ A equipe prepara tudo sozinha e para antes do que gasta dinheiro, fala com clien
 ## O painel
 Dois cliques no atalho da Mesa (ou em `painel.command`) abrem o painel em http://localhost:4747. Por ele você:
 
-- cria um vídeo e escolhe **quem fala** (avatares e vozes do seu HeyGen, com foto e amostra) e a **edição** (Palco 3D, Painel Editorial ou Limpo, com prévia tocando);
-- lê, edita e aprova a copy, escolhe o gancho ou pede mudança;
-- escreve um **assunto** e vê os 10, 20 ou 30 vídeos mais vistos dele no YouTube, no Instagram e no TikTok;
-- ou cola até 5 **concorrentes** e vê o que passou do normal de cada conta. Nos dois casos saem ideias, e cada uma vira vídeo com um clique;
+- segue cada vídeo num caminho só: **Ideia, Texto, Quem fala, Edição, Capa, Postar, Resultado**. A tela inicial mostra em que ponto está cada um e qual é o próximo passo;
+- cria um vídeo do que você já sabe, do que está em alta ou de um vídeo seu que deu certo, e escolhe **quem fala** (avatares e vozes do seu HeyGen, com foto e amostra) e a **edição** (Palco 3D, Painel Editorial ou Limpo, com prévia tocando);
+- lê, edita e aprova o texto, escolhe o gancho ou pede mudança. Se a conversa da IA ainda está aberta, ela segue sozinha depois do seu ok;
+- em **Ideias**, escreve um assunto e vê os 10, 20 ou 30 vídeos mais vistos dele no YouTube, no Instagram e no TikTok;
+- ou cola até 5 **concorrentes** e vê o que passou do normal de cada conta. Nos dois casos saem ideias, que entram no vídeo novo já preenchidas;
 - cria a **capa** do vídeo com o Gemini ou o ChatGPT, compara as opções e baixa a escolhida;
-- acompanha cada vídeo na linha do tempo e no **Quadro**, por etapa, e assiste ao resultado;
 - pede **ajustes** no vídeo pronto: para no segundo, escreve o que mudar, e só a edição é refeita, sem gastar crédito do HeyGen. Cada erro entra na conferência dos próximos vídeos;
-- em **Estilos**, cola o link de um vídeo cuja edição você gostou, e os seus podem seguir aquele jeito (o jeito de editar, nunca o conteúdo);
+- na escolha da edição, **copia o estilo** de um vídeo pelo link, e os seus seguem aquele jeito (o jeito de editar, nunca o conteúdo);
 - tira **cortes** em pé, com título e legenda, de um vídeo longo pronto. Se nenhum trecho funcionar sozinho, a equipe diz;
-- cola o link do que postou e vê em **Resultados** o que passou do normal da sua conta. Cada vídeo ganha um link próprio, que mostra de onde veio o clique;
+- cola o link do que postou e vê em **Resultados** o que passou do normal da sua conta, e faz outro a partir dele. Cada vídeo ganha um link próprio, que mostra de onde veio o clique;
 - libera **espaço em disco**: o que dá para refazer de vídeo já postado vai para a Lixeira;
 - cuida de **várias empresas**: o botão com o nome da empresa, no alto, troca ou cria outra, e cada uma tem painel, perfil, vídeos e marca só dela;
 - abre trabalho para a equipe, responde às perguntas dela e edita o perfil da empresa.
