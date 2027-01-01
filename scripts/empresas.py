@@ -24,12 +24,14 @@ import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO))
+sys.path[:0] = [str(REPO), str(REPO / "scripts")]
+import atualizar  # noqa: E402
 import maquina  # noqa: E402
 import quadro  # noqa: E402
 from maquina import Erro  # noqa: E402
 
 PRINCIPAL = "principal"
+FILHOS: list[subprocess.Popen] = []  # painéis das outras empresas que este abriu
 PORTA = 4747
 # só isto é compartilhado, por atalho. O que não está aqui fica de fora: arquivo solto na raiz (.env, print de cliente) não pode aparecer em outra empresa
 COMUM = {".agents", ".claude", ".codex", "agentes", "equipe", "estilos", "painel", "scripts", "maquina.py", "quadro.py"}
@@ -235,6 +237,8 @@ def criar(nome_: str) -> dict:
             raise Erro(f"Não consegui criar a pasta da empresa: {e}") from None
     for cmd in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-q", "-m", f"empresa: {n}"]):
         try:  # sem Git configurado a empresa funciona do mesmo jeito; só não tem histórico
+            if cmd[0] == "commit":
+                atualizar.identidade(final)
             subprocess.run(["git", "-C", str(final), "-c", "maintenance.auto=false", "-c", "gc.auto=0", *cmd], capture_output=True, timeout=30)
         except (OSError, subprocess.SubprocessError):
             break
@@ -271,8 +275,8 @@ def abrir(i: str, espera: float = 10) -> str:
     n = aberto(p)
     if not n:
         arrumar(p)
-        subprocess.Popen([sys.executable, str(REPO / "painel" / "servidor.py"), "--sem-abrir", "--porta", str(porta(p)), "--pai", str(os.getpid())],
-                         env=dict(os.environ, AGENCY_RAIZ=str(p)), cwd=str(REPO), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+        FILHOS.append(subprocess.Popen([sys.executable, str(REPO / "painel" / "servidor.py"), "--sem-abrir", "--porta", str(porta(p)), "--pai", str(os.getpid())],
+                         env=dict(os.environ, AGENCY_RAIZ=str(p)), cwd=str(REPO), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL))
         fim = time.time() + espera
         while not n and time.time() < fim:
             time.sleep(.15)

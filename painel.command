@@ -4,6 +4,9 @@ cd "$(dirname "$0")" || exit 1
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 # Mac novo não tem Python nem Git: o próprio sistema baixa os dois
 if [ "$(uname)" = Darwin ] && ! xcode-select -p >/dev/null 2>&1; then
-  xcode-select --install; echo "O Mac vai baixar as ferramentas básicas. Aceite na janela que abriu e, quando terminar, abra o painel de novo."; read -r -p "Enter fecha." _; exit 1
+  xcode-select --install >/dev/null 2>&1
+  echo "O Mac vai baixar as ferramentas básicas. Clique em Instalar na janela que abriu. O painel abre sozinho quando terminar."
+  until xcode-select -p >/dev/null 2>&1; do sleep 5; done
 fi
+echo "Deixe esta janela aberta enquanto usa o painel. Fechar a janela fecha o painel."
 exec python3 painel/servidor.py "$@"

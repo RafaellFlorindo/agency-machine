@@ -12,9 +12,19 @@ Uma equipe de marketing de 15 agentes que roda no Claude, no ChatGPT ou no Antig
 | Controle | Revisor e Analista |
 
 ## Começar do zero
-1. Dois cliques em `painel.command`. O painel abre no navegador.
-2. No topo, escolha com quem trabalhar: **Claude, ChatGPT ou Antigravity**.
-3. Se faltar alguma coisa neste computador, aparece **Preparar tudo**. O Terminal baixa a IA, pede o seu login, instala as ferramentas de edição e liga o HeyGen. O que já existe ele pula.
+Precisa de um Mac e de uma conta paga do Claude. Para gerar o avatar, também de uma conta do HeyGen.
+
+1. Abra o **Terminal**, cole esta linha e aperte Enter:
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/RafaellFlorindo/agency-machine/main/instalar.sh | bash
+   ```
+
+   O painel abre no navegador, com a empresa em branco, e fica um atalho **Agency Machine** na Mesa. Da próxima vez são dois cliques nele.
+2. O painel pergunta quem faz cada parte, **instala o que falta** (um clique: IA, login, ferramentas de edição e HeyGen), faz quatro perguntas sobre a empresa e mostra os seus avatares.
+3. Crie o primeiro vídeo.
+
+Saiu versão nova? O painel avisa, e **Atualizar agora** traz sem mexer nos seus vídeos, perfil e ajustes. Tudo o que você faz fica no seu computador: nada é enviado para este repositório.
 
 Dá para trocar de IA quando quiser, até no meio de um vídeo: o andamento fica nos arquivos do projeto.
 
@@ -29,7 +39,7 @@ Pelo painel, ou abrindo a pasta na IA (no ChatGPT e no Antigravity, peça com pa
 A equipe prepara tudo sozinha e para antes do que gasta dinheiro, fala com cliente ou muda o que está no ar: isso espera o seu ok.
 
 ## O painel
-Dois cliques em `painel.command` (ou `python3 painel/servidor.py`) abrem o painel em http://localhost:4747. Por ele você:
+Dois cliques no atalho da Mesa (ou em `painel.command`) abrem o painel em http://localhost:4747. Por ele você:
 
 - cria um vídeo e escolhe **quem fala** (avatares e vozes do seu HeyGen, com foto e amostra) e a **edição** (Palco 3D, Painel Editorial ou Limpo, com prévia tocando);
 - lê, edita e aprova a copy, escolhe o gancho ou pede mudança;
@@ -46,7 +56,7 @@ Você escolhe a IA de cada parte (copy, roteiro, pesquisa e equipe: Claude, Chat
 ## Antes da primeira vez
 Conectores que a equipe usa, quando ligados no Claude: Meta Ads, GoHighLevel, HeyGen, Canva, Semrush, vidIQ, Vercel, Stevo. Sem um deles, o agente faz o que dá e avisa qual falta.
 
-Para vídeo (o "Preparar tudo" do painel faz os dois primeiros):
+Para vídeo (o "Instalar o que falta" do painel faz os dois primeiros):
 1. `bash scripts/ia.sh ferramentas` (instala as ferramentas de edição; precisa de Chrome, Node, ffmpeg e Python).
 2. HeyGen ligado no Claude: `bash scripts/ia.sh heygen claude`.
 3. Na primeira produção de cada marca o Claude pergunta qual avatar usar e guarda em `estudio/marcas/<marca>/heygen.json`. Se você escolheu no painel, vale a escolha.

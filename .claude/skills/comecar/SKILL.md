@@ -12,7 +12,7 @@ O estado mora em `producoes/<id>/estado.json` e é mexido só pelo `maquina.py` 
 ## 1. Ler onde está
 
 ```bash
-git pull --rebase --autostash 2>/dev/null || true   # só tem efeito se houver remoto
+git pull --rebase --autostash 2>/dev/null || true   # só tem efeito se houver o remoto origin
 python3 maquina.py status --json
 ```
 

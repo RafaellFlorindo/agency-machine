@@ -56,8 +56,10 @@ heygen() {
     claude)
       if claude mcp get "claude.ai HeyGen" 2>/dev/null | grep -q Connected; then echo "Já está ligado pelo conector da sua conta do Claude."; return; fi
       claude mcp get heygen >/dev/null 2>&1 || claude mcp add --scope user --transport http heygen "$HEYGEN/"
-      echo "Falta autorizar: vai abrir o Claude. Digite /mcp, escolha heygen e Authenticate. Depois feche com /exit."
-      [ "$acao" = tudo ] || exec claude ;;
+      claude mcp get heygen 2>/dev/null | grep -q Connected && { echo "Já está ligado."; return; }
+      echo "Falta autorizar: o navegador abre na página do HeyGen. Entre e autorize."
+      claude mcp login heygen
+      claude mcp get heygen 2>/dev/null | grep -q Connected || morre "O HeyGen não ficou ligado. Rode de novo, ou ligue em claude.ai, Ajustes, Conectores. O resto já funciona." ;;
   esac
 }
 

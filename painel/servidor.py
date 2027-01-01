@@ -31,6 +31,7 @@ from urllib.parse import unquote, urlsplit
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(REPO), str(REPO / "scripts")]
+import atualizar  # noqa: E402
 import capa  # noqa: E402
 import clientes  # noqa: E402
 import concorrentes  # noqa: E402
@@ -48,6 +49,9 @@ FOTOS = REPO / "painel" / "fotos"
 ID = r"\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,60}"
 TRAVA = threading.Lock()  # rodar() desvia a saída padrão do processo inteiro: um pedido por vez
 LIMITE = 1_000_000
+LIMITE_ARQUIVO = 8_000_000  # lista de contatos: até 1,8 MB na tela, que crescem ao virar JSON
+PRODUTO = RAIZ == REPO  # só o painel principal cuida da versão da máquina
+NOVA = {"ha": False}
 IAS = [
     {"id": "claude", "nome": "Claude", "bin": "claude", "de": "Anthropic", "login": ["auth", "status"], "aprendizado": "Usa os conectores da sua conta do Claude."},
     {"id": "chatgpt", "nome": "ChatGPT", "bin": "codex", "de": "OpenAI", "login": ["login", "status"], "aprendizado": "Roda pelo Codex, com a sua conta do ChatGPT."},
@@ -245,7 +249,7 @@ def tudo() -> dict:
             "problemas": [f"producoes/{i}/estado.json" for i in maquina.com_problema()] + [f"trabalhos/{i}/trabalho.md" for i in quadro.com_problema()],
             "pesquisas": [{k: d.get(k) for k in ("id", "nome", "formato", "quantos", "situacao", "atualizado", "modo", "falta_vidiq", "contagem")} | {"videos": len(d["videos"]), "ideias": len(d["ideias"])} for d in map(resumo_pesquisa, concorrentes.todas())],
             "partes": partes(), "ias": [{"id": i["id"], "nome": i["nome"]} for i in IAS],
-            "abre_claude": bool(comando_abrir())}
+            "abre_claude": bool(comando_abrir()), "versao_nova": NOVA["ha"]}
 
 
 def video(ident: str) -> dict:
@@ -806,7 +810,7 @@ class Pedido(BaseHTTPRequestHandler):
             tam = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             tam = -1
-        if not 0 <= tam <= LIMITE:
+        if not 0 <= tam <= (LIMITE_ARQUIVO if urlsplit(self.path).path == "/api/clientes" else LIMITE):
             self.close_connection = True
             raise Recusa("Texto grande demais.", 413)
         bruto = self.rfile.read(tam)
@@ -828,6 +832,8 @@ class Pedido(BaseHTTPRequestHandler):
                 return self.json(dict(nova, url=empresas.abrir(nova["id"])), 201)
             if c == "/api/empresas/abrir":
                 return self.json({"url": empresas.abrir(str(d.get("id") or ""))})
+            if c == "/api/atualizar":
+                return self.json(trazer_versao())
             if c == "/api/trabalhos":
                 return self.json(novo_trabalho(d), 201)
             if c == "/api/pesquisas":
@@ -848,6 +854,38 @@ class Pedido(BaseHTTPRequestHandler):
             if m:
                 return self.json(acao_video(m[2], m[3], d) if m[1] == "videos" else acao_trabalho(m[2], m[3], d))
         raise Recusa("Não achei essa ação.", 404)
+
+
+def olhar_versao() -> None:
+    """De tempos em tempos pergunta se saiu versão nova. Sem internet, fica quieto."""
+    while True:
+        with contextlib.suppress(atualizar.Falha, OSError, ValueError):
+            NOVA["ha"] = atualizar.ver() > 0
+        time.sleep(3 * 3600)
+
+
+def trazer_versao() -> dict:
+    if not PRODUTO:
+        raise Recusa("Atualize pelo painel da empresa principal.")
+    try:
+        mudou = atualizar.agora()
+    except atualizar.Falha as e:
+        raise Recusa(str(e), 409) from None
+    NOVA["ha"] = False
+    if mudou:
+        threading.Thread(target=recomecar, daemon=True).start()
+    return {"mudou": mudou}
+
+
+def recomecar() -> None:
+    """Abre de novo no mesmo lugar, já com o código novo. Os painéis das outras empresas voltam junto."""
+    time.sleep(.6)  # a resposta precisa chegar à tela antes
+    for p in empresas.FILHOS:
+        p.terminate()
+    for p in empresas.FILHOS:
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            p.wait(5)
+    os.execv(sys.executable, [sys.executable, str(REPO / "painel" / "servidor.py"), "--sem-abrir", "--porta", os.environ["AGENCY_PORTA"]])
 
 
 def ja_aberto(porta: int) -> bool:
@@ -879,6 +917,7 @@ def main() -> int:
     ap.add_argument("--pai", type=int, help=argparse.SUPPRESS)
     a = ap.parse_args()
     empresas.arrumar(RAIZ)
+    atualizar.identidade(RAIZ)
     servidor = None
     for porta in ([0] if a.porta == 0 else range(a.porta, a.porta + 10)):
         if porta and ja_aberto(porta):
@@ -900,6 +939,8 @@ def main() -> int:
     elif empresas.ident() == empresas.PRINCIPAL:
         os.environ["AGENCY_PORTA"] = str(servidor.server_address[1])
         threading.Thread(target=abrir_outras, daemon=True).start()
+        if PRODUTO:
+            threading.Thread(target=olhar_versao, daemon=True).start()
     url = f"http://localhost:{servidor.server_address[1]}"
     print(f"Painel em {url}  (Ctrl+C fecha)", flush=True)
     if not a.sem_abrir:

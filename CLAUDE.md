@@ -63,6 +63,7 @@ A empresa principal mora na raiz desta pasta. Cada outra é uma pasta completa e
 | `estudio/marcas/<marca>/` | Pacote da marca: `marca.css`, `marca.js`, `evolucao.md`, mais `heygen.json` (avatar e voz) e `copy.md` (voz e oferta). |
 | `estilos/` | As edições que o dono escolhe (`estilos.json`): Palco 3D, Painel Editorial e Limpo, com guia, kit de montagem e prévia de cada uma (`previas/gerar.sh` refaz). A escolha de cada vídeo está em `escolhas` do estado; o padrão é `estilo_reel` do `config.json`. |
 | `.claude/skills/` | `comecar` e as skills do estúdio (links para `estudio/skills/`). |
+| `instalar.sh`, `scripts/atualizar.py` | Instalação por uma linha no Terminal, e a versão nova pelo painel. Quem instalou assim tem o remoto `atualizacoes`, que só recebe: nunca envie para ele. Pasta nova com dado da empresa entra em `DADOS`, no `atualizar.py`. |
 | `scripts/preparar.sh` | Instala as ferramentas de edição nesta máquina. |
 | `scripts/atualizar-estudio.sh` | Compara o `estudio/` com a origem e traz a versão nova. |
 
@@ -73,7 +74,7 @@ As regras gerais da equipe (o que precisa do ok do dono, dado sem fonte, dado de
 - **Cada etapa tem dona.** Copy e roteiro ficam com a IA que o dono escolher; HeyGen, edição e revisão são sempre do Claude; a arte da capa, do Gemini ou do ChatGPT. O `maquina.py` recusa a IA errada (`AGENCY_IA`, posta pelo `ia.sh`).
 - **Um roteiro, uma geração no HeyGen** (no vídeo longo, uma por parte). O id do vídeo é anotado e salvo no instante em que nasce; com id anotado, só se consulta e baixa. Falhou: conte ao dono, não gere de novo.
 - **Nada inventado na copy.** Número, preço, prazo, depoimento e resultado só com fonte no briefing ou na marca. O que faltar vira `[CONFIRMAR: …]` e trava o roteiro até o dono responder.
-- **Salve o ponto a cada etapa** (commit e, se houver remoto, push). É o que permite continuar em outra sessão. Mensagem: `producao(<id>): <etapa> feita`.
+- **Salve o ponto a cada etapa** (commit e, se houver o remoto `origin`, push). É o que permite continuar em outra sessão. Mensagem: `producao(<id>): <etapa> feita`.
 - **Vídeo não entra no Git** (`.mp4`, `.mov`, `.wav`, `.webm`). O avatar volta pelo `heygen_video_id`; o `final.mp4` fica na máquina em que foi editado.
 - **Concorrente se estuda, não se copia.** Vai a mecânica (tema, gancho, ordem, ritmo); texto, caso e número são nossos. `scripts/concorrentes.py conferir` aponta frase repetida.
 - **Publicar não é desta esteira.** Postar ou agendar só com pedido explícito do dono: não tem volta.
