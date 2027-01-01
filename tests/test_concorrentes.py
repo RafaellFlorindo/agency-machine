@@ -156,6 +156,18 @@ class Painel(unittest.TestCase):
         s, x = self.pedir("POST", url + "/tirar", {"video": "busca000002"}); self.assertEqual(s, 200, x)
         self.assertEqual(len(self.ate(url, lambda d: d["situacao"] == "lida" and len(d["videos"]) == 1)["videos"]), 1)
 
+    def test_ideia_pronta_sobrevive_a_outra_busca(self):
+        i = subprocess.run([sys.executable, str(REPO / "scripts" / "concorrentes.py"), "nova", "--tema", "Atendimento no WhatsApp"], env=self.amb, capture_output=True, text=True).stdout.split("pesquisas/")[1].strip(); url = f"/api/pesquisas/{i}"
+        bloco = lambda n, views: f'**@c{n}** — "WhatsApp {n}"\n   {views} views (9.0x their median of 1K) · posted 2026-10-10\n   https://www.instagram.com/reel/reel{n:07d}\n\n'
+        arq = self.raiz / "o.md"; arq.write_text(bloco(0, "2K")); self.assertEqual(self.script("concorrentes.py", "outras", i, str(arq))[0], 0)
+        p = self.raiz / "pesquisas" / i; (p / "analise.md").write_text("## x"); (p / "ideias.json").write_text(json.dumps([{"titulo": "Uma ideia", "gancho": "g", "porque": "p", "pedido": "Um pedido completo.", "referencias": ["reel0000000"]}])); self.assertEqual(self.script("concorrentes.py", "ideias", i)[0], 0)
+        self.assertEqual(self.pedir("POST", url + "/outras", {})[1]["falta_vidiq"], ["Instagram", "TikTok"])
+        arq.write_text("".join(bloco(n, f"{n}M") for n in range(1, 13))); s, t = self.script("concorrentes.py", "outras", i, str(arq)); self.assertEqual(s, 0, t)
+        d = self.pedir("GET", url)[1]; self.assertIn("reel0000000", [v["id"] for v in d["videos"]]); self.assertEqual((d["situacao"], len(d["videos"])), ("pronta", 11))
+        outro = next(v["id"] for v in d["videos"] if v["id"] != "reel0000000"); self.assertEqual(self.pedir("POST", url + "/tirar", {"video": outro})[1]["situacao"], "coletando"); self.assertEqual(self.pedir("POST", url + "/tirar", {"video": outro})[0], 409)
+        self.ate(url, lambda d: d["situacao"] == "pronta" and outro not in [v["id"] for v in d["videos"]])
+        s, d = self.pedir("POST", url + "/criar", {"ideias": [1]}); self.assertEqual((s, len(d["criados"])), (200, 1), d); self.assertEqual(self.script("concorrentes.py", "ideias", i)[0], 0)
+
     def test_assunto_no_instagram_e_no_tiktok(self):
         r = subprocess.run([sys.executable, str(REPO / "scripts" / "concorrentes.py"), "nova", "--tema", "Atendimento no WhatsApp", "--outras"], env=self.amb, capture_output=True, text=True); i = r.stdout.split("pesquisas/")[1].strip()
         arq = self.raiz / "outras.md"; arq.write_text('## Instagram\n\n**@loja.boa** — "Responda\n\nrápido"\n   1.4M views (172.0x their median of 8K) · 1.5M followers · posted 2026-10-10\n   https://www.instagram.com/reel/DeUkip3zZcz\n   **reel_concept**: Two owners talk.\n\n## TikTok\n\n**@padaria** — "Cobrar #publi"\n   7.6M views (7.7x their median of 982K) · 26s · posted 2026-11-30\n   https://www.tiktok.com/@padaria/video/7714048031720508693\n')

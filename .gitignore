@@ -34,6 +34,10 @@ estudio/tools/ghl-cli/.ghl-browser/
 *-revisao/
 *-ritmo/
 quadros/
+# recortes, fotos e cenas gravadas: o exportar.sh refaz
+estudio/projetos/*/v*/recorte/
+estudio/projetos/*/v*/fotos/
+estudio/projetos/*/v*/cenas/
 
 estado.json.tmp
 *.md.tmp

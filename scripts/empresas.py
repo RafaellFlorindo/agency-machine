@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.request
 from pathlib import Path
 
@@ -30,13 +31,16 @@ from maquina import Erro  # noqa: E402
 
 PRINCIPAL = "principal"
 PORTA = 4747
-# o que é de cada empresa: nunca vira atalho
-DELA = {"empresa", "producoes", "trabalhos", "pesquisas", "entrada", "empresas", "config.json", "estudio", "CLAUDE.md", "AGENTS.md", ".gitignore", ".git", ".trava", ".env", ".DS_Store", "tests", "README.md"}
-DELA_NO_ESTUDIO = {"marcas", "projetos", "entrada", "aprendizado", ".DS_Store"}
+# só isto é compartilhado, por atalho. O que não está aqui fica de fora: arquivo solto na raiz (.env, print de cliente) não pode aparecer em outra empresa
+COMUM = {".agents", ".claude", ".codex", "agentes", "equipe", "estilos", "painel", "scripts", "maquina.py", "quadro.py"}
+COMUM_NO_ESTUDIO = {".ferramentas", "CLAUDE.md", "ORIGEM.md", "README.md", "instalar.sh", "novo-projeto.sh", "skills", "skill", "skill-arte", "skill-edicao", "skill-hierarquia", "skill-orquestrador", "skill-revisao"}
+VALIDO = re.compile(r"[a-z0-9][a-z0-9-]{0,59}")
+SEM_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # o painel é nesta máquina: proxy da rede não entra
 MODELOS = (("marcas", "exemplo"), ("projetos", "2026-12-exemplo-demo-ghl"))
 GUARDA = """# só o que é desta empresa; a equipe e as ferramentas são atalhos
 /*
 !/.gitignore
+!/.empresa
 !/CLAUDE.md
 !/config.json
 !/empresa/
@@ -61,7 +65,17 @@ GUARDA = """# só o que é desta empresa; a equipe e as ferramentas são atalhos
 *.mp3
 *.m4a
 print_*
+prints/
 quadros/
+estudio/projetos/*/v*/recorte/
+estudio/projetos/*/v*/fotos/
+estudio/projetos/*/v*/cenas/
+*-revisao/
+*-ritmo/
+revisao/
+revisao-emendas/
+node_modules/
+__pycache__/
 producoes/*/material/referencias.md
 producoes/*/capas/
 producoes/*/capa.jpg
@@ -71,19 +85,19 @@ producoes/*/capa.jpg
 def casa(raiz: Path | None = None) -> Path:
     """A pasta que guarda a empresa principal e todas as outras."""
     r = raiz or maquina.RAIZ
-    return r.parent.parent if r.parent.name == "empresas" else r
+    return r.parent.parent if maquina.filial(r) else r
 
 
 def ident(raiz: Path | None = None) -> str:
     r = raiz or maquina.RAIZ
-    return r.name if r.parent.name == "empresas" else PRINCIPAL
+    return r.name if maquina.filial(r) else PRINCIPAL
 
 
 def pasta(i: str) -> Path:
     if i == PRINCIPAL:
         return casa()
     p = casa() / "empresas" / i
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,59}", i) or not (p / "config.json").is_file():
+    if not VALIDO.fullmatch(i) or not maquina.filial(p):
         raise Erro("Essa empresa não existe.")
     return p
 
@@ -97,13 +111,14 @@ def ler_config(p: Path) -> dict:
 
 
 def nome(p: Path) -> str:
+    """Sempre devolve algum nome: arquivo vazio ou estragado numa empresa não pode derrubar a tela das outras."""
     try:
-        m = re.search(r"^- \*\*Nome:\*\*[ \t]*(.+)$", (p / "empresa" / "perfil.md").read_text(encoding="utf-8"), re.M)
-    except OSError:
+        m = re.search(r"^- \*\*Nome:\*\*[ \t]*(\S.*)$", (p / "empresa" / "perfil.md").read_text(encoding="utf-8"), re.M)
+    except (OSError, ValueError):
         m = None
     if m and "<" not in m[1]:
         return m[1].strip()[:60]
-    return ler_config(p).get("empresa") or ("Minha empresa" if p == casa(p) else p.name)
+    return str(ler_config(p).get("empresa") or "").strip()[:60] or ("Minha empresa" if p == casa(p) else p.name)
 
 
 def porta(p: Path) -> int:
@@ -118,7 +133,7 @@ def esperando(p: Path) -> int:
         try:
             e = json.loads(arq.read_text(encoding="utf-8"))
             n += e["situacao"] == "em_andamento" and e["etapas"]["copy"]["status"] == "aguardando_aprovacao"
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
     for arq in (p / "trabalhos").glob("*/trabalho.md"):
         try:
@@ -130,7 +145,7 @@ def esperando(p: Path) -> int:
 
 
 def pastas() -> list[Path]:
-    outras = [p.parent for p in (casa() / "empresas").glob("*/config.json") if not p.parent.name.startswith(".")]
+    outras = [p for p in (casa() / "empresas").glob("*") if VALIDO.fullmatch(p.name) and maquina.filial(p)]
     return [casa()] + sorted(outras, key=lambda p: nome(p).lower())
 
 
@@ -159,42 +174,47 @@ def arrumar(p: Path) -> None:
     """Deixa a pasta igual a uma cópia nova da máquina, sem tocar no que é da empresa. Pode rodar sempre."""
     if p == casa(p):
         return
-    for d in ("empresa/relatorios", "producoes", "trabalhos", "entrada", "estudio/marcas", "estudio/projetos", "estudio/entrada"):
+    for d in ("empresa/relatorios", "producoes", "trabalhos", "entrada", "estudio/marcas", "estudio/projetos", "estudio/entrada", "estudio/aprendizado"):
         (p / d).mkdir(parents=True, exist_ok=True)
-    for onde, fora in ((Path("."), DELA), (Path("estudio"), DELA_NO_ESTUDIO)):
-        for velho in (p / onde).iterdir():
-            if velho.is_symlink() and not velho.exists():
+    for onde, comum in ((Path("."), COMUM), (Path("estudio"), COMUM_NO_ESTUDIO)):
+        for velho in (p / onde).iterdir():  # só tira atalho feito por aqui; um que o dono criou para outro disco fica
+            if velho.is_symlink() and os.readlink(velho).startswith(f"{REPO}{os.sep}") and (velho.name not in comum or not velho.exists()):
                 velho.unlink()
-        for x in (REPO / onde).iterdir():
-            if x.name not in fora:
-                atalho(p / onde / x.name, REPO / onde / x.name)
+        for x in sorted(comum):
+            if (REPO / onde / x).exists():
+                atalho(p / onde / x, REPO / onde / x)
     for sub, x in MODELOS:
         if (REPO / "estudio" / sub / x).exists():
             atalho(p / "estudio" / sub / x, REPO / "estudio" / sub / x)
-    if not (p / "estudio" / "aprendizado").exists():
-        shutil.copytree(REPO / "estudio" / "aprendizado", p / "estudio" / "aprendizado")
-    for x in ("perfil.md", "decisoes.md", "aprendizados.md"):
-        if not (p / "empresa" / x).exists():
-            shutil.copy(REPO / "equipe" / "modelo" / x, p / "empresa" / x)
+    for x, onde in (("perfil.md", "empresa"), ("decisoes.md", "empresa"), ("aprendizados.md", "empresa"), ("reacoes.md", "estudio/aprendizado")):
+        if not (p / onde / x).exists():
+            shutil.copy(REPO / "equipe" / "modelo" / x, p / onde / x)
     aviso = (f"# {nome(p)}\n\nEsta pasta é de uma empresa só: **{nome(p)}**. Todo caminho das instruções (`empresa/`, `producoes/`, `trabalhos/`, `pesquisas/`, `entrada/`, `config.json`, `estudio/marcas/`, `estudio/projetos/`) é o daqui de dentro.\n\n"
              "- Rode os comandos a partir desta pasta. Não leia nem grave os dados da pasta de cima (`../../empresa`, `../../producoes`) nem os de outra empresa em `../`: são de outro negócio.\n"
-             "- Os outros itens (`equipe/`, `agentes/`, `.claude/`, `scripts/`, `maquina.py`…) são atalhos compartilhados por todas as empresas: use, não edite. O que só vale para esta vai em `empresa/decisoes.md`.\n"
+             "- Os outros itens (`equipe/`, `agentes/`, `.claude/`, `scripts/`, `maquina.py`… e, no estúdio, `estudio/skills/`) são atalhos compartilhados por todas as empresas: use, não edite. O que só vale para esta vai em `empresa/decisoes.md`; o que se aprendeu editando, em `estudio/aprendizado/`.\n"
              "- O Git daqui é próprio e fica só nesta máquina. Salve o ponto com commit, como sempre. Não crie repositório remoto sem o dono pedir.\n")
     gravar(p / "CLAUDE.md", aviso + "\nAs instruções gerais estão no `CLAUDE.md` da máquina, duas pastas acima. Se ele não foi carregado, leia `../../CLAUDE.md`.\n")
     gravar(p / "AGENTS.md", aviso + "\nO `CLAUDE.md` citado abaixo é o da máquina: `../../CLAUDE.md`.\n\n" + (REPO / "AGENTS.md").read_text(encoding="utf-8"))
     gravar(p / ".gitignore", GUARDA)
 
 
+def sem_acento(t: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", t.casefold()) if unicodedata.category(c) != "Mn")
+
+
 def criar(nome_: str) -> dict:
     n = " ".join(re.sub(r"[<>*`#\[\]]", "", nome_ or "").split())
-    i = maquina.slug(n) if re.search(r"[^\W_]", n) else ""
+    i = "" if not re.search(r"[^\W_]", n) else maquina.slug(n) if re.search(r"[a-z0-9]", maquina.slug(n + "-0")[:-2]) else "empresa"  # nome sem letra latina (日本)
     if len(n) < 2 or not i:
         raise Erro("Escreva o nome da empresa.")
     if len(n) > 60:
         raise Erro("Use um nome de até 60 letras.")
     with maquina.trava(casa()):
-        if i == PRINCIPAL or (casa() / "empresas" / i).exists() or n.lower() in [x["nome"].lower() for x in lista()]:
+        if sem_acento(n) in [sem_acento(nome(p)) for p in pastas()]:
             raise Erro(f"Já existe uma empresa chamada {n}.")
+        base_i, k = i, 2
+        while i == PRINCIPAL or (casa() / "empresas" / i).exists():  # nomes diferentes podem dar a mesma pasta
+            i, k = f"{base_i}-{k}", k + 1
         base = ler_config(casa())
         conf = {k: base[k] for k in ("formato_padrao", "duracao_padrao_s", "portoes", "estilo_reel", "ias") if k in base}
         conf.update(empresa=n, porta=max([PORTA] + [porta(p) for p in pastas()]) + 1, marca_padrao=None, avatar_padrao=None, voz_padrao=None, comecou=False)
@@ -203,6 +223,7 @@ def criar(nome_: str) -> dict:
         shutil.rmtree(p, ignore_errors=True)
         try:
             p.mkdir(parents=True)
+            (p / maquina.MARCADOR).write_text("Pasta de uma empresa da Agency Machine. Não apague este arquivo.\n", encoding="utf-8")
             (p / "config.json").write_text(json.dumps(conf, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             arrumar(p)
             perfil = p / "empresa" / "perfil.md"
@@ -214,7 +235,7 @@ def criar(nome_: str) -> dict:
             raise Erro(f"Não consegui criar a pasta da empresa: {e}") from None
     for cmd in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-q", "-m", f"empresa: {n}"]):
         try:  # sem Git configurado a empresa funciona do mesmo jeito; só não tem histórico
-            subprocess.run(["git", "-C", str(final), *cmd], capture_output=True, timeout=30)
+            subprocess.run(["git", "-C", str(final), "-c", "maintenance.auto=false", "-c", "gc.auto=0", *cmd], capture_output=True, timeout=30)
         except (OSError, subprocess.SubprocessError):
             break
     return {"id": i, "nome": n, "porta": conf["porta"]}
@@ -225,7 +246,7 @@ def criar(nome_: str) -> dict:
 def responde(n: int) -> str | None:
     """De quem é o painel que atende nessa porta."""
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{n}/api/quem", timeout=2) as r:
+        with SEM_PROXY.open(f"http://127.0.0.1:{n}/api/quem", timeout=2) as r:
             d = json.load(r)
         return d.get("raiz") if d.get("painel") == "agency-machine" else None
     except Exception:  # noqa: BLE001
@@ -242,6 +263,11 @@ def aberto(p: Path) -> int | None:
 def abrir(i: str, espera: float = 10) -> str:
     """O endereço do painel dessa empresa. Se ele não está no ar, sobe: vive enquanto este painel viver."""
     p = pasta(i)
+    try:
+        json.loads((p / "config.json").read_text(encoding="utf-8")).get("porta")
+    except (OSError, ValueError, AttributeError) as e:
+        if p != casa() or not isinstance(e, FileNotFoundError):  # sem ele a porta seria a de outra empresa
+            raise Erro(f"O arquivo de ajustes de {nome(p)} está com erro. Conserte {p / 'config.json'}.") from None
     n = aberto(p)
     if not n:
         arrumar(p)

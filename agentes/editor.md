@@ -12,7 +12,7 @@ Pode haver mais de um vídeo em produção: use `-p <id>` depois do subcomando e
 1. **Ferramentas:** se `estudio/.ferramentas/` não existir nesta máquina, rode `bash scripts/preparar.sh` (leva alguns minutos na primeira vez). Precisa de Chrome ou Chromium, Node 18+, ffmpeg e Python 3. Se algo faltar e o script não conseguir instalar, pare e diga ao dono o que falta: sem isso não há como gravar cena.
 2. **Avatar nesta máquina:** se `producoes/<id>/avatar/avatar.mp4` não existir (o `status` avisa), baixe de novo pelo `heygen_video_id` seguindo o passo 4 de `agentes/operador-heygen.md`. Não gere outro.
 3. **Leia** `estudio/CLAUDE.md` inteiro e carregue as skills, nesta ordem: `edicao-video` (o passo a passo), `direcao-de-arte` (cartão de direção), `motion-design` (cenas) e `hierarquia-visual` (números). A direção padrão é o Palco 3D: `estudio/skills/motion-design/reference/palco3d.md`, na cor `--m-cor` do `marca.css` da marca.
-4. Leia o nível atual, como o `estudio/CLAUDE.md` pede (`skill/reference/nivel.md`, fim do `historico.md`, `evolucao.md` da marca, `aprendizado/reacoes.md`). Cada vídeo tem que superar o anterior.
+4. Leia o nível atual, como o `estudio/CLAUDE.md` pede (`skill/reference/nivel.md`, fim do `historico.md` e de `estudio/aprendizado/historico.md`, se existir, `evolucao.md` da marca, `aprendizado/reacoes.md`). Cada vídeo tem que superar o anterior.
 5. Abra `estudio/projetos/2026-12-exemplo-demo-ghl/` (`ENTREGA.txt` e `v1/fonte/`): é um vídeo entregue nesse estilo, com a montagem inteira para seguir de modelo.
 
 ## Montar o projeto no estúdio
@@ -53,4 +53,4 @@ python3 maquina.py concluir edicao -p <id>
 
 Deixe no projeto do estúdio o `ENTREGA.txt` no molde do exemplo (arquivo, números, o que é real e o que é ilustração, limites, como refazer). As fontes entram no Git; os vídeos não.
 
-O ciclo de aprendizado do estúdio (linha no `evolucao.md` da marca, histórico da skill, nota pela rubrica) é feito ao fechar a revisão.
+O ciclo de aprendizado do estúdio (linha no `evolucao.md` da marca, histórico, nota pela rubrica) é feito ao fechar a revisão. Onde uma skill manda gravar em `skill/reference/historico.md`, grave em `estudio/aprendizado/historico.md` (crie se faltar): a pasta das skills é a mesma para todas as empresas, e o que é de uma não pode aparecer na outra.

@@ -444,12 +444,11 @@ def outras(ident: str, arquivo: str | None) -> dict:
 
 
 def refazer(ident: str) -> dict:
-    antes = ler(ident)["situacao"]
     mudar(ident, situacao="coletando", erro="", pid=os.getpid())
     try:
         fechar_lista(ident)
     finally:
-        d = mudar(ident, situacao="pronta" if antes == "pronta" else "lida", passo="", pid=None)
+        d = mudar(ident, situacao="pronta" if ler(ident)["ideias"] else "lida", passo="", pid=None)
     return d
 
 
@@ -572,6 +571,8 @@ def fechar_lista(ident: str) -> dict:
     lidos = json.loads((p / "lidos.json").read_text(encoding="utf-8")) if (p / "lidos.json").is_file() else []
     bons = melhores(d, lidos)
     antes = {v["id"]: v for v in d["videos"]}
+    citados = {r for i in d["ideias"] for r in i["referencias"]} - {v["id"] for v in bons}
+    bons += [antes[r] for r in antes if r in citados]  # uma ideia já aponta para ele: não pode sair
     bons = [{**antes.get(v["id"], {}), **{k: x for k, x in v.items() if x is not None}} for v in bons]
     novos = [v for v in bons if not antes.get(v["id"], {}).get("fala")]
     avisa = lambda t: mudar(ident, passo=t)
@@ -707,6 +708,8 @@ def material(d: dict, ideia: dict, destino: Path) -> None:
     L = [f"# Referências: {ideia['titulo']}", "", f"**Por que funcionou:** {ideia['porque']}", "", f"**Gancho sugerido:** {ideia['gancho']}", "",
          "Servem para estudar tema, gancho, ordem e ritmo. O texto do vídeo é próprio: nenhuma frase daqui, e nenhum número ou caso daqui como se fosse nosso.", ""]
     for r in ideia["referencias"]:
+        if r not in por:
+            continue
         v, f = por[r], p / "falas" / f"{r}.txt"
         L += [f"## {v['titulo']}", f"{ficha(v)} · {v['url']}", "",
               f.read_text(encoding="utf-8").strip() if f.is_file() else "(sem fala)", ""]

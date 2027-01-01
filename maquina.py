@@ -40,10 +40,17 @@ def raiz() -> Path:
     return todas_ / aqui.relative_to(todas_).parts[0] if todas_ in aqui.parents else todas_.parent
 
 
+MARCADOR = ".empresa"  # arquivo que só existe na pasta de uma outra empresa: o nome da pasta de cima não basta
+
+
+def filial(r: Path) -> bool:
+    return (r / MARCADOR).is_file()
+
+
 RAIZ = raiz()
 PRODUCOES = RAIZ / "producoes"
 CONFIG = RAIZ / "config.json"
-MARCAS = (RAIZ if RAIZ.parent.name == "empresas" else Path(__file__).resolve().parent) / "estudio" / "marcas"  # cada empresa tem as suas
+MARCAS = (RAIZ if filial(RAIZ) else Path(__file__).resolve().parent) / "estudio" / "marcas"  # cada empresa tem as suas
 
 # etapa -> (papel que executa, arquivos de texto que precisam existir para concluir)
 ETAPAS = {
@@ -85,16 +92,17 @@ def trava(raiz: Path | None = None):
     except ImportError:  # Windows: segue sem trava
         yield
         return
-    if getattr(_COM_TRAVA, "sim", False):  # quem já está com a trava não espera por si mesmo
+    pasta, minhas = str(raiz or RAIZ), _COM_TRAVA.__dict__.setdefault("pastas", set())
+    if pasta in minhas:  # quem já está com a trava desta pasta não espera por si mesmo
         yield
         return
-    with open((raiz or RAIZ) / ".trava", "w") as f:
+    with open(Path(pasta) / ".trava", "w") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
-        _COM_TRAVA.sim = True
+        minhas.add(pasta)
         try:
             yield
         finally:
-            _COM_TRAVA.sim = False
+            minhas.discard(pasta)
 
 
 def agora() -> str:

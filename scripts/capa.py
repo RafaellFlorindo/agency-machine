@@ -181,7 +181,6 @@ def pessoa(p: Path, estado: dict, tmp: Path, quadro: float) -> Path | None:
 
 def cor_da_marca(marca: str | None) -> str:
     css = maquina.MARCAS / (marca or "-") / "marca.css"
-    css = css if css.is_file() else ESTUDIO / "marcas" / (marca or "-") / "marca.css"
     m = css.is_file() and re.search(r"--m-cor:\s*(#[0-9a-fA-F]{6})\b", css.read_text(encoding="utf-8"))
     return m[1] if m and marca != "exemplo" else "#ffd400"
 

@@ -603,7 +603,7 @@ def acao_pesquisa(ident: str, acao: str, d: dict) -> dict:
         if any(v in i["referencias"] for i in p["ideias"]):
             raise Recusa("Uma ideia já usa esse vídeo.")
         pid = a_parte("concorrentes.py", "tirar", "--", ident, v)
-        concorrentes.mudar(ident, passo="Trocando o vídeo")
+        concorrentes.mudar(ident, situacao="coletando", passo="Trocando o vídeo", erro="", pid=pid)
     elif acao == "criar":
         quais = [i for i in pesquisa(ident)["ideias"] if i["n"] in (d.get("ideias") or [])]
         if not quais:
@@ -852,11 +852,13 @@ def seguir(pai: int) -> None:
 
 def abrir_outras() -> None:
     """Com o principal no ar, todas as empresas atendem no endereço de sempre."""
-    for p in empresas.pastas()[1:]:
-        try:
-            empresas.abrir(empresas.ident(p))
-        except (maquina.Erro, OSError) as e:
-            print(f"aviso: o painel de {empresas.nome(p)} não abriu: {e}", file=sys.stderr)
+    for volta in (0, 4):  # na segunda volta já fecharam os que eram do painel anterior, se ele acabou de ser reiniciado
+        time.sleep(volta)
+        for p in empresas.pastas()[1:]:
+            try:
+                empresas.abrir(empresas.ident(p))
+            except (maquina.Erro, OSError) as e:
+                print(f"aviso: o painel de {empresas.nome(p)} não abriu: {e}", file=sys.stderr)
 
 
 def main() -> int:

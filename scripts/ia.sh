@@ -7,7 +7,9 @@
 #   bash scripts/ia.sh tudo     claude                                  tudo acima, em ordem, pulando o que já existe
 cd "$(dirname "$0")/.." || exit 1
 # dentro de empresas/<id>/ tudo trabalha com os dados dessa empresa, e cada IA só ganha as pastas compartilhadas
-outra=""; case "$PWD" in */empresas/*) outra="$PWD"; export AGENCY_RAIZ="$PWD" ;; esac
+outra=""
+if [ -f .empresa ]; then outra="$PWD"; export AGENCY_RAIZ="$PWD"
+elif [ -n "$AGENCY_RAIZ" ] && [ -f "$AGENCY_RAIZ/.empresa" ]; then unset AGENCY_RAIZ; fi   # chamado de uma sessão de outra empresa
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 HEYGEN="https://mcp.heygen.com/mcp/v1"
 acao="$1"; ia="$2"; pedido="$3"

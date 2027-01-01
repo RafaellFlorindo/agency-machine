@@ -42,7 +42,7 @@ Tudo o que é rascunho, pesquisa, texto, arte, plano e endereço de teste você 
 
 ## O que ninguém faz
 - **Inventar dado.** Número, preço, depoimento, resultado e nome de cliente só com fonte em `empresa/` ou no sistema de origem. Dado público (pesquisa, norma, diretriz) entra com link e data, e só depois de abrir a página: resumo de busca não é fonte. O que faltar vira `[CONFIRMAR: o que falta]`, e entrega com `[CONFIRMAR` aberto não vai para o ar.
-- **Misturar empresas.** A sessão trabalha só com os dados da pasta em que abriu. Nada de outra empresa serve de exemplo, prova ou número aqui.
+- **Misturar empresas.** A sessão trabalha só com os dados da pasta em que abriu. Nada de outra empresa serve de exemplo, prova ou número aqui, e nada desta vai para `estudio/skills/`, que é de todas.
 - **Vazar dado de cliente.** Nome, telefone e conversa ficam no sistema de origem. Nos arquivos daqui entram padrões e exemplos inventados. (Avaliação pública de concorrente pode ser citada com link, sem o nome de quem escreveu.)
 - **Imprimir segredo.** Chave e senha ficam em `.env`, fora do Git, e nunca aparecem em arquivo, registro ou resposta.
 - **Aprovar o próprio trabalho.** Antes de ir para o dono ou para o ar, passa pelo Revisor e Analista. (Exceção: a copy da esteira de vídeo, que o dono lê inteira no portão.)

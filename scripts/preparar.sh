@@ -8,7 +8,7 @@
 #   - ligar skills em ~/.claude/skills (aqui elas são do projeto, em .claude/skills);
 #   - nada de voz local: quem fala é o avatar do HeyGen.
 set -e
-cd "$(dirname "$0")/../estudio"; E="$PWD"
+cd -P "$(dirname "$0")/.."; cd estudio; E="$PWD"   # -P: chamado de empresas/<id>/, instala na máquina, não na empresa
 ok() { echo "  ok    $1"; }; falta() { echo "  FALTA $1"; FALTOU=1; }
 FALTOU=0
 
