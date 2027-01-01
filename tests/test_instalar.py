@@ -129,6 +129,10 @@ class Instalar(unittest.TestCase):
         vez = lambda: json.loads(urllib.request.urlopen(url, timeout=5).read())["vez"]
         antes = vez(); self.por("painel/nova.py", "x = 1"); self.publicar(); c, t = self.instalar(); self.assertEqual(c, 0, t)
         self.assertNotEqual(vez(), antes); self.assertIsNone(s.poll())
+        for muda in (False, True):  # nada novo, ou só texto: não reabre nem fica esperando
+            if muda:
+                self.por("agentes/novo.md", "x"); self.publicar()
+            antes, ini = vez(), time.time(); c, t = self.atualizar(); self.assertEqual(c, 0, t); self.assertLess(time.time() - ini, 6); self.assertEqual(vez(), antes)
 
 
 if __name__ == "__main__":

@@ -80,7 +80,11 @@ def ver() -> int:
     if not r:
         return 0
     with BUSCA:
-        git("fetch", "-q", r, "main")
+        try:
+            git("fetch", "-q", r, "main")
+        except Falha:  # o painel aberto pode estar buscando no mesmo instante
+            time.sleep(1.5)
+            git("fetch", "-q", r, "main")
     return faltam(r)
 
 
@@ -170,13 +174,19 @@ def reabrir_painel() -> None:
     if not porta:
         return
     antes = quem(porta).get("vez")
+    aviso = "O painel aberto é de uma versão antiga. Feche a janela dele e abra de novo."
     try:
-        livre.open(urllib.request.Request(f"http://127.0.0.1:{porta}/api/atualizar", data=b"{}", headers={"X-Painel": "1", "Content-Type": "application/json"}), timeout=150).close()
-    except OSError:
-        print("O painel aberto é de uma versão antiga. Feche a janela dele e abra de novo.")
+        with livre.open(urllib.request.Request(f"http://127.0.0.1:{porta}/api/atualizar", data=b"{}", headers={"X-Painel": "1", "Content-Type": "application/json"}), timeout=150) as r:
+            reabre = json.load(r).get("mudou")
+    except (OSError, ValueError):
+        print(aviso)
+        return
+    if not antes:
+        print(aviso)
+    if not reabre or not antes:
         return
     fim = time.time() + 15
-    while quem(porta).get("vez") in (antes, None) and time.time() < fim and antes:
+    while quem(porta).get("vez") in (antes, None) and time.time() < fim:
         time.sleep(.3)
 
 
@@ -187,8 +197,10 @@ def main(argv=None) -> int:
             n = ver()
             print("Tem versão nova." if n else "Já está na versão mais nova.")
         elif cmd == "agora":
-            print("Atualizado." if agora() else "Já está na versão mais nova.")
-            reabrir_painel()
+            mudou = agora()
+            print("Atualizado." if mudou else "Já está na versão mais nova.")
+            if mudou:
+                reabrir_painel()
         elif cmd == "zerar":
             zerar()
         else:
