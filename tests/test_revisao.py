@@ -14,7 +14,6 @@ from unittest import mock
 import test_concorrentes as base
 
 REPO = Path(__file__).resolve().parent.parent
-import clientes  # noqa: E402
 import concorrentes  # noqa: E402
 import maquina  # noqa: E402
 import quadro  # noqa: E402
@@ -24,16 +23,6 @@ class Textos(unittest.TestCase):
     def test_lista_numerada_na_copy_nao_esconde_dado_em_aberto(self):
         copy = "# Copy\n\n## Ganchos (escolha um)\n1. Um. — recomendo\n2. Dois [CONFIRMAR: outro]\n\n## Copy\nTrês passos:\n1. Ligar.\n2. Pagar [CONFIRMAR: preço].\n3. Ir.\n\n## Chamada para ação\nComente.\n\n## Sobrou\n[CONFIRMAR: nada]\n"
         self.assertEqual(maquina.em_aberto(copy, 1), ["preço"]); self.assertEqual(maquina.em_aberto(copy, 2), ["outro", "preço"])
-
-    def test_ponto_e_virgula_na_mensagem(self):
-        t = "Nome,Mensagem,Serviço\nAna Lima,\"Oi; quero orçamento de serviço\",Telhado\nRui Alves,\"Vocês atendem; sábado?\",Calha\n"
-        self.assertEqual([x["servico"] for x in clientes.de_tabela(t)], ["Telhado", "Calha"])
-        self.assertEqual(len(clientes.de_tabela(t.replace(";", " ").replace(",", ";"))), 2)
-
-    def test_nome_sem_acento_na_mensagem(self):
-        for nome, t in (("João Silva", "Oi, aqui e o Joao Silva, quanto custa?"), ("Joao", "Sou o João e quero saber"), ("Conceição", "Conceicao aqui, tem vaga?"), ("", "Meu nome e Carlos Souza, tem vaga?")):
-            self.assertNotRegex(clientes.limpar(t, nome), "(?i)jo[aã]o|silva|concei|carlos|souza")
-        self.assertEqual(clientes.limpar("Aqui e onde vocês atendem?", "Ana"), "Aqui e onde vocês atendem?")
 
 
 class Pasta(unittest.TestCase):
@@ -96,10 +85,6 @@ class Tela(base.Painel):
         for apaga in (lambda: arq.write_text(""), lambda: shutil.rmtree(arq.parent)):
             apaga(); d = self.pedir("GET", "/api/empresa")[1]
             s, r = self.pedir("POST", "/api/empresa", {"versao": d["versao"], "campos": [{"secao": "Negócio", "nome": "Nome", "valor": "Loja"}]}); self.assertEqual(s, 200, r); self.assertIn("Loja", arq.read_text())
-
-    def test_arquivo_grande_de_contatos(self):
-        t = "Mensagem,Serviço\n" + "\n".join(f"Pergunta número {n} sobre o serviço e o preço,Telhado" for n in range(28000)); self.assertGreater(len(t.encode()), 1_500_000)
-        self.assertEqual(self.pedir("POST", "/api/clientes", {"arquivo": t})[0], 201)
 
 
 for nome in [n for n in dir(base.Painel) if n.startswith("test_")]:

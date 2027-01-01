@@ -34,7 +34,6 @@ sys.path[:0] = [str(REPO), str(REPO / "scripts")]
 import ajustes  # noqa: E402
 import atualizar  # noqa: E402
 import capa  # noqa: E402
-import clientes  # noqa: E402
 import concorrentes  # noqa: E402
 import cortes  # noqa: E402
 import empresas  # noqa: E402
@@ -55,7 +54,6 @@ ID = r"\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,60}"
 TRAVA = threading.Lock()  # rodar() desvia a saída padrão do processo inteiro: um pedido por vez
 ABRINDO = threading.Lock()
 LIMITE = 1_000_000
-LIMITE_ARQUIVO = 8_000_000  # lista de contatos: até 1,8 MB na tela, que crescem ao virar JSON
 PRODUTO = RAIZ == REPO  # só o painel principal cuida da versão da máquina
 NOVA = {"ha": False}
 VEZ = f"{os.getpid()}-{time.time_ns()}"  # muda a cada vez que o painel abre: a tela sabe quando o novo voltou
@@ -230,7 +228,7 @@ def vivo(pid) -> bool:
 def resumo_pesquisa(d: dict) -> dict:
     if d["situacao"] == "coletando" and not vivo(d.get("pid")):
         d = dict(d, situacao="parou", erro="A leitura parou no meio. Tente de novo.")
-    return dict(d, modo=concorrentes.modo(d), falta_vidiq=concorrentes.falta_vidiq(d), contagem=clientes.contagem(d))
+    return dict(d, modo=concorrentes.modo(d), falta_vidiq=concorrentes.falta_vidiq(d))
 
 
 def pesquisa(ident: str) -> dict:
@@ -284,7 +282,7 @@ def tudo() -> dict:
             "estilos": maquina.estilos(), "meus_estilos": meus_estilos(), "heygen": catalogo(), "marcas": marcas(), "equipe": equipe(),
             "empresa_faltam": sum(1 for s in perfil()["secoes"] for c in s["campos"] if c["pendente"]),
             "problemas": [f"producoes/{i}/estado.json" for i in maquina.com_problema()] + [f"trabalhos/{i}/trabalho.md" for i in quadro.com_problema()],
-            "pesquisas": [{k: d.get(k) for k in ("id", "nome", "formato", "quantos", "situacao", "atualizado", "modo", "falta_vidiq", "contagem")} | {"videos": len(d["videos"]), "ideias": len(d["ideias"])} for d in map(resumo_pesquisa, concorrentes.todas())],
+            "pesquisas": [{k: d.get(k) for k in ("id", "nome", "formato", "quantos", "situacao", "atualizado", "modo", "falta_vidiq")} | {"videos": len(d["videos"]), "ideias": len(d["ideias"])} for d in map(resumo_pesquisa, concorrentes.todas()) if d["modo"] != "google"],
             "partes": partes(), "ias": [{"id": i["id"], "nome": i["nome"]} for i in IAS],
             "abre_claude": bool(comando_abrir()), "versao_nova": NOVA["ha"]}
 
@@ -610,8 +608,7 @@ def abrir(d: dict) -> dict:
             raise Recusa("Esse trabalho não existe.", 404)
         frase = ("" if claude else "Leia AGENTS.md. ") + f"Continue o trabalho trabalhos/{ident}"
     elif oque == "pesquisa":
-        cmd = "clientes" if concorrentes.modo(p) == "google" else "concorrentes"
-        frase = f"/{cmd} {ident}" if claude else f"Leia AGENTS.md e siga .claude/commands/{cmd}.md para a pesquisa {ident}."
+        frase = f"/concorrentes {ident}" if claude else f"Leia AGENTS.md e siga .claude/commands/concorrentes.md para a pesquisa {ident}."
     elif oque in ("cortes", "estilo"):
         frase = f"/{oque} {ident}"
     elif oque in ("instalar", "avatares", "relatorio"):
@@ -657,14 +654,8 @@ def nova_pesquisa(d: dict) -> dict:
     return {"id": r["id"]}
 
 
-def nova_leitura(d: dict) -> dict:
-    return {"id": clientes.criar(str(d.get("arquivo") or ""), d.get("formato") or "reel")["id"]}
-
-
 def acao_pesquisa(ident: str, acao: str, d: dict) -> dict:
     p = resumo_pesquisa(concorrentes.ler(ident))
-    if acao in ("coletar", "tirar", "outras"):
-        concorrentes.so_videos(p)
     if acao == "coletar":
         if p["situacao"] == "coletando":
             raise Recusa("Já estou procurando.", 409)
@@ -697,7 +688,7 @@ def acao_pesquisa(ident: str, acao: str, d: dict) -> dict:
                 dados.update(avatar_id=conf["avatar_padrao"], voice_id=next((v["id"] for v in cat["vozes"] if v["id"] == conf.get("voz_padrao")), ""))
             novo = criar_video(dados)["id"]
             rodar(maquina.cmd_anotar, producao=novo, pares=[f"pesquisa={ident}"])
-            (clientes if p["modo"] == "google" else concorrentes).material(p, i, maquina.PRODUCOES / novo / "material")
+            concorrentes.material(p, i, maquina.PRODUCOES / novo / "material")
             feitas[i["n"]] = novo
             concorrentes.mudar(ident, ideias=[dict(x, producao=feitas.get(x["n"], x.get("producao"))) for x in concorrentes.ler(ident)["ideias"]])
         return dict(pesquisa(ident), criados=list(feitas.values()))
@@ -904,7 +895,7 @@ class Pedido(BaseHTTPRequestHandler):
             tam = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             tam = -1
-        if not 0 <= tam <= (LIMITE_ARQUIVO if urlsplit(self.path).path == "/api/clientes" else LIMITE):
+        if not 0 <= tam <= LIMITE:
             self.close_connection = True
             raise Recusa("Texto grande demais.", 413)
         bruto = self.rfile.read(tam)
@@ -934,8 +925,6 @@ class Pedido(BaseHTTPRequestHandler):
                 return self.json(novo_trabalho(d), 201)
             if c == "/api/pesquisas":
                 return self.json(nova_pesquisa(d), 201)
-            if c == "/api/clientes":
-                return self.json(nova_leitura(d), 201)
             if c == "/api/estilos":
                 return self.json(novo_estilo(d), 201)
             m = re.fullmatch(r"/api/estilos/([a-z0-9-]{1,60})/(estudar|apagar)", c)

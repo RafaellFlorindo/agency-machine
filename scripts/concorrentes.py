@@ -438,12 +438,6 @@ def ler_outras(texto: str) -> list[dict]:
     return list(saida.values())
 
 
-def so_videos(d: dict) -> dict:
-    if modo(d) == "google":
-        raise Erro("Esta leitura é dos clientes no Google. Use scripts/clientes.py.")
-    return d
-
-
 def outras(ident: str, arquivo: str | None) -> dict:
     d = ler(ident)
     if modo(d) != "assunto" or d["formato"] != "reel":
@@ -468,7 +462,7 @@ def refazer(ident: str) -> dict:
 
 
 def tirar(ident: str, ids: list[str]) -> dict:
-    d = so_videos(ler(ident))
+    d = ler(ident)
     tem = {v["id"] for v in d["videos"]}
     if any(i not in tem for i in ids):
         raise Erro("Esse vídeo não está na lista.")
@@ -610,7 +604,6 @@ def guardar_lidos(p: Path, novos: list[dict]) -> None:
 
 
 def coletar(ident: str) -> dict:
-    so_videos(ler(ident))
     d = mudar(ident, situacao="coletando", erro="", avisos=[], pid=os.getpid(), passo="Procurando os mais vistos" if modo(ler(ident)) == "assunto" else "Abrindo os perfis")
     try:
         perfis, avisos = d["perfis"], []
@@ -681,7 +674,7 @@ def ficha(v: dict) -> str:
 
 
 def ver(ident: str) -> str:
-    d, p = so_videos(ler(ident)), pasta(ident)
+    d, p = ler(ident), pasta(ident)
     L = [f"# {d['nome']}", f"{'assunto' if modo(d) == 'assunto' else 'tema'}: {d['tema'] or '(o dos perfis)'} · formato: {d['formato']} · situação: {d['situacao']}", ""]
     L += [f"- {x['rede']} {x.get('nome') or x['conta']}: " + (x.get("erro") or (f"{x['lidos']} lidos, normal de {x['mediana']:.0f} visualizações" if x.get("mediana") else "FALTA LER (vidIQ)")) for x in d["perfis"]]
     if modo(d) == "assunto":

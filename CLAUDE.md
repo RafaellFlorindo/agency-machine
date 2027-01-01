@@ -21,7 +21,6 @@ Responda sempre em português do Brasil.
 - `/relatorio [período]`: o que foi feito, o que rendeu e o que espera o dono, na hora.
 - `/comecar [pedido]` (`/começar`): a esteira de vídeo, da copy ao vídeo pronto.
 - `/concorrentes [assunto ou links]`: acha os vídeos virais de um assunto, ou os que mais deram certo em contas escolhidas, e devolve ideias que viram vídeo.
-- `/clientes [arquivo de contatos]`: lê os contatos do Google Local Services e devolve ideias que viram vídeo.
 - `/estilo [link]`: copia o estilo de edição de um vídeo e guarda como opção no painel.
 - `/cortes [id]`: tira do vídeo longo os trechos que funcionam sozinhos, em pé e com legenda.
 - `/avatares`: atualiza no painel a lista de avatares e vozes do HeyGen (não gasta crédito).
@@ -49,7 +48,6 @@ A empresa principal mora na raiz desta pasta. Cada outra é uma pasta completa e
 | `scripts/ia.sh` | Instala, faz login, liga o HeyGen e abre qualquer uma das três IAs. O painel chama este script; quem faz cada parte fica em `ias` no `config.json` (copy, roteiro, capa, pesquisa, equipe). |
 | `agentes/youtube.md`, `scripts/partes.py` | O vídeo longo: regras de YouTube em cada etapa, e a fala dividida em partes para o HeyGen. |
 | `scripts/concorrentes.py`, `pesquisas/` | Os virais de um assunto e o que deu certo nos concorrentes: lê YouTube (e Instagram e TikTok, pelo vidIQ), guarda a fala e as ideias. Fica fora do Git. |
-| `scripts/clientes.py` | O que os clientes perguntam no Google (contatos do Local Services), sem nome nem contato de ninguém. Guarda em `pesquisas/`, no mesmo formato, e as ideias seguem o mesmo caminho. |
 | `scripts/ajustes.py` | O dono marca no painel o segundo e o que mudar; o vídeo volta só para a edição. Cada erro vira uma linha em `estudio/aprendizado/erros.md`, conferida nos próximos. |
 | `scripts/estilo.py`, `estudio/estilos/` | Os estilos que a empresa copiou de um vídeo: ficha, cores e o kit da casa que monta. |
 | `scripts/cortes.py` | Os cortes em pé do vídeo longo, com título e legenda. |

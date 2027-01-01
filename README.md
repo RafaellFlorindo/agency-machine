@@ -45,7 +45,6 @@ Dois cliques no atalho da Mesa (ou em `painel.command`) abrem o painel em http:/
 - lê, edita e aprova a copy, escolhe o gancho ou pede mudança;
 - escreve um **assunto** e vê os 10, 20 ou 30 vídeos mais vistos dele no YouTube, no Instagram e no TikTok;
 - ou cola até 5 **concorrentes** e vê o que passou do normal de cada conta. Nos dois casos saem ideias, e cada uma vira vídeo com um clique;
-- em **Clientes no Google**, traz os contatos do Local Services em CSV (ou cola as mensagens), e o que os clientes perguntam vira ideia;
 - cria a **capa** do vídeo com o Gemini ou o ChatGPT, compara as opções e baixa a escolhida;
 - acompanha cada vídeo na linha do tempo e no **Quadro**, por etapa, e assiste ao resultado;
 - pede **ajustes** no vídeo pronto: para no segundo, escreve o que mudar, e só a edição é refeita, sem gastar crédito do HeyGen. Cada erro entra na conferência dos próximos vídeos;

@@ -14,7 +14,6 @@
       "mcp__claude_ai_HeyGen__list_avatar_looks",
       "mcp__claude_ai_HeyGen__list_voices",
       "Bash(python3 scripts/concorrentes.py:*)",
-      "Bash(python3 scripts/clientes.py:*)",
       "Bash(python3 scripts/capa.py:*)",
       "Bash(python3 scripts/empresas.py:*)"
     ]
