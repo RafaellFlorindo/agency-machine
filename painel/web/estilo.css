@@ -360,3 +360,4 @@ summary{cursor:pointer;font-weight:500}summary::marker{color:var(--tinta2)}
 .empresas h2{padding:18px 20px 4px}.empresas .achados{max-height:44vh}.empresas .achados button{min-height:46px;font-size:15px}.empresas .achados button:is(:hover,[aria-current]){background:var(--fundo)}
 .nova-empresa{border-top:1px solid var(--linha);padding:16px 20px 18px}.nova-empresa .lado{display:flex;gap:10px;margin-top:6px}.nova-empresa input{flex:1;min-width:0}.nova-empresa .botao{flex:none}.nova-empresa .dica{margin:10px 0 0}
 @media (max-width:900px){#qual-empresa{margin:0 20px 10px}}
+#falas{margin-top:10px}

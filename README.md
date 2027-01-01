@@ -35,6 +35,7 @@ Dois cliques em `painel.command` (ou `python3 painel/servidor.py`) abrem o paine
 - lê, edita e aprova a copy, escolhe o gancho ou pede mudança;
 - escreve um **assunto** e vê os 10, 20 ou 30 vídeos mais vistos dele no YouTube, no Instagram e no TikTok;
 - ou cola até 5 **concorrentes** e vê o que passou do normal de cada conta. Nos dois casos saem ideias, e cada uma vira vídeo com um clique;
+- em **Clientes no Google**, escreve o nome da empresa (as avaliações do Meu Negócio são lidas sozinhas) ou traz os contatos do Local Services em CSV, e o que os clientes perguntam vira ideia;
 - cria a **capa** do vídeo com o Gemini ou o ChatGPT, compara as opções e baixa a escolhida;
 - acompanha cada vídeo na linha do tempo e assiste ao resultado;
 - cuida de **várias empresas**: o botão com o nome da empresa, no alto, troca ou cria outra, e cada uma tem painel, perfil, vídeos e marca só dela;

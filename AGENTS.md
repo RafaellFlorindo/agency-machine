@@ -6,7 +6,7 @@ Onde aqueles arquivos falam "Claude", leia "você". O resto muda pouco:
 
 | Lá diz | Você faz |
 |---|---|
-| `/comecar`, `/concorrentes`, `/instalar`, `/relatorio`, `/avatares` | Lê e segue `.claude/skills/comecar/SKILL.md` ou `.claude/commands/<nome>.md`. |
+| `/comecar`, `/concorrentes`, `/clientes`, `/instalar`, `/relatorio`, `/avatares` | Lê e segue `.claude/skills/comecar/SKILL.md` ou `.claude/commands/<nome>.md`. |
 | "carregue a skill X" | Lê `.claude/skills/X/SKILL.md` e os arquivos que ela citar (também está em `.agents/skills/`). |
 | "chame o agente X" | Usa o seu subagente de mesmo nome (`.codex/agents/` ou `.agents/agents/`). Se não der para usar subagente, leia `.claude/agents/X.md` e faça você o papel, um de cada vez. |
 | ferramentas `mcp__claude_ai_HeyGen__*` | Não são suas. Gerar avatar, editar e revisar vídeo é sempre do Claude: quando a etapa for `avatar`, `edicao` ou `revisao` (ou `proxima.acao` for `passar`), pare e diga ao dono para clicar em "Continuar no Claude" no painel. |

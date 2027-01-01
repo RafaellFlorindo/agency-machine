@@ -32,6 +32,7 @@ from urllib.parse import unquote, urlsplit
 REPO = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(REPO), str(REPO / "scripts")]
 import capa  # noqa: E402
+import clientes  # noqa: E402
 import concorrentes  # noqa: E402
 import empresas  # noqa: E402
 import maquina  # noqa: E402
@@ -209,7 +210,7 @@ def vivo(pid) -> bool:
 def resumo_pesquisa(d: dict) -> dict:
     if d["situacao"] == "coletando" and not vivo(d.get("pid")):
         d = dict(d, situacao="parou", erro="A leitura parou no meio. Tente de novo.")
-    return dict(d, modo=concorrentes.modo(d), falta_vidiq=concorrentes.falta_vidiq(d))
+    return dict(d, modo=concorrentes.modo(d), falta_vidiq=concorrentes.falta_vidiq(d), falta_google=clientes.falta_google(d), contagem=clientes.contagem(d))
 
 
 def pesquisa(ident: str) -> dict:
@@ -242,7 +243,7 @@ def tudo() -> dict:
             "estilos": maquina.estilos(), "heygen": catalogo(), "marcas": marcas(), "equipe": equipe(),
             "empresa_faltam": sum(1 for s in perfil()["secoes"] for c in s["campos"] if c["pendente"]),
             "problemas": [f"producoes/{i}/estado.json" for i in maquina.com_problema()] + [f"trabalhos/{i}/trabalho.md" for i in quadro.com_problema()],
-            "pesquisas": [{k: d.get(k) for k in ("id", "nome", "formato", "quantos", "situacao", "atualizado", "modo", "falta_vidiq")} | {"videos": len(d["videos"]), "ideias": len(d["ideias"])} for d in map(resumo_pesquisa, concorrentes.todas())],
+            "pesquisas": [{k: d.get(k) for k in ("id", "nome", "formato", "quantos", "situacao", "atualizado", "modo", "falta_vidiq", "falta_google", "contagem", "negocio")} | {"videos": len(d["videos"]), "ideias": len(d["ideias"])} for d in map(resumo_pesquisa, concorrentes.todas())],
             "partes": partes(), "ias": [{"id": i["id"], "nome": i["nome"]} for i in IAS],
             "abre_claude": bool(comando_abrir())}
 
@@ -526,8 +527,9 @@ def abrir(d: dict) -> dict:
         e = maquina.escolher(ident if re.fullmatch(ID, ident) else "-")[1]
         quem = maquina.ia_da_etapa(e, maquina.etapa_atual(e))
     elif oque == "pesquisa":
-        # Instagram e TikTok são lidos pelo vidIQ, que está ligado no Claude
-        quem = "claude" if concorrentes.falta_vidiq(concorrentes.ler(ident)) else maquina.ia_da_parte("pesquisa")
+        # Instagram, TikTok e as avaliações do Google são lidos por conectores, que estão ligados no Claude
+        p = concorrentes.ler(ident)
+        quem = "claude" if concorrentes.falta_vidiq(p) or clientes.falta_google(p) else maquina.ia_da_parte("pesquisa")
     elif oque in ("trabalho", "instalar", "relatorio"):
         quem = maquina.ia_da_parte("equipe")
     else:
@@ -541,7 +543,8 @@ def abrir(d: dict) -> dict:
             raise Recusa("Esse trabalho não existe.", 404)
         frase = ("" if claude else "Leia AGENTS.md. ") + f"Continue o trabalho trabalhos/{ident}"
     elif oque == "pesquisa":
-        frase = f"/concorrentes {ident}" if claude else f"Leia AGENTS.md e siga .claude/commands/concorrentes.md para a pesquisa {ident}."
+        cmd = "clientes" if concorrentes.modo(p) == "google" else "concorrentes"
+        frase = f"/{cmd} {ident}" if claude else f"Leia AGENTS.md e siga .claude/commands/{cmd}.md para a pesquisa {ident}."
     elif oque in ("instalar", "avatares", "relatorio"):
         frase = f"/{oque}" if claude else f"Leia AGENTS.md e siga .claude/commands/{oque}.md."
     elif oque in ("ia-instalar", "ia-heygen", "ia-tudo", "ia-ferramentas"):
@@ -585,8 +588,14 @@ def nova_pesquisa(d: dict) -> dict:
     return {"id": r["id"]}
 
 
+def nova_leitura(d: dict) -> dict:
+    return {"id": clientes.criar(str(d.get("negocio") or ""), str(d.get("arquivo") or ""), d.get("formato") or "reel")["id"]}
+
+
 def acao_pesquisa(ident: str, acao: str, d: dict) -> dict:
     p = resumo_pesquisa(concorrentes.ler(ident))
+    if acao in ("coletar", "tirar", "outras"):
+        concorrentes.so_videos(p)
     if acao == "coletar":
         if p["situacao"] == "coletando":
             raise Recusa("Já estou procurando.", 409)
@@ -618,7 +627,7 @@ def acao_pesquisa(ident: str, acao: str, d: dict) -> dict:
                 dados.update(avatar_id=conf["avatar_padrao"], voice_id=conf.get("voz_padrao") or "")
             novo = criar_video(dados)["id"]
             rodar(maquina.cmd_anotar, producao=novo, pares=[f"pesquisa={ident}"])
-            concorrentes.material(p, i, maquina.PRODUCOES / novo / "material")
+            (clientes if p["modo"] == "google" else concorrentes).material(p, i, maquina.PRODUCOES / novo / "material")
             feitas[i["n"]] = novo
             concorrentes.mudar(ident, ideias=[dict(x, producao=feitas.get(x["n"], x.get("producao"))) for x in concorrentes.ler(ident)["ideias"]])
         return dict(pesquisa(ident), criados=list(feitas.values()))
@@ -823,6 +832,8 @@ class Pedido(BaseHTTPRequestHandler):
                 return self.json(novo_trabalho(d), 201)
             if c == "/api/pesquisas":
                 return self.json(nova_pesquisa(d), 201)
+            if c == "/api/clientes":
+                return self.json(nova_leitura(d), 201)
             m = re.fullmatch(rf"/api/pesquisas/({ID})/([a-z]+)", c)
             if m:
                 return self.json(acao_pesquisa(m[1], m[2], d))
